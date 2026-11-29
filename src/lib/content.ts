@@ -129,6 +129,10 @@ function readFile(
     if (!data.updatedAt || /\{\{/.test(String(data.updatedAt))) {
       data.updatedAt = _now.toISOString().slice(0, 10);
     }
+    // Guard: publishedAt must never contain a shortcode — it would render as "Invalid Date"
+    if (data.publishedAt && /\{\{/.test(String(data.publishedAt))) {
+      data.publishedAt = _now.toISOString().slice(0, 10);
+    }
     // Reset regex state after any prior .test() calls
     if (SHORTCODE_RE.test(content)) {
       SHORTCODE_RE.lastIndex = 0;
