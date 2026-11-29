@@ -63,6 +63,7 @@ function extractInlineImages(content: string): Array<{ loc: string; title: strin
 }
 
 export async function GET() {
+  try {
   const files = fs
     .readdirSync(postsDir)
     .filter((f) => f.endsWith(".mdoc"))
@@ -130,4 +131,8 @@ ${urlEntries.join("\n")}
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
     },
   });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message + "\n" + err.stack : String(err);
+    return new Response("ERROR: " + msg, { status: 500, headers: { "Content-Type": "text/plain" } });
+  }
 }
