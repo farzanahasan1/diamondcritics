@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { getPostsBySubcategory } from "@/lib/content";
 
+export const dynamic = "force-static";
+
 const label = "Blue Nile Reviews";
 const description =
   "Independent audits of Blue Nile rings, earrings, bracelets, men's jewelry, and lab-grown collections with real prices.";

@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { getPostsByCategory, getPostsBySubcategory } from "@/lib/content";
 
+export const dynamic = "force-static";
+
 const label = "Diamond Retailer Reviews";
 const description =
   "Independent audits of online diamond retailers — pricing, inventory, and customer experience.";
