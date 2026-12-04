@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { getAllPosts } from "@/lib/content";
+import { getAllPostsMeta } from "@/lib/content";
 import JamesAllenBanner from "@/components/JamesAllenBanner";
 import DiamondPriceChart from "@/components/DiamondPriceChart";
 
@@ -44,7 +44,7 @@ const wrap: React.CSSProperties = {
 };
 
 export default function HomePage() {
-  const all = getAllPosts();
+  const all = getAllPostsMeta();
   const featured = all[0];
   const grid1 = all.slice(1, 4);
   const grid2 = all.slice(4, 7);

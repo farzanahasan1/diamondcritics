@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAllPosts } from "@/lib/content";
+import { getAllPostsMeta } from "@/lib/content";
+
+export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "Diamond Buying Guides & Reviews",
@@ -59,7 +61,7 @@ const wrap: React.CSSProperties = {
 };
 
 export default function BlogPage() {
-  const allPosts = getAllPosts();
+  const allPosts = getAllPostsMeta();
   const totalCount = allPosts.length;
 
   // Group posts by category, preserving order within each group

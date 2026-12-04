@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
-import { getAllPosts } from "@/lib/content";
+import { getAllPostsMeta } from "@/lib/content";
 
 const BASE = "https://diamondcritics.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = getAllPosts().map((p) => ({
+  const posts = getAllPostsMeta().map((p) => ({
     url: `${BASE}/${p.slug}`,
     lastModified: p.updatedAt ?? p.publishedAt ?? new Date().toISOString(),
     changeFrequency: "monthly" as const,

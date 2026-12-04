@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAllPosts } from "@/lib/content";
+import { getAllPostsMeta } from "@/lib/content";
+
+export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "About Farzana Hasan — GIA-Certified Diamond Expert",
@@ -125,7 +127,7 @@ const publications = [
 ];
 
 export default function AboutFarzana() {
-  const postCount = getAllPosts().length;
+  const postCount = getAllPostsMeta().length;
   const stats = getStats(postCount);
   return (
     <>

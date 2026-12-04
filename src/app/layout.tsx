@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchModal from "@/components/SearchModal";
 import RapaportTicker from "@/components/RapaportTicker";
-import { getAllPosts } from "@/lib/content";
+import { getAllPostsMeta } from "@/lib/content";
 import Script from "next/script";
 
 const ivyPresto = localFont({
@@ -66,7 +66,7 @@ const websiteSchema = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const searchPosts = getAllPosts().map(p => ({
+  const searchPosts = getAllPostsMeta().map(p => ({
     slug: p.slug,
     title: p.title,
     excerpt: p.excerpt ?? "",
