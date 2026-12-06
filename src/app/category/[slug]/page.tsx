@@ -39,7 +39,7 @@ const categoryDescriptions: Record<string, string> = {
   "asscher-cut-diamond": "Asscher cut diamond buying guides by Farzana Hasan: Hall of Mirrors effect explained, VVS2 clarity rule, real certified prices from $2,464 at 1ct natural to $9,776 at 4ct lab-grown, step-cut settings, carat weight guide, and every shape comparison covered.",
   "marquise-cut-diamond": "53 marquise diamond buying guides by Farzana Hasan: bow-tie video check, L:W ratio sweet spot, color-metal lock, real certified prices from $2,084 under $3K to $4,909 under $5K, settings that protect pointed tips, lab vs natural comparison, and every shape covered.",
   "mens-diamond-rings": "Men's diamond ring buying guides by Farzana Hasan — 23 certified settings from $1,000 to $3,660, the Round Ratio for stone-to-band sizing, real GIA/IGI stone data, 4 taste signals, and channel vs solitaire compared.",
-  "diamond-clarity": "GIA clarity grade guides by Farzana Hasan — VVS1 through SI2 analysed by cut shape, real eye-clean rates, inclusion type risk, and certified market prices so you never overpay for invisible flaws.",
+  "diamond-clarity": "VVS1 to SI2 clarity grades explained by shape — real eye-clean rates, inclusion risk, and certified prices by Farzana Hasan, GIA Expert.",
 };
 
 const categorySeoTitles: Record<string, string> = {

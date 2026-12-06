@@ -53,7 +53,7 @@ const categoryDescriptions: Record<string, string> = {
   "gemstone-guides":
     "Expert analysis of sapphires, rubies, emeralds, and other precious stones.",
   "diamond-clarity":
-    "GIA clarity grades explained by shape — VVS1 to SI2 eye-clean rates, inclusion type risk, and certified market prices by cut.",
+    "VVS1 to SI2 clarity grades explained by shape — eye-clean rates, inclusion risk, and real prices by Farzana Hasan, GIA Expert.",
 };
 
 const wrap: React.CSSProperties = {
