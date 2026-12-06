@@ -35,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "radiant-cut-diamond",
     "asscher-cut-diamond",
     "marquise-cut-diamond",
+    "diamond-clarity",
   ].map((slug) => ({
     url: `${BASE}/category/${slug}`,
     lastModified: new Date(),

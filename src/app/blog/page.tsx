@@ -52,6 +52,8 @@ const categoryDescriptions: Record<string, string> = {
     "Real price data, resale trends, and live market analysis.",
   "gemstone-guides":
     "Expert analysis of sapphires, rubies, emeralds, and other precious stones.",
+  "diamond-clarity":
+    "GIA clarity grades explained by shape — VVS1 to SI2 eye-clean rates, inclusion type risk, and certified market prices by cut.",
 };
 
 const wrap: React.CSSProperties = {

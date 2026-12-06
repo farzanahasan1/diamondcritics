@@ -20,6 +20,7 @@ const categoryLabels: Record<string, string> = {
   "asscher-cut-diamond": "Asscher Cut Diamond",
   "marquise-cut-diamond": "Marquise Cut Diamond",
   "mens-diamond-rings": "Men's Diamond Rings",
+  "diamond-clarity": "Diamond Clarity Guide",
 };
 
 const categoryDescriptions: Record<string, string> = {
@@ -38,6 +39,7 @@ const categoryDescriptions: Record<string, string> = {
   "asscher-cut-diamond": "Asscher cut diamond buying guides by Farzana Hasan: Hall of Mirrors effect explained, VVS2 clarity rule, real certified prices from $2,464 at 1ct natural to $9,776 at 4ct lab-grown, step-cut settings, carat weight guide, and every shape comparison covered.",
   "marquise-cut-diamond": "53 marquise diamond buying guides by Farzana Hasan: bow-tie video check, L:W ratio sweet spot, color-metal lock, real certified prices from $2,084 under $3K to $4,909 under $5K, settings that protect pointed tips, lab vs natural comparison, and every shape covered.",
   "mens-diamond-rings": "Men's diamond ring buying guides by Farzana Hasan — 23 certified settings from $1,000 to $3,660, the Round Ratio for stone-to-band sizing, real GIA/IGI stone data, 4 taste signals, and channel vs solitaire compared.",
+  "diamond-clarity": "GIA clarity grade guides by Farzana Hasan — VVS1 through SI2 analysed by cut shape, real eye-clean rates, inclusion type risk, and certified market prices so you never overpay for invisible flaws.",
 };
 
 const categorySeoTitles: Record<string, string> = {
@@ -48,6 +50,7 @@ const categorySeoTitles: Record<string, string> = {
   "asscher-cut-diamond": "Asscher Cut Diamond: Buying Guides, Prices & Settings",
   "marquise-cut-diamond": "Marquise Cut Diamond: Proportions, Prices & Settings",
   "mens-diamond-rings": "Men's Diamond Ring Guide: Settings, Stones & Real Prices",
+  "diamond-clarity": "Diamond Clarity Guide: VVS1 to SI2 by Shape & Price",
 };
 
 const SUBCATEGORY_SLUGS = new Set(["blue-nile"]);
@@ -85,6 +88,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? { url: "https://diamondcritics.com/images/asscher-diamond-buying-guide.jpg", width: 1500, height: 1000 }
       : slug === "marquise-cut-diamond"
       ? { url: "https://diamondcritics.com/images/marquise-cut-diamond-category.jpg", width: 1500, height: 1000 }
+      : slug === "diamond-clarity"
+      ? { url: "https://diamondcritics.com/images/diamond-clarity-guide-category.jpg", width: 1500, height: 1000 }
       : { url: "https://diamondcritics.com/images/diamondcritics-og.png", width: 1200, height: 630 };
 
   return {
@@ -111,6 +116,7 @@ const categoryH1s: Record<string, string> = {
   "asscher-cut-diamond": "Asscher Cut Diamond: Complete Buying Guides",
   "marquise-cut-diamond": "Marquise Cut Diamond: Complete Buying Guides",
   "mens-diamond-rings": "Men's Diamond Rings: Complete Buying Guides",
+  "diamond-clarity": "Diamond Clarity Guide: VVS1 to SI2 Explained by Shape",
 };
 
 export default async function CategoryPage({ params }: Props) {
