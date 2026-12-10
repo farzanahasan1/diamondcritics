@@ -3,6 +3,8 @@ name: Deploy to Cloudflare Workers
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "10 0 * * *" # 00:10 UTC daily — retries any push that failed due to KV limit
 
 concurrency:
   group: deploy-production
