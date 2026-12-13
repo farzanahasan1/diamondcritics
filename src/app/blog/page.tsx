@@ -7,18 +7,18 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "Diamond Buying Guides & Reviews",
   description:
-    "Every diamond buying guide by Farzana Hasan, GIA-certified gemologist. Round, oval, princess cut, 4Cs, retailer reviews — expert guides in one place.",
+    "Every diamond buying guide by Farzana Hasan, diamond expert. Round, oval, princess cut, 4Cs, retailer reviews — expert guides in one place.",
   alternates: { canonical: "https://diamondcritics.com/blog" },
   openGraph: {
     title: "Diamond Buying Guides & Reviews | Diamond Critics",
     description:
-      "Every diamond buying guide by Farzana Hasan, GIA-certified gemologist. Round, oval, princess cut, 4Cs, retailer reviews — expert guides in one place.",
+      "Every diamond buying guide by Farzana Hasan, diamond expert. Round, oval, princess cut, 4Cs, retailer reviews — expert guides in one place.",
     url: "https://diamondcritics.com/blog",
     type: "website",
     siteName: "Diamond Critics",
     images: [{ url: "https://diamondcritics.com/images/diamondcritics-og.png", width: 1200, height: 630 }],
   },
-  twitter: { card: "summary_large_image", title: "Diamond Buying Guides & Reviews | Diamond Critics", description: "Every diamond buying guide by Farzana Hasan, GIA-certified gemologist. Round, oval, princess cut, 4Cs, retailer reviews — expert guides in one place." },
+  twitter: { card: "summary_large_image", title: "Diamond Buying Guides & Reviews | Diamond Critics", description: "Every diamond buying guide by Farzana Hasan, diamond expert. Round, oval, princess cut, 4Cs, retailer reviews — expert guides in one place." },
 };
 
 function slugToLabel(slug: string): string {
@@ -53,7 +53,7 @@ const categoryDescriptions: Record<string, string> = {
   "gemstone-guides":
     "Expert analysis of sapphires, rubies, emeralds, and other precious stones.",
   "diamond-clarity":
-    "VVS1 to SI2 clarity grades explained by shape — eye-clean rates, inclusion risk, and real prices by Farzana Hasan, GIA Expert.",
+    "VVS1 to SI2 clarity grades explained by shape — eye-clean rates, inclusion risk, and real prices by Farzana Hasan, Diamond Expert.",
 };
 
 const wrap: React.CSSProperties = {
@@ -123,7 +123,7 @@ export default function BlogPage() {
           </h1>
 
           <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.5)", maxWidth: "560px", lineHeight: 1.75 }}>
-            Every guide written by Farzana Hasan, GIA-certified diamond gemologist. Independent analysis. No sponsored content.
+            Every guide written by Farzana Hasan, diamond expert. Independent analysis. No sponsored content.
           </p>
         </div>
       </div>

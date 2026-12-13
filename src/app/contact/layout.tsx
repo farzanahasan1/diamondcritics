@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-const contactTitle = "Contact Farzana Hasan — GIA Expert Diamond Audits";
-const contactDesc = "Get an independent diamond audit from GIA expert Farzana Hasan. Technical guidance on eye-clean diamonds, GIA report analysis, and light performance.";
+const contactTitle = "Contact Farzana Hasan — Expert Diamond Audits";
+const contactDesc = "Get an independent diamond audit from diamond expert Farzana Hasan. Technical guidance on eye-clean diamonds, GIA report analysis, and light performance.";
 
 export const metadata: Metadata = {
   title: contactTitle,
@@ -23,11 +23,11 @@ const schema = {
   "@type": "ContactPage",
   "name": "Contact Farzana Hasan",
   "url": "https://diamondcritics.com/contact",
-  "description": "Get an independent diamond audit from GIA expert Farzana Hasan.",
+  "description": "Get an independent diamond audit from diamond expert Farzana Hasan.",
   "mainEntity": {
     "@type": "Person",
     "name": "Farzana Hasan",
-    "jobTitle": "GIA-Certified Diamond Expert",
+    "jobTitle": "Diamond Expert",
     "url": "https://diamondcritics.com/about-farzana",
     "email": "farzana@diamondcritics.com",
     "sameAs": [

@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DiamondCalculator from "@/components/DiamondCalculator";
+import priceModel from "@/data/price-model.json";
+
+const PM = priceModel as unknown as {
+  newestPriceDate: string;
+  models: Record<"natural" | "lab", { n: number; accuracy: { medianErrorPct: number; within20Pct: number } }>;
+};
+const NAT = PM.models.natural, LABM = PM.models.lab;
+const TOTAL = (NAT.n + LABM.n).toLocaleString("en-US");
+const ACCURACY_ANSWER = `We tested the model on real listings it had never seen. For lab-grown stones, the typical estimate was within ${LABM.accuracy.medianErrorPct}% of the real price, and ${LABM.accuracy.within20Pct}% landed within 20%. For natural stones, the typical gap was ${NAT.accuracy.medianErrorPct}%, and ${NAT.accuracy.within20Pct}% landed within 20%. That's why the calculator shows a price range, not one number.`;
+const MARKUP_ANSWER = "The result is a typical retail price. It comes from real listings at a major online retailer, so the retailer's margin is already included. Prices elsewhere can be higher or lower for the same grade.";
+const UPDATE_ANSWER = "We retrain the model whenever we add new price checks. The calculator shows the date of the newest prices it uses, and lab-grown prices get the most weight on recent checks because they fall fastest.";
+const JUMP_ANSWER = "Many people shop by round numbers, so prices tend to step up at 1.00ct, 1.50ct and 2.00ct. In our data, 0.90–0.99ct G-VS1 round diamonds cost about 23% less per carat than 1.00ct stones of the same grade. If a slightly smaller size works for you, look just under the round number.";
+const LAB_ANSWER = "Lab-grown diamonds are made in a factory, and production keeps getting cheaper. Natural diamonds are limited by what is mined. In our data, a lab-grown stone costs about 80% to 97% less than a natural stone with the same specs.";
+const APPRAISAL_ANSWER = "No. It gives a typical retail price for research. An insurance appraisal needs a qualified appraiser to inspect the actual stone. Use the calculator to sanity-check an appraisal or a quote.";
+const VALUE_ANSWER = "For most people: an Excellent or Ideal cut, G or H color in white metal, and VS1 or VS2 clarity in brilliant shapes like round, oval and cushion. Step cuts like emerald and asscher need VS1 or better. Use the calculator to see what each step up costs.";
 
 const TITLE = "Diamond Price Calculator — Get Your True Market Value in Seconds";
 const DESC =
-  "Calculate the fair market value of any diamond by shape, carat, cut, color, and clarity. Free tool built on GIA wholesale benchmarks by Farzana Hasan, Diamond Critics.";
+  "Estimate any diamond's price by shape, carat, color and clarity. Built on 3,000+ real certified listings, natural and lab-grown, by Farzana Hasan.";
 const URL = "https://diamondcritics.com/diamond-price-calculator";
 
 export const metadata: Metadata = {
@@ -57,14 +72,14 @@ const schema = {
         "Lab-grown diamond pricing",
         "10 diamond shapes",
         "4Cs calibration (cut, color, clarity, carat)",
-        "GIA wholesale benchmark methodology",
+        "Model trained on 3,000+ real certified listings",
         "Blue Nile inventory match",
       ],
       "author": {
         "@type": "Person",
         "name": "Farzana Hasan",
         "url": "https://diamondcritics.com/about-farzana",
-        "jobTitle": "GIA-Certified Diamond Expert",
+        "jobTitle": "Diamond Expert",
       },
       "datePublished": "2024-06-01",
       "dateModified": "2026-11-12",
@@ -79,7 +94,7 @@ const schema = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "Our diamond price calculator uses a wholesale benchmark algorithm calibrated against GIA-certified inventory and global market data. It provides an estimate within 5–7% of current institutional rates. Factors like Hearts & Arrows symmetry or specific GIA Triple Excellent sub-metrics can influence the final price beyond the calculator's output.",
+              ACCURACY_ANSWER,
           },
         },
         {
@@ -88,7 +103,7 @@ const schema = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "Diamond pricing follows an exponential scarcity curve. A 1.00ct diamond is significantly more desirable than a 0.99ct stone in the wholesale market, creating a price cliff where the rate-per-carat increases sharply. This psychological threshold exists at 0.50ct, 1.00ct, 1.50ct, and 2.00ct. Diamonds weighing 0.90–0.96ct often trade at a 20–30% discount for nearly identical visual size.",
+              JUMP_ANSWER,
           },
         },
         {
@@ -97,7 +112,7 @@ const schema = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "No. The Diamond Critics calculator reveals fair market value based on wholesale benchmarks. Standard luxury retailers add a 30–100% markup on top of this figure. The gap between calculator price and retail price represents the retailer's overhead, branding, and margin.",
+              MARKUP_ANSWER,
           },
         },
         {
@@ -106,7 +121,7 @@ const schema = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "Lab-grown diamonds are priced on the cost of energy and CVD/HPHT manufacturing technology. As production scales up globally, the manufacturing benchmark continues to adjust downward. Natural diamonds carry a geological scarcity premium that manufactured stones cannot replicate. The price gap between natural and lab-grown diamonds is at an all-time high, with lab-grown trading at 85–92% below equivalent natural grades.",
+              LAB_ANSWER,
           },
         },
         {
@@ -133,7 +148,7 @@ const schema = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "The calculator provides a replacement value benchmark for research purposes. An official insurance appraisal requires physical inspection by a certified gemologist who verifies the specific stone's light performance, integrity, and proportions. Use our tool to verify your appraiser's replacement value is reasonable.",
+              APPRAISAL_ANSWER,
           },
         },
         {
@@ -142,7 +157,7 @@ const schema = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "The Diamond Critics algorithm is updated monthly to reflect shifts in the Rapaport Price List and global rough diamond auction results. Lab-grown pricing is monitored more frequently due to rapid production-cost changes.",
+              UPDATE_ANSWER,
           },
         },
       ],
@@ -251,13 +266,13 @@ export default function DiamondPriceCalculatorPage() {
             Diamond Price Calculator
           </h1>
           <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.55)", lineHeight: 1.75, maxWidth: "560px", marginBottom: "2rem" }}>
-            Enter any combination of shape, carat, cut, color, and clarity to get a GIA-backed wholesale benchmark price — instantly. No retailer markup. Just the real number.
+            Enter shape, carat, color and clarity to get a typical retail price range. It's built on {TOTAL} real certified listings, natural and lab-grown.
           </p>
           <div style={{ borderTop: "1px solid #333", paddingTop: "1.5rem", display: "flex", alignItems: "center", gap: "16px" }}>
             <div style={{ width: "36px", height: "36px", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#fff", flexShrink: 0 }}>F</div>
             <div>
               <p style={{ fontFamily: "var(--heading)", fontSize: "0.9rem", fontWeight: 300, color: "#fff" }}>Farzana Hasan</p>
-              <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", color: "rgba(255,255,255,0.4)" }}>GIA-Certified Diamond Expert · DiamondCritics.com</p>
+              <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", color: "rgba(255,255,255,0.4)" }}>Diamond Expert · DiamondCritics.com</p>
             </div>
           </div>
         </div>
@@ -281,11 +296,11 @@ export default function DiamondPriceCalculatorPage() {
               What this calculator tells you — and what to do next
             </p>
             <ul style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.75, paddingLeft: "1.25rem" }}>
-              <li>Your result is the <strong>wholesale benchmark</strong> — what a retailer pays for the stone. Add 30–100% for typical retail markup.</li>
-              <li>The single biggest lever: <strong>Natural vs Lab-Grown</strong>. Lab diamonds trade at 85–92% below equivalent natural grades right now.</li>
-              <li>Stay just under magic numbers (0.90ct instead of 1.00ct) to save 20–30% for the same visual size.</li>
+              <li>Your result is a <strong>typical retail price range</strong> from real listings. About 8 in 10 real stones fall inside it.</li>
+              <li>The single biggest lever: <strong>Natural vs Lab-Grown</strong>. In our data, lab diamonds cost about 80–97% less than natural stones with the same specs.</li>
+              <li>Stay just under round numbers. In our data, 0.90–0.99ct G-VS1 rounds cost about 23% less per carat than 1.00ct stones.</li>
               <li><strong>G color + VS2 clarity + Excellent cut</strong> is the value sweet spot for most buyers — eye-clean with maximum light return.</li>
-              <li>After you calculate, search <a href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational" target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold)" }}>certified inventory</a> to see which stones are priced at or below your benchmark.</li>
+              <li>After you calculate, use the Blue Nile button to see every stone that fits, or browse <a href="https://www.bluenile.com/diamonds?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=Calculator" target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--gold)" }}>certified inventory</a> directly.</li>
             </ul>
           </div>
 
@@ -310,7 +325,7 @@ export default function DiamondPriceCalculatorPage() {
 
           <h3 style={h3Style}>Step 3 — Dial in Carat Weight</h3>
           <p style={pStyle}>
-            Move the slider and watch how price changes at the magic numbers. The <strong>Scarcity Power Principle</strong> governs carat pricing: as diamonds grow larger, gem-quality rough becomes exponentially rarer. Our calculator uses a 1.63x scarcity multiplier. Moving from 1.00ct to 2.00ct doesn&apos;t double the price — it triples or quadruples it. See our <Link href="/diamond-size-chart" style={{ color: "var(--gold)" }}>diamond size chart</Link> to understand how carat weight translates to millimeter spread across different shapes.
+            Move the slider and watch how price changes at the magic numbers. The <strong>Scarcity Power Principle</strong> governs carat pricing: as diamonds grow larger, gem-quality rough becomes exponentially rarer. In our data, a natural 2.00ct costs about 5 to 7 times a 1.00ct of the same grade, not double. See our <Link href="/diamond-size-chart" style={{ color: "var(--gold)" }}>diamond size chart</Link> to understand how carat weight translates to millimeter spread across different shapes.
           </p>
 
           <h3 style={h3Style}>Step 4 — Calibrate the 4Cs</h3>
@@ -454,12 +469,12 @@ export default function DiamondPriceCalculatorPage() {
             Lab-grown diamonds are physically and chemically identical to natural stones. The difference is economic origin. Because they are manufactured, their diamond price follows the technology curve — downward as production efficiency improves. We classify lab-grown as <em>Utility Assets</em>: they give maximum visual size for minimum spend, but they carry no long-term store-of-value characteristic. Use the calculator to verify you are paying the current manufactured benchmark, not an inflated retail markup.
           </p>
           <p style={pStyle}>
-            For a full comparison including resale projections, check our <Link href="/diamond-resale-value-calculator" style={{ color: "var(--gold)" }}>Diamond Resale Value Calculator</Link> — it models the 5-year and 10-year ROI difference between natural and lab-grown specifically.
+            For what stones typically resell for, check our <Link href="/diamond-resale-value-calculator" style={{ color: "var(--gold)" }}>Diamond Resale Value Calculator</Link>. It shows the resale gap between natural and lab-grown, with sources.
           </p>
 
           <blockquote style={quoteStyle}>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.7, marginBottom: "0.5rem" }}>
-              &ldquo;Buying a lab-grown diamond at a 2× markup over its manufacturing benchmark is the most common financial mistake I see. The calculator catches this every time. Run the numbers before you sign anything.&rdquo;
+              &ldquo;If a lab-grown quote sits far above the calculator&apos;s range, ask why. I&apos;ve seen lab stones quoted at natural-diamond prices. Run the numbers before you sign anything.&rdquo;
             </p>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "var(--gold)", fontWeight: 600 }}>
               Farzana Hasan, Lead Diamond Critic
@@ -499,13 +514,13 @@ export default function DiamondPriceCalculatorPage() {
             Fluorescence is not graded in the 4Cs but it moves the price meaningfully. In D–F color diamonds, Strong Blue fluorescence typically causes a 10–15% price discount because it can create a hazy or milky appearance in direct sunlight. In I–J color stones, Medium Blue fluorescence can actually improve appearance — making the stone appear whiter — which allows you to buy a lower color grade for less money with no visual penalty.
           </p>
           <p style={pStyle}>
-            If you find a stone priced 15–20% below the calculator benchmark with strong fluorescence, it may be a legitimate value buy. Request ASET or Idealscope imagery to verify there is no haziness before committing.
+            If you find a stone priced well below the calculator's range with strong fluorescence, it may be a legitimate value buy. Request ASET or Idealscope imagery to verify there is no haziness before committing.
           </p>
 
           {/* Where to Buy */}
-          <h2 style={h2Style}>Where to Buy at or Below the Calculator Benchmark</h2>
+          <h2 style={h2Style}>Where to Find Stones Below the Typical Price</h2>
           <p style={pStyle}>
-            Once you have your target price from the calculator, the next step is finding certified stones at that number in live market inventory. The largest certifiedinventory with real-time pricing is searchable by all 4Cs filters.
+            Once you have your target price from the calculator, the next step is finding certified stones at that number in live market inventory. The largest certified inventory with live pricing is searchable by all 4Cs filters.
           </p>
 
           <div style={{ background: "#fafaf8", border: "1px solid #e8e4dc", padding: "1.5rem 1.75rem", marginBottom: "1.5rem" }}>
@@ -514,14 +529,14 @@ export default function DiamondPriceCalculatorPage() {
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
               {[
-                ["Round", "RD"], ["Oval", "OV"], ["Cushion", "CU"], ["Emerald", "EC"],
-                ["Pear", "PE"], ["Marquise", "MQ"], ["Princess", "PR"], ["Radiant", "RA"],
+                ["Round", "round-cut"], ["Oval", "oval-cut"], ["Cushion", "cushion-cut"], ["Emerald", "emerald-cut"],
+                ["Pear", "pear-shaped"], ["Marquise", "marquise-cut"], ["Princess", "princess-cut"], ["Radiant", "radiant-cut"],
               ].map(([label, shape]) => (
                 <a
                   key={shape}
-                  href={`https://www.bluenile.com/diamond-search?shape=${shape}&PriceFrom=500&a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational`}
+                  href={`https://www.bluenile.com/diamonds?Shape=${shape}&a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=Calculator`}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="sponsored noopener noreferrer"
                   style={{
                     display: "inline-block",
                     padding: "6px 14px",
@@ -539,17 +554,17 @@ export default function DiamondPriceCalculatorPage() {
               ))}
             </div>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "#777", marginTop: "0.75rem" }}>
-              All stones GIA/AGS certified. Filter by cut, color, clarity, and carat weight to find stones at your benchmark.
+              Every stone has a grading report. Filter by cut, color, clarity and carat to find stones below the typical price.
             </p>
           </div>
 
           <p style={pStyle}>
-            For a full review of where Diamond Critics recommends purchasing — including which retailers consistently price closest to wholesale benchmarks — see our <Link href="/category/diamond-retailer-reviews" style={{ color: "var(--gold)" }}>diamond retailer reviews</Link>.
+            For a full review of where Diamond Critics recommends purchasing — including which retailers price most competitively — see our <Link href="/category/diamond-retailer-reviews" style={{ color: "var(--gold)" }}>diamond retailer reviews</Link>.
           </p>
 
           <blockquote style={quoteStyle}>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.7, marginBottom: "0.5rem" }}>
-              &ldquo;After running the calculator, always search at least 50 stones in your target range. The market is real-time — there are always stones priced 8–12% below benchmark if you look at enough inventory. That gap is free money.&rdquo;
+              &ldquo;After running the calculator, compare plenty of stones in your range. Prices for the same grade vary more than you&apos;d think. Two natural 1.50ct G-VS1 cushions in our data were $6,720 apart.&rdquo;
             </p>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "var(--gold)", fontWeight: 600 }}>
               Farzana Hasan, Lead Diamond Critic
@@ -559,13 +574,13 @@ export default function DiamondPriceCalculatorPage() {
           {/* Methodology */}
           <h2 style={h2Style}>Calculator Methodology: How We Build the Price Estimate</h2>
           <p style={pStyle}>
-            Our pricing model starts from a natural round brilliant baseline calibrated against the Rapaport Price List and global wholesale inventory data. Each 4C variable is applied as a multiplier based on institutional market weighting.
+            The calculator uses a price model trained on {TOTAL} real certified diamond listings we checked ourselves: {NAT.n.toLocaleString("en-US")} natural and {LABM.n.toLocaleString("en-US")} lab-grown, across 10 shapes. Natural and lab-grown stones each get their own model, because their prices behave very differently.
           </p>
           <p style={pStyle}>
-            The shape multipliers reflect the yield-from-rough economics described above. The carat weight scarcity curve uses a 1.63 power law multiplier — matching the exponential rarity distribution observed in rough diamond production. Origin (natural vs lab-grown) is applied as the baseline split, reflecting the current structural price divergence in certified market inventory.
+            The model learns how price changes with carat weight, color, clarity and shape. Two safety rules sit on top: a better grade never costs less than a worse one, and a bigger stone never costs less than a smaller one. Where our data is thin (for example, heart shapes or lab-grown stones below G color), the result is marked as a rough estimate.
           </p>
           <p style={pStyle}>
-            The model is updated monthly in alignment with Rapaport price shifts. Lab-grown pricing is reviewed more frequently due to rapid production-cost changes. The result is accurate within 5–7% of current institutional rates for standard GIA-graded stones.
+            We tested it on listings it had never seen. Lab-grown estimates were typically within {LABM.accuracy.medianErrorPct}% of the real price, and natural estimates within {NAT.accuracy.medianErrorPct}%. Natural prices vary more for the same grade, so the natural range is wider. Prices were last checked in {new Date(PM.newestPriceDate + "T12:00:00Z").toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}.
           </p>
 
           {/* FAQ */}
@@ -574,19 +589,19 @@ export default function DiamondPriceCalculatorPage() {
           {[
             {
               q: "How accurate is this diamond price calculator?",
-              a: "Our calculator uses a wholesale benchmark algorithm calibrated against GIA-certified inventory and global market data. It provides an estimate within 5–7% of current institutional rates. Factors like Hearts & Arrows symmetry or specific GIA Triple Excellent sub-metrics can influence the final price beyond the calculator's output.",
+              a: ACCURACY_ANSWER,
             },
             {
               q: "Why does the diamond price per carat jump at 1.00ct?",
-              a: "Diamond pricing follows an exponential scarcity curve. A 1.00ct diamond is significantly more desirable than a 0.99ct stone in the wholesale market, creating a price cliff. The same price cliff occurs at 0.50ct, 1.50ct, and 2.00ct. Diamonds weighing 0.90–0.96ct often trade at a 20–30% discount for nearly identical visual size.",
+              a: JUMP_ANSWER,
             },
             {
               q: "Does the calculator include retail markups?",
-              a: "No. The result is the fair market wholesale benchmark — what a retailer pays for the stone. Standard luxury retailers add a 30–100% markup. The gap between your calculator result and the retail asking price represents the retailer's overhead, branding, and margin.",
+              a: MARKUP_ANSWER,
             },
             {
               q: "Why are lab-grown diamond prices so much lower than natural?",
-              a: "Lab-grown diamonds are priced on the cost of energy and CVD/HPHT manufacturing technology. As production scales globally, the manufacturing benchmark adjusts downward. Natural diamonds carry a geological scarcity premium that manufactured stones cannot replicate. The price gap is currently at a historic high — lab-grown diamonds trade 85–92% below equivalent natural grades.",
+              a: LAB_ANSWER,
             },
             {
               q: "Why are Round Brilliant diamonds more expensive than other shapes?",
@@ -598,11 +613,11 @@ export default function DiamondPriceCalculatorPage() {
             },
             {
               q: "Can I use this for insurance appraisal?",
-              a: "The calculator provides a replacement value benchmark for research purposes. An official insurance appraisal requires physical inspection by a certified gemologist who verifies the stone's specific light performance, integrity, and proportions. Use our tool to verify your appraiser's replacement value is reasonable.",
+              a: APPRAISAL_ANSWER,
             },
             {
               q: "What is the best 4Cs combination for value?",
-              a: "For most buyers: Excellent cut (non-negotiable), G or H color (colorless appearance in white metal), VS2 or VS1 clarity (eye-clean for brilliant cuts), and 0.90–0.96ct instead of 1.00ct. This combination delivers maximum visual performance at a 25–35% discount versus D-IF-Excellent at 1.00ct.",
+              a: VALUE_ANSWER,
             },
           ].map(({ q, a }, i) => (
             <div key={i} style={{ marginBottom: "1.25rem", borderBottom: "1px solid #eee", paddingBottom: "1.25rem" }}>

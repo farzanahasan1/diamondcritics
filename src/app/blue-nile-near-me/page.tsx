@@ -242,7 +242,7 @@ export default function BlueNileNearMe() {
         <section style={{ background: "#0d0d0d", color: "#fff", padding: "5rem 2rem 4rem" }}>
           <div style={{ maxWidth: "860px", margin: "0 auto", textAlign: "center" }}>
             <p style={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.28em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1.25rem" }}>
-              Last Updated: July 2026 · Verified by Farzana Hasan, GIA Expert
+              Last Updated: July 2026 · Verified by Farzana Hasan, Diamond Expert
             </p>
             <h1 style={{
               fontFamily: "var(--heading)", fontWeight: 300, fontStyle: "italic",

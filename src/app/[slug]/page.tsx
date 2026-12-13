@@ -126,7 +126,7 @@ const reviewSchemas: Record<string, object> = {
     "author": {
       "@type": "Person",
       "name": "Farzana Hasan",
-      "jobTitle": "GIA-Certified Diamond Expert",
+      "jobTitle": "Diamond Expert",
       "url": "https://diamondcritics.com/about-farzana",
     },
     "publisher": {
@@ -166,7 +166,7 @@ export default async function SlugPage({ params }: Props) {
       "author": {
         "@type": "Person",
         "name": "Farzana Hasan",
-        "jobTitle": "GIA-Certified Diamond Expert",
+        "jobTitle": "Diamond Expert",
         "url": "https://diamondcritics.com/about-farzana",
       },
       "publisher": {
@@ -199,11 +199,16 @@ export default async function SlugPage({ params }: Props) {
       "url": `https://diamondcritics.com/${slug}`,
       "mainEntityOfPage": `https://diamondcritics.com/${slug}`,
     };
-    const faqSchema = extractFAQSchema(post.contentHtml);
+    // RANKONE posts embed their own Article + FAQPage (+ HowTo) JSON-LD block in the .mdoc.
+    // When present, skip the auto-generated Article and FAQPage so the page has one of each.
+    const hasOwnSchema = /<script[^>]*type=["']application\/ld\+json["']/i.test(post.contentHtml);
+    const faqSchema = hasOwnSchema ? null : extractFAQSchema(post.contentHtml);
     const breadcrumbSchema = buildBreadcrumbSchema(slug, post.category, post.title);
     return (
       <>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
+        {!hasOwnSchema && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
+        )}
         {reviewSchema && (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewSchema) }} />
         )}

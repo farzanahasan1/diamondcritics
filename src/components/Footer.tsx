@@ -77,7 +77,7 @@ export default function Footer() {
               Diamond <em style={{ fontStyle: "italic", color: "var(--gold)" }}>Critics</em>
             </p>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "#555", lineHeight: 1.7, maxWidth: "240px", marginBottom: "1.75rem" }}>
-              Independent, data-backed diamond analysis by Farzana Hasan, GIA Expert. No sponsored content.
+              Independent, data-backed diamond analysis by Farzana Hasan, Diamond Expert. No sponsored content.
             </p>
             <a
               href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational"

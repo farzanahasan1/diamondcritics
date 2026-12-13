@@ -5,12 +5,12 @@ import { getAllPostsMeta } from "@/lib/content";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "About Farzana Hasan — GIA-Certified Diamond Expert",
+  title: "About Farzana Hasan — Diamond Expert",
   description:
-    "Farzana Hasan is a GIA Expert and independent diamond critic with over a decade of experience in light performance analysis, grading, and consumer advocacy.",
+    "Farzana Hasan is a diamond expert and independent diamond critic with over a decade of experience in light performance analysis, grading, and consumer advocacy.",
   alternates: { canonical: "https://diamondcritics.com/about-farzana" },
   openGraph: {
-    title: "About Farzana Hasan — GIA-Certified Diamond Expert",
+    title: "About Farzana Hasan — Diamond Expert",
     description:
       "The diamond industry's independent critic. Farzana Hasan provides rigorous, data-backed audits so you can buy with total confidence.",
     url: "https://diamondcritics.com/about-farzana",
@@ -26,16 +26,16 @@ const schema = {
   "dateCreated": "2024-01-01",
   "dateModified": "2026-06-23",
   "url": "https://diamondcritics.com/about-farzana",
-  "name": "About Farzana Hasan — GIA-Certified Diamond Expert",
-  "description": "Author profile page for Farzana Hasan, GIA-Certified Diamond Expert and founder of Diamond Critics.",
+  "name": "About Farzana Hasan — Diamond Expert",
+  "description": "Author profile page for Farzana Hasan, Diamond Expert and founder of Diamond Critics.",
   "mainEntity": {
     "@context": "https://schema.org",
     "@type": "Person",
     "name": "Farzana Hasan",
     "givenName": "Farzana",
     "familyName": "Hasan",
-    "jobTitle": "GIA-Certified Diamond Expert",
-    "description": "Farzana Hasan is a GIA Expert and independent diamond critic with over a decade of experience in diamond grading, light performance analysis, and consumer advocacy.",
+    "jobTitle": "Diamond Expert",
+    "description": "Farzana Hasan is a diamond expert and independent diamond critic with over a decade of experience in diamond grading, light performance analysis, and consumer advocacy.",
     "url": "https://diamondcritics.com/about-farzana",
     "image": {
       "@type": "ImageObject",
@@ -160,7 +160,7 @@ export default function AboutFarzana() {
                 Farzana <br />Hasan
               </h1>
               <p style={{ fontSize: "0.8rem", fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", marginBottom: "2rem" }}>
-                GIA-Certified Diamond Expert
+                Diamond Expert
               </p>
               <p style={{ fontSize: "1rem", color: "rgba(255,255,255,0.55)", lineHeight: 1.8, maxWidth: "480px", marginBottom: "2.5rem" }}>
                 For over a decade, Farzana has been the diamond industry&apos;s quiet disruptor — combining technical gemology with an unwavering commitment to the buyer.
@@ -199,7 +199,7 @@ export default function AboutFarzana() {
             <div style={{ position: "relative", overflow: "hidden", minHeight: "500px" }} className="about-hero-image-wrap">
               <img
                 src="/images/farzana-hasan-headshot-imagee.jpg"
-                alt="Farzana Hasan — GIA Expert and Diamond Critic"
+                alt="Farzana Hasan — Diamond Expert and Diamond Critic"
                 fetchPriority="high"
                 style={{
                   width: "100%",
@@ -289,7 +289,7 @@ export default function AboutFarzana() {
               &ldquo;You aren&apos;t just buying a stone — you&apos;re investing in a moment. It deserves the same rigour as any financial decision.&rdquo;
             </blockquote>
             <p style={{ fontSize: "0.75rem", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "#555" }}>
-              — Farzana Hasan, GIA Expert
+              — Farzana Hasan, Diamond Expert
             </p>
           </div>
         </div>
@@ -380,7 +380,7 @@ export default function AboutFarzana() {
             {postCount}+ guides. Zero compromise.
           </h2>
           <p style={{ fontSize: "1rem", color: "#555", lineHeight: 1.8, maxWidth: "560px", margin: "0 auto 2.5rem" }}>
-            Every round diamond guide, price analysis, and shape comparison — written with GIA-certified precision so you never overpay.
+            Every round diamond guide, price analysis, and shape comparison — written with expert precision so you never overpay.
           </p>
           <Link href="/category/round-cut-diamond" style={{
             display: "inline-block",

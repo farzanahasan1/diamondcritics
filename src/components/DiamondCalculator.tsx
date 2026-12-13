@@ -1,30 +1,23 @@
 "use client";
 import { useState } from "react";
+import model from "@/data/price-model.json";
+import {
+  estimatePrice, blueNileSearchUrl, findMatches, buyingTips,
+  type PriceModel, type Origin, type Estimate, type Match, type StoneRow,
+} from "@/lib/priceModel";
 
-const DATA = {
-  shapes: { round: 1.0, princess: 0.75, cushion: 0.78, oval: 0.85, emerald: 0.82, pear: 0.83, asscher: 0.80, heart: 0.70, radiant: 0.72, marquise: 0.81 },
-  cuts: { excellent: 1.0, vgood: 0.88, good: 0.74 },
-  colors: { D: 1.0, E: 0.93, F: 0.86, G: 0.78, H: 0.71, I: 0.64, J: 0.55 },
-  clarities: { IF: 1.0, VVS1: 0.91, VVS2: 0.83, VS1: 0.75, VS2: 0.67, SI1: 0.56 },
-  base: 14800,
-};
+const M = model as unknown as PriceModel;
 
-const CUT_LABELS: Record<string, string> = { excellent: "Ideal", vgood: "Very+Good", good: "Good" };
-
-interface ShapeDef { key: string; label: string }
-
-const SHAPES: ShapeDef[] = [
-  { key: "round", label: "Round" },
-  { key: "princess", label: "Princess" },
-  { key: "cushion", label: "Cushion" },
-  { key: "oval", label: "Oval" },
-  { key: "emerald", label: "Emerald" },
-  { key: "pear", label: "Pear" },
-  { key: "asscher", label: "Asscher" },
+const SHAPES: { key: string; label: string }[] = [
+  { key: "round", label: "Round" }, { key: "oval", label: "Oval" }, { key: "cushion", label: "Cushion" },
+  { key: "princess", label: "Princess" }, { key: "emerald", label: "Emerald" }, { key: "pear", label: "Pear" },
+  { key: "radiant", label: "Radiant" }, { key: "asscher", label: "Asscher" }, { key: "marquise", label: "Marquise" },
   { key: "heart", label: "Heart" },
-  { key: "radiant", label: "Radiant" },
-  { key: "marquise", label: "Marquise" },
 ];
+const COLORS = ["D", "E", "F", "G", "H", "I", "J", "K"];
+const CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"];
+const fmt = (n: number) => "$" + n.toLocaleString("en-US");
+const monthYear = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 function ShapeIcon({ shape, active }: { shape: string; active: boolean }) {
   const c = active ? "#111" : "#999";
@@ -45,64 +38,75 @@ function ShapeIcon({ shape, active }: { shape: string; active: boolean }) {
 }
 
 interface Result {
-  price: number;
-  advice: string;
+  est: Estimate;
+  other: Estimate;
   link: string;
+  tips: string[];
+  matches: Match[] | null; // null while loading
+  input: { origin: Origin; shape: string; carat: number; color: string; clarity: string };
 }
 
+let stonesCache: StoneRow[] | null = null;
+async function loadStones(): Promise<StoneRow[]> {
+  if (stonesCache) return stonesCache;
+  try {
+    const res = await fetch("/data/calc-stones.json");
+    const data = await res.json();
+    stonesCache = data.stones as StoneRow[];
+  } catch {
+    stonesCache = [];
+  }
+  return stonesCache;
+}
+
+const CONFIDENCE: Record<Estimate["confidence"], { label: string; color: string }> = {
+  high: { label: "High confidence — plenty of real stones like this in our data", color: "#3f7a5a" },
+  medium: { label: "Medium confidence — fewer real stones like this in our data", color: "#9a7b4f" },
+  low: { label: "Rough estimate — limited data for this combination", color: "#b5523b" },
+};
+
 export default function DiamondCalculator() {
-  const [origin, setOrigin] = useState<"natural" | "lab">("natural");
+  const [origin, setOrigin] = useState<Origin>("natural");
   const [shape, setShape] = useState("round");
   const [carat, setCarat] = useState(1.0);
-  const [cut, setCut] = useState("excellent");
   const [color, setColor] = useState("G");
   const [clarity, setClarity] = useState("VS1");
   const [result, setResult] = useState<Result | null>(null);
 
-  function calculate() {
-    let total = DATA.base * Math.pow(carat, 1.63);
-    total *= DATA.shapes[shape as keyof typeof DATA.shapes];
-    total *= DATA.cuts[cut as keyof typeof DATA.cuts];
-    total *= DATA.colors[color as keyof typeof DATA.colors];
-    total *= DATA.clarities[clarity as keyof typeof DATA.clarities];
-    if (origin === "lab") total *= 0.12;
-
-    const advice = cut !== "excellent"
-      ? "Expert Tip: Cut is the engine of sparkle. We recommend Excellent/Ideal for maximum fire and resale value."
-      : "Technical Position: Market Balanced. These specs represent excellent value for eye-clean light performance.";
-
-    const base = origin === "lab"
-      ? "https://www.bluenile.com/diamond-search/lab-grown-diamond-search"
-      : "https://www.bluenile.com/diamond-search";
-    const minCarat = Math.max(0.3, carat - 0.05).toFixed(2);
-    const maxCarat = (carat + 0.05).toFixed(2);
-    const link = `${base}?CaratFrom=${minCarat}&CaratTo=${maxCarat}&Color=${color}&Cut=${CUT_LABELS[cut]}&Shape=${shape}-cut&Clarity=${clarity}&a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational`;
-
-    setResult({ price: Math.round(total), advice, link });
-    setTimeout(() => document.getElementById("calc-result")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  async function calculate() {
+    const input = { origin, shape, carat, color, clarity };
+    const est = estimatePrice(M, input);
+    const other = estimatePrice(M, { ...input, origin: origin === "lab" ? "natural" : "lab" });
+    setResult({ est, other, link: blueNileSearchUrl(input), tips: buyingTips(input), matches: null, input });
+    setTimeout(() => document.getElementById("calc-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    const stones = await loadStones();
+    setResult((r) => (r && r.input === input ? { ...r, matches: findMatches(M, stones, input) } : r));
   }
 
   const sLabel: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginTop: "2.5rem", marginBottom: "1rem" };
   const btnOn: React.CSSProperties = { background: "#141414", color: "#fff", border: "1px solid #141414" };
   const btnOff: React.CSSProperties = { background: "#fff", color: "#444", border: "1px solid #e0e0e0" };
   const btn: React.CSSProperties = { cursor: "pointer", fontFamily: "var(--body)", fontSize: "0.82rem", fontWeight: 500, padding: "10px 22px", transition: "all 0.2s" };
+  const m = M.models[origin];
+  const r = result;
+  const shapeLabel = (s: string) => SHAPES.find((x) => x.key === s)?.label ?? s;
 
   return (
     <div style={{ maxWidth: "780px", margin: "0 auto", padding: "3rem 1.5rem 5rem", fontFamily: "var(--body)", textAlign: "center" }}>
 
       <span style={sLabel}>1. Diamond Origin</span>
-      <div style={{ display: "flex", justifyContent: "center", gap: "10px" }}>
+      <div style={{ display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
         {(["natural", "lab"] as const).map((o) => (
-          <button key={o} onClick={() => setOrigin(o)} style={{ ...btn, ...(origin === o ? btnOn : btnOff) }}>
-            {o === "natural" ? "Natural Diamond" : "Lab Grown Diamond"}
+          <button key={o} type="button" aria-pressed={origin === o} onClick={() => setOrigin(o)} style={{ ...btn, ...(origin === o ? btnOn : btnOff) }}>
+            {o === "natural" ? "Natural Diamond" : "Lab-Grown Diamond"}
           </button>
         ))}
       </div>
 
-      <span style={sLabel}>2. Shape: <span style={{ color: "#111", textTransform: "capitalize" }}>{shape}</span></span>
+      <span style={sLabel}>2. Shape: <span style={{ color: "#111" }}>{shapeLabel(shape)}</span></span>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "10px", maxWidth: "520px", margin: "0 auto" }}>
         {SHAPES.map((s) => (
-          <button key={s.key} onClick={() => setShape(s.key)} style={{
+          <button key={s.key} type="button" aria-pressed={shape === s.key} onClick={() => setShape(s.key)} style={{
             border: shape === s.key ? "1.5px solid #141414" : "1px solid #e0e0e0",
             background: shape === s.key ? "#f8f8f8" : "#fff",
             padding: "12px 8px 8px", cursor: "pointer", transition: "all 0.2s",
@@ -116,54 +120,102 @@ export default function DiamondCalculator() {
 
       <span style={sLabel}>3. Carat Weight</span>
       <div style={{ maxWidth: "520px", margin: "0 auto", background: "#fafafa", padding: "2rem", border: "1px solid #ebebeb" }}>
-        <input type="range" min="0.3" max="5.0" step="0.01" value={carat}
+        <input type="range" min="0.3" max="10" step="0.01" value={carat} aria-label="Carat weight"
           onChange={(e) => setCarat(parseFloat(e.target.value))}
           style={{ width: "100%", accentColor: "#141414", cursor: "pointer" }} />
-        <span style={{ fontFamily: "var(--heading)", fontSize: "2.5rem", fontWeight: 300, display: "block", marginTop: "1rem", color: "#111" }}>
-          {carat.toFixed(2)} ct
-        </span>
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: "8px", marginTop: "1rem" }}>
+          <input type="number" min="0.3" max="10" step="0.01" value={carat} aria-label="Carat weight (type a value)"
+            onChange={(e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) setCarat(Math.min(10, Math.max(0.3, v))); }}
+            style={{ width: "5.5ch", fontFamily: "var(--heading)", fontSize: "2.5rem", fontWeight: 300, color: "#111", border: "none", borderBottom: "1px solid #ddd", background: "transparent", textAlign: "right" }} />
+          <span style={{ fontFamily: "var(--heading)", fontSize: "2.5rem", fontWeight: 300, color: "#111" }}>ct</span>
+        </div>
       </div>
 
-      <span style={sLabel}>4. Cut Quality</span>
-      <div style={{ display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
-        {[["excellent", "Excellent / Ideal"], ["vgood", "Very Good"], ["good", "Good"]].map(([val, label]) => (
-          <button key={val} onClick={() => setCut(val)} style={{ ...btn, ...(cut === val ? btnOn : btnOff) }}>{label}</button>
-        ))}
-      </div>
-
-      <span style={sLabel}>5. Color Grade</span>
+      <span style={sLabel}>4. Color Grade</span>
       <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-        {["D", "E", "F", "G", "H", "I", "J"].map((c) => (
-          <button key={c} onClick={() => setColor(c)} style={{ ...btn, padding: "10px 18px", fontWeight: 600, ...(color === c ? btnOn : btnOff) }}>{c}</button>
+        {COLORS.map((c) => (
+          <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)} style={{ ...btn, padding: "10px 18px", fontWeight: 600, ...(color === c ? btnOn : btnOff) }}>{c}</button>
         ))}
       </div>
 
-      <span style={sLabel}>6. Clarity Grade</span>
+      <span style={sLabel}>5. Clarity Grade</span>
       <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-        {["IF", "VVS1", "VVS2", "VS1", "VS2", "SI1"].map((c) => (
-          <button key={c} onClick={() => setClarity(c)} style={{ ...btn, padding: "10px 18px", fontWeight: 600, ...(clarity === c ? btnOn : btnOff) }}>{c}</button>
+        {CLARITIES.map((c) => (
+          <button key={c} type="button" aria-pressed={clarity === c} onClick={() => setClarity(c)} style={{ ...btn, padding: "10px 16px", fontWeight: 600, ...(clarity === c ? btnOn : btnOff) }}>{c}</button>
         ))}
       </div>
 
-      <button onClick={calculate} style={{ display: "block", width: "100%", maxWidth: "400px", margin: "3rem auto 0", background: "#141414", color: "#fff", fontFamily: "var(--heading)", fontWeight: 300, fontSize: "1.2rem", letterSpacing: "0.05em", padding: "22px", border: "none", cursor: "pointer" }}>
-        Calculate Market Value
+      <p style={{ fontSize: "0.75rem", color: "#999", marginTop: "2rem", lineHeight: 1.6 }}>
+        Estimates assume an Ideal, Excellent or Very Good cut. Trained on {m.n.toLocaleString("en-US")} real {origin === "lab" ? "lab-grown" : "natural"} listings, prices checked through {monthYear(M.newestPriceDate)}.
+      </p>
+
+      <button type="button" onClick={calculate} style={{ display: "block", width: "100%", maxWidth: "400px", margin: "1.5rem auto 0", background: "#141414", color: "#fff", fontFamily: "var(--heading)", fontWeight: 300, fontSize: "1.2rem", letterSpacing: "0.05em", padding: "22px", border: "none", cursor: "pointer" }}>
+        Estimate the Price
       </button>
 
-      {result && (
-        <div id="calc-result" style={{ marginTop: "4rem", padding: "3.5rem 2.5rem", border: "1px solid #141414", background: "#fff", textAlign: "center" }}>
-          <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "#888", marginBottom: "0.75rem" }}>Fair Market Estimate</p>
-          <p style={{ fontFamily: "var(--heading)", fontSize: "clamp(3rem, 8vw, 5rem)", fontWeight: 300, color: "#111", lineHeight: 1, marginBottom: "2rem" }}>
-            ${result.price.toLocaleString()}
+      {r && (
+        <div id="calc-result" aria-live="polite" style={{ marginTop: "4rem", padding: "3rem 2rem", border: "1px solid #141414", background: "#fff", textAlign: "center" }}>
+          <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "#888", marginBottom: "0.5rem" }}>
+            {r.input.carat.toFixed(2)}ct {shapeLabel(r.input.shape)} · {r.input.color}-{r.input.clarity} · {r.input.origin === "lab" ? "Lab-Grown" : "Natural"}
           </p>
-          <div style={{ background: "#141414", padding: "2rem 2.5rem", textAlign: "left", marginBottom: "2rem" }}>
-            <p style={{ fontFamily: "var(--body)", fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.75rem" }}>● Farzana&apos;s Insight</p>
-            <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "rgba(255,255,255,0.8)", lineHeight: 1.7, margin: 0 }}>{result.advice}</p>
-          </div>
-          <a href={result.link} target="_blank" rel="noopener noreferrer"
-            style={{ display: "block", padding: "18px", background: "#141414", color: "#fff", fontFamily: "var(--body)", fontSize: "0.82rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-            Search Matching Diamonds on Blue Nile →
+          <p style={{ fontSize: "0.72rem", color: "#888", marginBottom: "0.75rem" }}>Typical retail price</p>
+          <p style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 8vw, 4.5rem)", fontWeight: 300, color: "#111", lineHeight: 1, marginBottom: "0.75rem" }}>
+            {fmt(r.est.typical)}
+          </p>
+          <p style={{ fontSize: "0.95rem", color: "#444", marginBottom: "0.5rem" }}>
+            Most stones like this list between <strong>{fmt(r.est.low)}</strong> and <strong>{fmt(r.est.high)}</strong>.
+          </p>
+          <p style={{ fontSize: "0.75rem", color: "#999", marginBottom: "1.25rem" }}>About 8 in 10 real listings fall inside this range in our tests.</p>
+          <p style={{ display: "inline-block", fontSize: "0.72rem", fontWeight: 600, color: CONFIDENCE[r.est.confidence].color, border: `1px solid ${CONFIDENCE[r.est.confidence].color}`, padding: "6px 12px", marginBottom: "1rem" }}>
+            {CONFIDENCE[r.est.confidence].label}
+          </p>
+          {r.est.notes.length > 0 && (
+            <ul style={{ listStyle: "none", padding: 0, margin: "0 auto 1.25rem", maxWidth: "560px", fontSize: "0.78rem", color: "#777", lineHeight: 1.6 }}>
+              {r.est.notes.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          )}
+          <p style={{ fontSize: "0.85rem", color: "#555", marginBottom: "2rem" }}>
+            Same specs {r.input.origin === "lab" ? "natural" : "lab-grown"}: about <strong>{fmt(r.other.typical)}</strong>
+          </p>
+
+          <a href={r.link} target="_blank" rel="sponsored noopener noreferrer"
+            style={{ display: "block", padding: "18px", background: "#141414", color: "#fff", fontSize: "0.82rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
+            See Matching Diamonds on Blue Nile →
           </a>
-          <p style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "#bbb", marginTop: "10px" }}>Affiliate link — no extra cost to you</p>
+          <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "10px" }}>
+            Opens {r.input.color} or better, {r.input.clarity} or better, {(r.input.carat * 0.95).toFixed(2)}–{(r.input.carat * 1.05).toFixed(2)}ct. Affiliate link — no extra cost to you.
+          </p>
+
+          <div style={{ marginTop: "2.5rem", textAlign: "left" }}>
+            <p style={{ fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#888", marginBottom: "0.75rem" }}>Real stones from our price checks</p>
+            {r.matches === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading…</p>}
+            {r.matches !== null && r.matches.length === 0 && (
+              <p style={{ fontSize: "0.85rem", color: "#777", lineHeight: 1.6 }}>No close match in our recent price checks. The Blue Nile button above shows every stone that fits.</p>
+            )}
+            {r.matches !== null && r.matches.length > 0 && (
+              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                {r.matches.map((s) => (
+                  <li key={s.id} style={{ borderTop: "1px solid #eee", padding: "12px 0", display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", alignItems: "baseline" }}>
+                    <span style={{ fontSize: "0.9rem", color: "#222" }}>
+                      {s.carat.toFixed(2)}ct {shapeLabel(r.input.shape)} {s.color}-{s.clarity}
+                      <span style={{ fontSize: "0.72rem", color: "#999" }}> · {s.date ? `price checked ${monthYear(s.date)}` : "price from an earlier check"}</span>
+                    </span>
+                    <a href={s.url} target="_blank" rel="sponsored noopener noreferrer" style={{ fontSize: "0.9rem", fontWeight: 600, color: "#141414" }}>
+                      {fmt(s.price)} — view stone →
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "8px" }}>Prices change daily. Check the live listing before you buy.</p>
+          </div>
+
+          <div style={{ background: "#141414", padding: "1.75rem 2rem", textAlign: "left", marginTop: "2.5rem" }}>
+            <p style={{ fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.75rem" }}>● Farzana&apos;s Insight</p>
+            {r.tips.map((t) => (
+              <p key={t} style={{ fontSize: "0.95rem", color: "rgba(255,255,255,0.85)", lineHeight: 1.7, margin: "0 0 0.6rem" }}>{t}</p>
+            ))}
+          </div>
         </div>
       )}
     </div>

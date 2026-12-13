@@ -152,7 +152,7 @@ export default function RapaportPriceIndexPage() {
             <div style={{ width: "36px", height: "36px", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#fff", flexShrink: 0 }}>F</div>
             <div>
               <p style={{ fontFamily: "var(--heading)", fontSize: "0.9rem", fontWeight: 300, color: "#fff" }}>Farzana Hasan</p>
-              <p style={{ fontFamily: "var(--body)", fontSize: "0.72rem", color: "#555" }}>GIA Expert · Diamond Critics</p>
+              <p style={{ fontFamily: "var(--body)", fontSize: "0.72rem", color: "#555" }}>Diamond Expert · Diamond Critics</p>
             </div>
           </div>
         </div>
@@ -287,7 +287,7 @@ export default function RapaportPriceIndexPage() {
             <blockquote style={{ borderLeft: "3px solid var(--gold)", paddingLeft: "1.5rem", margin: "2rem 0", fontFamily: "var(--heading)", fontStyle: "italic", fontSize: "1.1rem", color: "#333", lineHeight: 1.6 }}>
               "Most buyers I work with have never heard of Rapaport. But every retailer they walk into has priced every stone against it. Knowing the index does not make you an expert — it just means you are speaking the same language as the people you are buying from."
               <footer style={{ fontFamily: "var(--body)", fontStyle: "normal", fontSize: "0.78rem", color: "#888", marginTop: "0.75rem" }}>
-                — Farzana Hasan, GIA Expert
+                — Farzana Hasan, Diamond Expert
               </footer>
             </blockquote>
 

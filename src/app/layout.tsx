@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s | Diamond Critics",
   },
   description:
-    "GIA-backed diamond buying guides covering clarity, color, cut, and carat. Data-driven advice from Farzana Hasan, GIA Expert.",
+    "GIA-backed diamond buying guides covering clarity, color, cut, and carat. Data-driven advice from Farzana Hasan, Diamond Expert.",
   metadataBase: new URL("https://diamondcritics.com"),
   openGraph: {
     siteName: "Diamond Critics",

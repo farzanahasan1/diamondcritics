@@ -205,7 +205,7 @@ export default function BlueNilePromoCode() {
         <section style={{ background: "#0d0d0d", color: "#fff", padding: "5rem 2rem 4rem" }}>
           <div style={{ maxWidth: "860px", margin: "0 auto", textAlign: "center" }}>
             <p style={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.28em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1.25rem" }}>
-              Last Updated: July 2026 · Verified by Farzana Hasan, GIA Expert
+              Last Updated: July 2026 · Verified by Farzana Hasan, Diamond Expert
             </p>
             <h1 style={{
               fontFamily: "var(--heading)",
@@ -455,7 +455,7 @@ export default function BlueNilePromoCode() {
             <strong>The Clearance Event</strong> (up to 70% off) and <strong>James Allen Collection sale</strong> (up to 50% off) are the largest current discounts. These apply automatically when you click through — no Blue Nile promo needed.
           </p>
           <p style={{ fontSize: "0.95rem", color: "#444", lineHeight: 1.85 }}>
-            <strong>Bottom line:</strong> Any website claiming to offer an additional Blue Nile coupon code or promotional code on top of listed prices is misleading you. The deals on this page — regularly verified by our GIA expert — are the best available prices.
+            <strong>Bottom line:</strong> Any website claiming to offer an additional Blue Nile coupon code or promotional code on top of listed prices is misleading you. The deals on this page — regularly verified by our diamond expert — are the best available prices.
           </p>
         </section>
 

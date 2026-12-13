@@ -144,7 +144,7 @@ function BlueNileSidebar({ toc }: { toc: TocItem[] }) {
           Farzana Hasan
         </p>
         <p itemProp="jobTitle" style={{ fontFamily: "var(--heading)", fontStyle: "italic", color: "var(--gold)", fontSize: "0.82rem", marginBottom: "0.75rem" }}>
-          GIA-Certified Diamond Expert
+          Diamond Expert
         </p>
         <p itemProp="description" style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "#888", lineHeight: 1.6, marginBottom: "0.75rem" }}>
           Skeptical, data-backed diamond analysis. No sponsored content.
@@ -245,7 +245,7 @@ export default function PostContent({ type, data, related }: Props) {
                 <div>
                   <p style={{ fontFamily: "var(--heading)", fontSize: "0.95rem", fontWeight: 300, color: "#fff" }}>Farzana Hasan</p>
                   <p style={{ fontFamily: "var(--body)", fontSize: "0.72rem", color: "rgba(255,255,255,0.4)" }}>
-                    GIA-Certified Diamond Expert · DiamondCritics.com
+                    Diamond Expert · DiamondCritics.com
                   </p>
                 </div>
               </div>
@@ -354,7 +354,7 @@ export default function PostContent({ type, data, related }: Props) {
                     </p>
                   </blockquote>
                   <p style={{ marginTop: "1rem", fontFamily: "var(--heading)", fontStyle: "italic", fontSize: "0.85rem", color: "#888" }}>
-                    — Farzana Hasan, GIA Expert · DiamondCritics.com
+                    — Farzana Hasan, Diamond Expert · DiamondCritics.com
                   </p>
                 </div>
               )}
