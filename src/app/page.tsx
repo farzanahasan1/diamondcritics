@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getAllPostsMeta } from "@/lib/content";
 import JamesAllenBanner from "@/components/JamesAllenBanner";
 import DiamondPriceChart from "@/components/DiamondPriceChart";
+import { CALCULATORS, TOTAL_LISTINGS } from "@/lib/calculators";
 
 export const dynamic = "force-static";
 
@@ -228,6 +229,29 @@ export default function HomePage() {
             </div>
 
           </div>
+        </div>
+      </section>
+
+      {/* ── Free Calculators ──────────────────────────────────── */}
+      <section style={{ borderBottom: "1px solid #ebebeb", padding: "2.5rem 0" }}>
+        <div style={wrap}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "1rem", flexWrap: "wrap", marginBottom: "1.25rem" }}>
+            <div>
+              <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "#aaa", marginBottom: "4px" }}>Free Tools · {TOTAL_LISTINGS.toLocaleString("en-US")} Real Prices</p>
+              <h2 style={{ fontFamily: "var(--heading)", fontSize: "1.5rem", fontWeight: 300, color: "#111" }}>Diamond &amp; Gemstone Calculators</h2>
+            </div>
+            <Link href="/calculators" style={{ fontSize: "0.78rem", color: "#111", textDecoration: "underline" }}>See all calculators →</Link>
+          </div>
+          <div className="home-calcs" style={{ display: "grid", gap: "1rem" }}>
+            {CALCULATORS.map((c) => (
+              <Link key={c.href} href={c.href} style={{ display: "block", border: "1px solid #ebebeb", textDecoration: "none", color: "#222", background: "#fff" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.image} alt={c.name} width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
+                <p style={{ fontSize: "0.85rem", fontWeight: 600, padding: "0.7rem 0.8rem", margin: 0 }}>{c.name} →</p>
+              </Link>
+            ))}
+          </div>
+          <style>{`.home-calcs{grid-template-columns:1fr 1fr}@media(min-width:900px){.home-calcs{grid-template-columns:repeat(5,1fr)}}`}</style>
         </div>
       </section>
 

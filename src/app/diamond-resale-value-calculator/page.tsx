@@ -21,9 +21,9 @@ export const metadata: Metadata = {
     siteName: "Diamond Critics",
     images: [
       {
-        url: "https://diamondcritics.com/images/Diamond-Resale-Value-Calculator-ROI-Estimator-2D-Animation-Concept.jpg",
-        width: 1200,
-        height: 630,
+        url: "https://diamondcritics.com/images/og/diamond-resale-value-calculator.jpg",
+        width: 1500,
+        height: 1000,
         alt: "Diamond resale value calculator by Diamond Critics",
       },
     ],
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: TITLE,
     description: DESC,
-    images: ["https://diamondcritics.com/images/Diamond-Resale-Value-Calculator-ROI-Estimator-2D-Animation-Concept.jpg"],
+    images: ["https://diamondcritics.com/images/og/diamond-resale-value-calculator.jpg"],
   },
 };
 
@@ -84,6 +84,7 @@ const schema = {
     {
       "@type": "WebApplication",
       "@id": `${URL}#tool`,
+      "image": "https://diamondcritics.com/images/diamond-resale-value-calculator.jpg",
       "name": "Diamond Resale Value Calculator",
       "url": URL,
       "description": "Free calculator that estimates the resale value of natural and lab-grown diamonds using published resale ranges and today's replacement prices from real listings.",
@@ -169,6 +170,9 @@ export default function DiamondResaleCalculatorPage() {
       {/* ── Content ── */}
       <div style={{ background: "#fff", padding: "3.5rem 0 5rem" }}>
         <div style={prose}>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/diamond-resale-value-calculator.jpg" alt="Diamond resale value calculator showing round brilliant diamonds" width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block", marginBottom: "2.5rem" }} />
 
           <div style={{ background: "#fafaf8", border: "1px solid #e8e4dc", borderTop: "3px solid var(--gold)", padding: "1.5rem 1.75rem", marginBottom: "2.5rem" }}>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>60-Second Summary</p>

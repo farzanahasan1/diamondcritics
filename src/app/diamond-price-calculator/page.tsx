@@ -34,9 +34,9 @@ export const metadata: Metadata = {
     siteName: "Diamond Critics",
     images: [
       {
-        url: "https://diamondcritics.com/images/diamond-price-calculator-tool.jpg",
-        width: 1200,
-        height: 630,
+        url: "https://diamondcritics.com/images/og/diamond-price-calculator.jpg",
+        width: 1500,
+        height: 1000,
         alt: "Diamond price calculator tool — fair market value estimator by Diamond Critics",
       },
     ],
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: TITLE,
     description: DESC,
-    images: ["https://diamondcritics.com/images/diamond-price-calculator-tool.jpg"],
+    images: ["https://diamondcritics.com/images/og/diamond-price-calculator.jpg"],
   },
 };
 
@@ -55,6 +55,7 @@ const schema = {
     {
       "@type": "WebApplication",
       "@id": `${URL}#tool`,
+      "image": "https://diamondcritics.com/images/diamond-price-calculator.jpg",
       "name": "Diamond Price Calculator",
       "url": URL,
       "description":
@@ -286,6 +287,9 @@ export default function DiamondPriceCalculatorPage() {
       {/* ── Content ── */}
       <div style={{ background: "#fff", padding: "3.5rem 0 5rem" }}>
         <div style={prose}>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/diamond-price-calculator.jpg" alt="Diamond price calculator showing round brilliant diamonds" width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block", marginBottom: "2.5rem" }} />
 
           {/* TL;DR */}
           <div style={{ background: "#fafaf8", border: "1px solid #e8e4dc", borderTop: "3px solid var(--gold)", padding: "1.5rem 1.75rem", marginBottom: "2.5rem" }}>

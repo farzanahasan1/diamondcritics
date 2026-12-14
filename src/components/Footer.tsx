@@ -45,9 +45,13 @@ const company = [
 ];
 
 const tools = [
+  { label: "All Calculators", href: "/calculators" },
   { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
   { label: "Rapaport Price Index", href: "/rapaport-diamond-price-index" },
   { label: "Resale Value Calculator", href: "/diamond-resale-value-calculator" },
+  { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
+  { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
+  { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
   { label: "4Cs Explained", href: "/diamond-4cs" },
   { label: "Shapes Guide", href: "/diamond-shapes-guide" },
 ];
