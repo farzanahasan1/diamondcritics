@@ -80,9 +80,11 @@ const nav: NavItem[] = [
             { label: "Lab vs Natural", href: "/lab-grown-vs-natural-diamond-price" },
             { label: "Price Calculator", href: "/diamond-price-calculator" },
             { label: "Resale Calculator", href: "/diamond-resale-value-calculator" },
+            { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
             { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
             { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
             { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
+            { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
           ],
         },
       ],
@@ -388,6 +390,7 @@ const nav: NavItem[] = [
           links: [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
             { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
+            { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
           ],
         },
         {
@@ -396,6 +399,7 @@ const nav: NavItem[] = [
             { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
             { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
             { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
+            { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
           ],
         },
       ],

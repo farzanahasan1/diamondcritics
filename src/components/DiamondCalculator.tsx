@@ -104,12 +104,12 @@ export default function DiamondCalculator() {
       </div>
 
       <span style={sLabel}>2. Shape: <span style={{ color: "#111" }}>{shapeLabel(shape)}</span></span>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "10px", maxWidth: "520px", margin: "0 auto" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "clamp(4px, 2vw, 10px)", maxWidth: "520px", margin: "0 auto" }}>
         {SHAPES.map((s) => (
           <button key={s.key} type="button" aria-pressed={shape === s.key} onClick={() => setShape(s.key)} style={{
             border: shape === s.key ? "1.5px solid #141414" : "1px solid #e0e0e0",
             background: shape === s.key ? "#f8f8f8" : "#fff",
-            padding: "12px 8px 8px", cursor: "pointer", transition: "all 0.2s",
+            padding: "12px 4px 8px", minWidth: 0, cursor: "pointer", transition: "all 0.2s",
             display: "flex", flexDirection: "column", alignItems: "center", gap: "6px",
           }}>
             <ShapeIcon shape={s.key} active={shape === s.key} />

@@ -4,8 +4,8 @@ import { CALCULATORS, TOTAL_LISTINGS } from "@/lib/calculators";
 
 const URL = "https://diamondcritics.com/calculators";
 const TOTAL = TOTAL_LISTINGS.toLocaleString("en-US");
-const TITLE = `Diamond & Gemstone Calculators: 5 Free Tools, ${TOTAL} Real Prices`;
-const DESC = `Free diamond and gemstone calculators. Price diamonds, sapphires, rubies and emeralds from ${TOTAL} real listings, and check resale value.`;
+const TITLE = `Diamond & Gemstone Calculators: ${CALCULATORS.length} Free Tools, ${TOTAL} Real Prices`;
+const DESC = `Free diamond and gemstone calculators. Price diamonds, sapphires, rubies, emeralds and pearls from ${TOTAL} real listings, and check resale value.`;
 const OG = "https://diamondcritics.com/images/og/sapphire-value-calculator.jpg";
 
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const FAQS = [
   { q: "Are these diamond and gemstone calculators free?", a: "Yes. Every calculator is free to use, with no sign-up. Some links go to retailer listings, and we may earn a commission if you buy." },
   { q: "Where do the prices come from?", a: `From ${TOTAL} real retail listings we checked by hand. Each calculator shows the range real stones list for, not a made-up formula.` },
-  { q: "Which calculator should I use?", a: "Use the diamond price calculator to price a diamond you want to buy. Use the resale calculator if you plan to sell one. For colored stones, pick the sapphire, ruby or emerald calculator." },
+  { q: "Which calculator should I use?", a: "Use the diamond price calculator to price a diamond you want to buy. Use the resale calculator if you plan to sell one. For colored stones, pick the sapphire, ruby or emerald calculator. For pearl jewelry, use the pearl calculator." },
   { q: "Are the results an appraisal?", a: "No. They show fair retail ranges for similar stones. An appraisal needs someone to examine your actual stone and its lab report." },
   { q: "How often are the prices updated?", a: "We add fresh listings regularly and rebuild the calculators each time. Each calculator page shows the date of its newest prices." },
 ];
@@ -66,7 +66,7 @@ export default function CalculatorsHubPage() {
           </nav>
           <h1 style={{ fontFamily: "var(--heading)", fontWeight: 300, color: "#fff", fontSize: "clamp(2.2rem, 5vw, 4rem)", lineHeight: 1.05, letterSpacing: "-0.025em", maxWidth: "820px", marginBottom: "1.25rem" }}>
             Diamond &amp; Gemstone Calculators
-            <span style={{ display: "block", fontSize: "0.42em", lineHeight: 1.3, color: "rgba(255,255,255,0.75)", marginTop: "0.6rem" }}>5 Free Tools, {TOTAL} Real Prices</span>
+            <span style={{ display: "block", fontSize: "0.42em", lineHeight: 1.3, color: "rgba(255,255,255,0.75)", marginTop: "0.6rem" }}>{CALCULATORS.length} Free Tools, {TOTAL} Real Prices</span>
           </h1>
           <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.6)", lineHeight: 1.75, maxWidth: "640px", margin: 0 }}>
             Our diamond and gemstone calculators price real stones from real retail listings. Pick a tool below and get a fair price in under a minute.
@@ -109,9 +109,11 @@ export default function CalculatorsHubPage() {
                 {[
                   ["Buy a diamond at a fair price", "/diamond-price-calculator", "Diamond Price Calculator", "Shows the fair range for your exact specs."],
                   ["Sell a diamond you own", "/diamond-resale-value-calculator", "Diamond Resale Value Calculator", "Sets honest expectations before you get offers."],
+                  ["Price a lab-grown diamond", "/lab-diamond-price-calculator", "Lab Diamond Price Calculator", "Today's lab prices, with natural and resale side by side."],
                   ["Price a sapphire", "/sapphire-value-calculator", "Sapphire Value Calculator", "Covers blue, pink, yellow and green."],
                   ["Price a ruby", "/ruby-value-calculator", "Ruby Value Calculator", "Shows how fast top red climbs in price."],
                   ["Price an emerald", "/emerald-value-calculator", "Emerald Value Calculator", "Shows why big emeralds can be a bargain."],
+                  ["Price pearl jewelry", "/pearl-value-calculator", "Pearl Value Calculator", "Compares freshwater, Akoya, Tahitian and South Sea."],
                 ].map(([want, href, name, mean], i) => (
                   <tr key={href} style={{ background: i % 2 === 0 ? "#fafaf8" : "#fff", borderBottom: "1px solid #eee" }}>
                     <td style={{ ...td, fontWeight: 600, color: "#111" }}>{want}</td>

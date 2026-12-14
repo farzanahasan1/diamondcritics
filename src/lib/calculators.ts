@@ -3,6 +3,8 @@ import dModel from "@/data/price-model.json";
 import sModel from "@/data/sapphire-model.json";
 import rModel from "@/data/ruby-model.json";
 import eModel from "@/data/emerald-model.json";
+import pModel from "@/data/pearl-model.json";
+import lModel from "@/data/lab-model.json";
 
 const n = (m: unknown, key: string) => (m as { colors: Record<string, { n: number }> }).colors[key].n;
 const diamondN = (dModel as { models: { natural: { n: number }; lab: { n: number } } }).models.natural.n
@@ -10,6 +12,8 @@ const diamondN = (dModel as { models: { natural: { n: number }; lab: { n: number
 const sapphireN = ["blue", "pink", "yellow", "green"].reduce((a, c) => a + n(sModel, c), 0);
 const rubyN = n(rModel, "red");
 const emeraldN = n(eModel, "green");
+const pearlN = (pModel as { total: number }).total;
+const labN = (lModel as { total: number }).total;
 
 export interface CalcInfo {
   href: string;
@@ -25,13 +29,17 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "Price a natural or lab-grown diamond by shape, carat, color and clarity." },
   { href: "/diamond-resale-value-calculator", name: "Diamond Resale Value Calculator", image: "/images/diamond-resale-value-calculator.jpg", kind: "Diamond", listings: diamondN,
     blurb: "See what a diamond would likely resell for, from published resale ranges." },
+  { href: "/lab-diamond-price-calculator", name: "Lab Diamond Price Calculator", image: "/images/lab-diamond-price-calculator.jpg", kind: "Diamond", listings: labN,
+    blurb: "Price a lab-grown diamond by shape, carat, color, clarity and grading lab, with resale and natural side by side." },
   { href: "/sapphire-value-calculator", name: "Sapphire Value Calculator", image: "/images/sapphire-value-calculator.jpg", kind: "Gemstone", listings: sapphireN,
     blurb: "Price a blue, pink, yellow or green sapphire by shape, size and color quality." },
   { href: "/ruby-value-calculator", name: "Ruby Value Calculator", image: "/images/ruby-value-calculator.jpg", kind: "Gemstone", listings: rubyN,
     blurb: "Price a natural ruby by shape, size and how pure its red is." },
   { href: "/emerald-value-calculator", name: "Emerald Value Calculator", image: "/images/emerald-value-calculator.jpg", kind: "Gemstone", listings: emeraldN,
     blurb: "Price a natural emerald by shape, size and how rich its green is." },
+  { href: "/pearl-value-calculator", name: "Pearl Value Calculator", image: "/images/pearl-value-calculator.jpg", kind: "Gemstone", listings: pearlN,
+    blurb: "Price a pearl necklace, earrings, bracelet or ring by pearl type, size and luster." },
 ];
 
 /** Unique listings behind all calculators (the resale tool reuses the diamond data). */
-export const TOTAL_LISTINGS = diamondN + sapphireN + rubyN + emeraldN;
+export const TOTAL_LISTINGS = diamondN + sapphireN + rubyN + emeraldN + pearlN + labN;

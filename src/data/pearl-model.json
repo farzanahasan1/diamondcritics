@@ -1,0 +1,237 @@
+{
+ "built": "2026-12-14",
+ "newestPriceDate": "2026-12-14",
+ "source": "Blue Nile pearl jewelry listings (sale prices)",
+ "total": 254,
+ "fitN": 201,
+ "types": [
+  "freshwater",
+  "akoya",
+  "tahitian",
+  "southsea"
+ ],
+ "styles": [
+  "strand",
+  "pendant",
+  "studs",
+  "drops",
+  "bracelet",
+  "ring"
+ ],
+ "names": [
+  "int",
+  "akoya",
+  "tahitian",
+  "southsea",
+  "pendant",
+  "studs",
+  "drops",
+  "bracelet",
+  "ring",
+  "lnmm",
+  "lnmm2",
+  "akoya:lnmm",
+  "tahitian:lnmm",
+  "southsea:lnmm",
+  "strand:lnmm",
+  "studs:lnmm",
+  "bracelet:lnmm",
+  "strand:lnmm2",
+  "akoya:strand",
+  "akoya:studs",
+  "akoya:bracelet",
+  "lnlen",
+  "diamonds",
+  "gems",
+  "gold18",
+  "silver"
+ ],
+ "beta": [
+  6.12147,
+  0.39196,
+  0.06394,
+  0.4125,
+  -0.36137,
+  -0.66881,
+  -0.28955,
+  -0.44737,
+  -0.3381,
+  1.11925,
+  1.0799,
+  0.06473,
+  -0.02101,
+  0.02112,
+  0.75287,
+  0.35803,
+  0.0059,
+  0.38389,
+  0.43506,
+  -0.28879,
+  0.1543,
+  0.53742,
+  0.60812,
+  0.15485,
+  0.33231,
+  -1.03912
+ ],
+ "mm0": 7.5,
+ "baseLen": {
+  "strand": 18,
+  "bracelet": 7
+ },
+ "resid": {
+  "p10": -0.4295,
+  "p25": -0.1975,
+  "p50": 0.0128,
+  "p75": 0.1605,
+  "p90": 0.4086
+ },
+ "coverageP10P90": 0.801,
+ "r2": 0.857,
+ "looMedianError": 0.199,
+ "medianSaleToList": 0.6,
+ "counts": {
+  "freshwater": {
+   "n": 151,
+   "styleN": {
+    "strand": 36,
+    "pendant": 26,
+    "studs": 12,
+    "drops": 25,
+    "bracelet": 42,
+    "ring": 10
+   },
+   "minMm": 2,
+   "maxMm": 11.5,
+   "minPrice": 48,
+   "maxPrice": 2102
+  },
+  "akoya": {
+   "n": 64,
+   "styleN": {
+    "strand": 33,
+    "pendant": 7,
+    "studs": 11,
+    "drops": 7,
+    "bracelet": 6,
+    "ring": 0
+   },
+   "minMm": 6,
+   "maxMm": 9.5,
+   "minPrice": 234,
+   "maxPrice": 4364
+  },
+  "tahitian": {
+   "n": 16,
+   "styleN": {
+    "strand": 0,
+    "pendant": 4,
+    "studs": 3,
+    "drops": 8,
+    "bracelet": 0,
+    "ring": 1
+   },
+   "minMm": 8,
+   "maxMm": 12,
+   "minPrice": 148,
+   "maxPrice": 2310
+  },
+  "southsea": {
+   "n": 15,
+   "styleN": {
+    "strand": 1,
+    "pendant": 0,
+    "studs": 2,
+    "drops": 10,
+    "bracelet": 2,
+    "ring": 0
+   },
+   "minMm": 9,
+   "maxMm": 13.9,
+   "minPrice": 947,
+   "maxPrice": 23500
+  }
+ },
+ "sizeRange": {
+  "freshwater:strand": [
+   3.5,
+   11.5,
+   32
+  ],
+  "freshwater:pendant": [
+   2,
+   9,
+   17
+  ],
+  "freshwater:studs": [
+   6,
+   9,
+   11
+  ],
+  "freshwater:drops": [
+   2,
+   10,
+   17
+  ],
+  "freshwater:bracelet": [
+   3,
+   11,
+   37
+  ],
+  "freshwater:ring": [
+   2,
+   11,
+   6
+  ],
+  "akoya:strand": [
+   6.5,
+   9,
+   33
+  ],
+  "akoya:pendant": [
+   7,
+   9.5,
+   5
+  ],
+  "akoya:studs": [
+   6,
+   8.5,
+   11
+  ],
+  "akoya:drops": [
+   6.5,
+   9,
+   3
+  ],
+  "akoya:bracelet": [
+   6.5,
+   8,
+   6
+  ],
+  "tahitian:pendant": [
+   8,
+   11,
+   4
+  ],
+  "tahitian:studs": [
+   9,
+   12,
+   3
+  ],
+  "tahitian:drops": [
+   8,
+   12,
+   8
+  ],
+  "southsea:studs": [
+   9,
+   9.5,
+   2
+  ],
+  "southsea:drops": [
+   10,
+   13,
+   5
+  ]
+ }
+}

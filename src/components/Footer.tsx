@@ -52,6 +52,8 @@ const tools = [
   { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
   { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
   { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
+  { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
+  { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
   { label: "4Cs Explained", href: "/diamond-4cs" },
   { label: "Shapes Guide", href: "/diamond-shapes-guide" },
 ];
