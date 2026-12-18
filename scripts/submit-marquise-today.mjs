@@ -5,7 +5,7 @@ const HOST = 'diamondcritics.com'
 const BASE = `https://${HOST}`
 const BING_API_KEY = 'fa17f601ccff4ea1a88c549b35bdd5c3'
 const INDEXNOW_KEY = '82f504b8c52848a3b4101f9c43a262c6'
-const KEY_FILE = '/Users/mehedihasan/Projects/diamondcritics-8df8059f6989.json'
+const KEY_FILE = '/Users/mehedihasan/Projects/diamondcritics-data/diamondcritics-8df8059f6989.json'
 
 const SLUGS = [
   'marquise-engagement-ring-under-3000',

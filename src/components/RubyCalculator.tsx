@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { QuoteCheck, Ladder } from "@/components/CalcExtras";
 import rModel from "@/data/ruby-model.json";
 import sModel from "@/data/sapphire-model.json";
 import dModel from "@/data/price-model.json";
@@ -247,6 +248,12 @@ export default function RubyCalculator() {
             </div>
           </div>
 
+          <QuoteCheck low={band.p10} mid={price} high={band.p90} what="rubies like this" hint="Set the shape, carat and quality above to match the stone first." />
+
+          <Ladder title="Same quality at other sizes" current={String([1, 2, 3, 4, 5].find((s) => Math.abs(s - ct) < 0.05) ?? "")} perUnit="/ct"
+            rows={[1, 2, 3, 4, 5].filter((s) => s >= cm.minCt && s <= cm.maxCt).map((s) => { const p = rubyBand(M, shape, s)[tier]; return { key: String(s), label: `${s} ct`, price: p, per: p / s }; })}
+            note="Same shape and quality tier at each size. Shows what extra carats really cost for rubies." />
+
           <div style={card}>
             <p style={smallCap}>Real rubies near your pick</p>
             {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real listings…</p>}
@@ -273,7 +280,7 @@ export default function RubyCalculator() {
             </ul>
             <a href={rubySearchUrl({ shape, carat: ct, priceLow: band.p10 * 0.8, priceHigh: band.p90 * 1.2 })} target="_blank" rel="sponsored noopener noreferrer"
               style={{ display: "block", textAlign: "center", marginTop: "1.25rem", padding: "15px", background: "#141414", color: "#fff", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-              See Matching Rubies on Blue Nile →
+              See Matching Rubies →
             </a>
             <p style={{ fontSize: "0.74rem", color: "#888", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
               Opens {SHAPE_LABEL[shape].toLowerCase()} rubies from {(Math.floor(ct * 0.9 * 100) / 100).toFixed(2)} to {(Math.ceil(ct * 1.1 * 100) / 100).toFixed(2)} ct.{" "}

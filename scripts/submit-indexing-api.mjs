@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 const SITE = 'https://diamondcritics.com'
-const KEY_FILE = '/Users/mehedihasan/Projects/diamondcritics-8df8059f6989.json'
+const KEY_FILE = '/Users/mehedihasan/Projects/diamondcritics-data/diamondcritics-8df8059f6989.json'
 const POSTS_DIR = '/Users/mehedihasan/Projects/diamondcritics/content/posts'
 const MAX_URLS = 200
 

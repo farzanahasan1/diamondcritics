@@ -81,6 +81,7 @@ const nav: NavItem[] = [
             { label: "Price Calculator", href: "/diamond-price-calculator" },
             { label: "Resale Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+            { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
             { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
             { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
             { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
@@ -391,6 +392,20 @@ const nav: NavItem[] = [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
             { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+            { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
+          ],
+        },
+        {
+          heading: "Colored Diamond Calculators",
+          links: [
+            { label: "Pink Diamond Price Calculator", href: "/pink-diamond-price-calculator" },
+            { label: "Red Diamond Price Calculator", href: "/red-diamond-price-calculator" },
+            { label: "Blue Diamond Price Calculator", href: "/blue-diamond-price-calculator" },
+            { label: "Yellow Diamond Price Calculator", href: "/yellow-diamond-price-calculator" },
+            { label: "Green Diamond Price Calculator", href: "/green-diamond-price-calculator" },
+            { label: "Purple Diamond Price Calculator", href: "/purple-diamond-price-calculator" },
+            { label: "Orange Diamond Price Calculator", href: "/orange-diamond-price-calculator" },
+            { label: "Brown Diamond Price Calculator", href: "/brown-diamond-price-calculator" },
           ],
         },
         {
@@ -636,7 +651,7 @@ export default function Header() {
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{
                   display: "grid",
-                  gridTemplateColumns: activeMega.sections.length > 4 ? "1fr 1fr" : "1fr 1fr",
+                  gridTemplateColumns: activeMega.featured.length === 0 && activeMega.sections.length === 3 ? "1fr 1fr 1fr" : "1fr 1fr",
                   gap: "1.25rem 1.5rem",
                   flex: 1,
                   overflowY: activeMega.sections.length > 6 ? "auto" : "visible",

@@ -146,7 +146,8 @@ const schema = {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: "https://diamondcritics.com" },
-        { "@type": "ListItem", position: 2, name: "Ruby Value Calculator", item: URL },
+        { "@type": "ListItem", position: 2, name: "Calculators", item: "https://diamondcritics.com/calculators" },
+        { "@type": "ListItem", position: 3, name: "Ruby Value Calculator", item: URL },
       ],
     },
   ],
@@ -220,7 +221,7 @@ export default function RubyValueCalculatorPage() {
       <div style={{ background: "#141414", padding: "4rem 0 3.25rem" }}>
         <div style={{ maxWidth: "1180px", margin: "0 auto", padding: "0 2rem" }}>
           <nav aria-label="Breadcrumb" style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", marginBottom: "1.25rem" }}>
-            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / Ruby Value Calculator
+            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / <Link href="/calculators" style={{ color: "rgba(255,255,255,0.4)" }}>Calculators</Link> / Ruby Value Calculator
           </nav>
           <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1rem" }}>
             {TOTAL} real listings · Updated {UPDATED}

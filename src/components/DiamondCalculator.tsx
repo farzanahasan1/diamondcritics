@@ -1,12 +1,55 @@
 "use client";
 import { useState } from "react";
 import model from "@/data/price-model.json";
+import { QuoteCheck, Ladder } from "@/components/CalcExtras";
+import { NATURAL, LAB } from "@/lib/resale";
+import lModel from "@/data/lab-model.json";
+import { labBand, labCaratRange, labConfidence, labMatches, labStoneUrl, LAB_COLORS, LAB_CLARITIES, type LabModel, type LabRow } from "@/lib/labModel";
 import {
   estimatePrice, blueNileSearchUrl, findMatches, buyingTips,
   type PriceModel, type Origin, type Estimate, type Match, type StoneRow,
 } from "@/lib/priceModel";
 
 const M = model as unknown as PriceModel;
+const LM = lModel as unknown as LabModel;
+
+// Lab-grown prices come from the fresh one-day lab snapshot (same as the Lab Diamond Price Calculator)
+// whenever we have enough fresh stones for that grade, shape and size. Otherwise: the older blended model.
+type In = { origin: Origin; shape: string; carat: number; color: string; clarity: string };
+// Fresh lab data covers this shape and size (any grade).
+function freshLabSize(i: In): boolean {
+  if (i.origin !== "lab" || !LM.curves[i.shape]) return false;
+  const [lo, hi] = labCaratRange(LM, i.shape);
+  return i.carat >= lo && i.carat <= hi;
+}
+// …and this exact grade too (used for real-stone matches).
+function freshLab(i: In): boolean {
+  return freshLabSize(i) && LAB_COLORS.includes(i.color) && LAB_CLARITIES.includes(i.clarity);
+}
+const nearestIn = (list: string[], order: string[], g: string) =>
+  list.reduce((best, x) => (Math.abs(order.indexOf(x) - order.indexOf(g)) < Math.abs(order.indexOf(best) - order.indexOf(g)) ? x : best), list[0]);
+function priceAny(i: In): Estimate {
+  if (!freshLabSize(i)) return estimatePrice(M, i);
+  // Grades with too few fresh lab stones (I–K color, SI2): start from the nearest fresh grade and apply only the
+  // older model's grade-to-grade price difference, so a lower grade can never cost more than a higher one.
+  const color = LAB_COLORS.includes(i.color) ? i.color : nearestIn(LAB_COLORS, COLORS, i.color);
+  const clarity = LAB_CLARITIES.includes(i.clarity) ? i.clarity : nearestIn(LAB_CLARITIES, CLARITIES, i.clarity);
+  const shifted = color !== i.color || clarity !== i.clarity;
+  const ratio = shifted ? Math.min(1, estimatePrice(M, i).typical / estimatePrice(M, { ...i, color, clarity }).typical) : 1;
+  const li = { shape: i.shape, carat: i.carat, color, clarity, lab: "IGI" };
+  const b = labBand(LM, li);
+  const c = shifted ? "Limited" : labConfidence(LM, li, b.neff).label;
+  const r10 = (v: number) => Math.round((v * ratio) / 10) * 10;
+  const notes = [`Lab price from ${LM.total.toLocaleString("en-US")} lab diamonds priced on ${monthYear(LM.newestPriceDate)} (IGI-graded; GIA-graded costs about 20% more).`];
+  if (shifted) notes.push(`Few lab diamonds sell in ${i.color}-${i.clarity}, so this starts from ${color}-${clarity} and adjusts for the lower grade.`);
+  return { typical: r10(b.p50), low: r10(b.p10), high: r10(b.p90), confidence: c === "High" ? "high" : c === "Medium" ? "medium" : "low", notes };
+}
+const labRowsCache: Record<string, LabRow[]> = {};
+async function loadLabRows(shape: string): Promise<LabRow[]> {
+  if (labRowsCache[shape]) return labRowsCache[shape];
+  try { labRowsCache[shape] = await (await fetch(`/data/lab-stones-${shape}.json`)).json(); } catch { labRowsCache[shape] = []; }
+  return labRowsCache[shape];
+}
 
 const SHAPES: { key: string; label: string }[] = [
   { key: "round", label: "Round" }, { key: "oval", label: "Oval" }, { key: "cushion", label: "Cushion" },
@@ -75,12 +118,18 @@ export default function DiamondCalculator() {
 
   async function calculate() {
     const input = { origin, shape, carat, color, clarity };
-    const est = estimatePrice(M, input);
-    const other = estimatePrice(M, { ...input, origin: origin === "lab" ? "natural" : "lab" });
+    const est = priceAny(input);
+    const other = priceAny({ ...input, origin: origin === "lab" ? "natural" : "lab" });
     setResult({ est, other, link: blueNileSearchUrl(input), tips: buyingTips(input), matches: null, input });
     setTimeout(() => document.getElementById("calc-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     const stones = await loadStones();
-    setResult((r) => (r && r.input === input ? { ...r, matches: findMatches(M, stones, input) } : r));
+    let matches: Match[] = findMatches(M, stones, input);
+    if (freshLab(input)) {
+      const rows = await loadLabRows(input.shape);
+      matches = labMatches(LM, rows, { shape: input.shape, carat: input.carat, color: input.color, clarity: input.clarity, lab: "IGI" }, est.typical, 3)
+        .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: LM.newestPriceDate, url: labStoneUrl(m.id) }));
+    }
+    setResult((r) => (r && r.input === input ? { ...r, matches } : r));
   }
 
   const sLabel: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginTop: "2.5rem", marginBottom: "1rem" };
@@ -90,6 +139,23 @@ export default function DiamondCalculator() {
   const m = M.models[origin];
   const r = result;
   const shapeLabel = (s: string) => SHAPES.find((x) => x.key === s)?.label ?? s;
+  // Extras: what each grade costs, the "just under the round number" saving, and resale.
+  const ROUND = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5];
+  const xtra = r && (() => {
+    const i = r.input;
+    const colorRows = COLORS.map((c) => ({ key: c, label: `${c} color`, price: priceAny({ ...i, color: c }).typical }));
+    const clarityRows = CLARITIES.map((c) => ({ key: c, label: c, price: priceAny({ ...i, clarity: c }).typical }));
+    const step = ROUND.find((t) => i.carat >= t && i.carat < t * 1.08);
+    const under = step ? (() => {
+      const alt = Math.round(step * 0.92 * 100) / 100;
+      const p = priceAny({ ...i, carat: alt }).typical;
+      return { alt, p, save: r.est.typical - p, smaller: Math.round((1 - Math.cbrt(alt / i.carat)) * 1000) / 10 };
+    })() : null;
+    const resale = i.origin === "natural"
+      ? { lo: r.est.typical * NATURAL.likelyLow, hi: r.est.typical * NATURAL.likelyHigh, text: "Most diamonds resell for 30% to 50% of retail, per published resale data." }
+      : { lo: 0, hi: r.est.typical * LAB.roughShare, text: "Lab-grown diamonds often lose up to 90% of the purchase price, and many buyers won't take them." };
+    return { colorRows, clarityRows, under, resale };
+  })();
 
   return (
     <div style={{ maxWidth: "780px", margin: "0 auto", padding: "3rem 1.5rem 5rem", fontFamily: "var(--body)", textAlign: "center" }}>
@@ -177,10 +243,16 @@ export default function DiamondCalculator() {
           <p style={{ fontSize: "0.85rem", color: "#555", marginBottom: "2rem" }}>
             Same specs {r.input.origin === "lab" ? "natural" : "lab-grown"}: about <strong>{fmt(r.other.typical)}</strong>
           </p>
+          <p style={{ fontSize: "0.85rem", color: "#555", marginTop: "-1.25rem", marginBottom: "2rem" }}>
+            That&apos;s about <strong>{fmt(Math.round(r.est.typical / r.input.carat))}</strong> per carat.
+          </p>
+          <div style={{ marginBottom: "2rem" }}>
+            <QuoteCheck low={r.est.low} mid={r.est.typical} high={r.est.high} what="diamonds like this" hint="Set the origin, shape, carat, color and clarity above to match the stone, then press Estimate." />
+          </div>
 
           <a href={r.link} target="_blank" rel="sponsored noopener noreferrer"
             style={{ display: "block", padding: "18px", background: "#141414", color: "#fff", fontSize: "0.82rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-            See Matching Diamonds on Blue Nile →
+            See Matching Diamonds →
           </a>
           <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "10px" }}>
             Opens {r.input.color} or better, {r.input.clarity} or better, {(r.input.carat * 0.95).toFixed(2)}–{(r.input.carat * 1.05).toFixed(2)}ct. Affiliate link — no extra cost to you.
@@ -190,7 +262,7 @@ export default function DiamondCalculator() {
             <p style={{ fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#888", marginBottom: "0.75rem" }}>Real stones from our price checks</p>
             {r.matches === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading…</p>}
             {r.matches !== null && r.matches.length === 0 && (
-              <p style={{ fontSize: "0.85rem", color: "#777", lineHeight: 1.6 }}>No close match in our recent price checks. The Blue Nile button above shows every stone that fits.</p>
+              <p style={{ fontSize: "0.85rem", color: "#777", lineHeight: 1.6 }}>No close match in our recent price checks. The button above shows every stone that fits.</p>
             )}
             {r.matches !== null && r.matches.length > 0 && (
               <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
@@ -209,6 +281,28 @@ export default function DiamondCalculator() {
             )}
             <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "8px" }}>Prices change daily. Check the live listing before you buy.</p>
           </div>
+
+          {xtra && (
+            <div style={{ display: "grid", gap: "1rem", marginTop: "2.5rem" }}>
+              {xtra.under && (
+                <div style={{ background: "#fafaf8", border: "1px solid #ebe7df", padding: "1.25rem 1.5rem", textAlign: "left" }}>
+                  <p style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#999", marginBottom: "0.5rem" }}>Just under the round number</p>
+                  <p style={{ fontSize: "0.9rem", color: "#333", lineHeight: 1.6, margin: 0 }}>
+                    A <strong>{xtra.under.alt.toFixed(2)} ct</strong> with the same grades costs about <strong>{fmt(xtra.under.p)}</strong>. That&apos;s <strong>{fmt(xtra.under.save)}</strong> less, for a stone only about {xtra.under.smaller}% smaller across.
+                  </p>
+                </div>
+              )}
+              <Ladder title={`Same ${r.input.carat.toFixed(2)} ct, every color (${r.input.clarity})`} rows={xtra.colorRows} current={r.input.color} note="Colorless D–F costs the most. Near-colorless G–H usually looks white once set." />
+              <Ladder title={`Same ${r.input.carat.toFixed(2)} ct, every clarity (${r.input.color})`} rows={xtra.clarityRows} current={r.input.clarity} note="Most people can't see the difference above VS2 without magnification." />
+              <div style={{ background: "#fff", border: "1px solid #ebe7df", padding: "1.25rem 1.5rem", textAlign: "left" }}>
+                <p style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#999", marginBottom: "0.5rem" }}>If you sell it later</p>
+                <p style={{ fontFamily: "var(--heading)", fontSize: "1.8rem", fontWeight: 300, color: "#111", margin: "0 0 0.25rem" }}>
+                  {xtra.resale.lo > 0 ? `${fmt(xtra.resale.lo)}–${fmt(xtra.resale.hi)}` : `~${fmt(xtra.resale.hi)} or less`}
+                </p>
+                <p style={{ fontSize: "0.82rem", color: "#555", lineHeight: 1.6, margin: 0 }}>{xtra.resale.text} See our <a href="/diamond-resale-value-calculator" style={{ color: "#777" }}>resale calculator</a> for sources.</p>
+              </div>
+            </div>
+          )}
 
           <div style={{ background: "#141414", padding: "1.75rem 2rem", textAlign: "left", marginTop: "2.5rem" }}>
             <p style={{ fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.75rem" }}>● Farzana&apos;s Insight</p>

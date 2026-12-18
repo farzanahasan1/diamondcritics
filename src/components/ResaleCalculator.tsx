@@ -166,7 +166,7 @@ export default function ResaleCalculator() {
 
           <a href={r.link} target="_blank" rel="sponsored noopener noreferrer"
             style={{ display: "block", marginTop: "2rem", padding: "16px", background: "#141414", color: "#fff", fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-            Compare Today&apos;s Prices on Blue Nile →
+            Compare Today&apos;s Prices →
           </a>
           <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "8px" }}>Affiliate link — no extra cost to you.</p>
 

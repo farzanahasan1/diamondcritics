@@ -14,7 +14,7 @@ const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
 
-const SERVICE_ACCOUNT_FILE = '/Users/mehedihasan/Projects/diamondcritics-8df8059f6989.json';
+const SERVICE_ACCOUNT_FILE = '/Users/mehedihasan/Projects/diamondcritics-data/diamondcritics-8df8059f6989.json';
 // Pass 'retry' as argument to submit failed URLs only: node submit-indexing.js retry
 const retryMode = process.argv[2] === 'retry';
 const URLS_FILE = path.join(__dirname, retryMode ? 'indexing-retry-tomorrow.txt' : 'indexing-urls.txt');

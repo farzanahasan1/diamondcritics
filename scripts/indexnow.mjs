@@ -31,18 +31,29 @@ function slugsFromDir(dir) {
     .map((f) => f.replace(/\.(mdoc|mdx|md)$/, ""));
 }
 
+// App pages (calculators etc.) live in src/app/<slug>/page.tsx, not in content/. Skip dynamic, grouped and private routes.
+const SKIP_APP = new Set(["api", "keystatic", "blog", "category", "contact", "about-farzana"]);
+function appSlugsFromDir() {
+  const dir = path.join(root, "src/app");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !/[[(_.]/.test(d.name) && !SKIP_APP.has(d.name) && existsSync(path.join(dir, d.name, "page.tsx")))
+    .map((d) => d.name);
+}
+
 // ── Detect only new content files via git diff ────────────────────────────────
 const prevSha = process.env.VERCEL_GIT_PREVIOUS_SHA;
 const currSha = process.env.VERCEL_GIT_COMMIT_SHA || "HEAD";
 
 let newPostSlugs = [];
 let newPageSlugs = [];
+let newAppSlugs = [];
 let isFirstDeploy = false;
 
 if (prevSha) {
   try {
     const diffOutput = execSync(
-      `git diff --name-only --diff-filter=A ${prevSha} ${currSha} -- content/posts/ content/pages/`,
+      `git diff --name-only --diff-filter=A ${prevSha} ${currSha} -- content/posts/ content/pages/ src/app/`,
       { encoding: "utf8", cwd: root }
     ).trim();
 
@@ -54,6 +65,10 @@ if (prevSha) {
       newPageSlugs = newFiles
         .filter((f) => f.startsWith("content/pages/"))
         .map((f) => path.basename(f).replace(/\.(mdoc|mdx|md)$/, ""));
+      const appNow = new Set(appSlugsFromDir());
+      newAppSlugs = newFiles
+        .map((f) => f.match(/^src\/app\/([^/]+)\/page\.tsx$/)?.[1])
+        .filter((x) => x && appNow.has(x));
     }
 
     console.log(`✓ Git diff vs ${prevSha.slice(0, 7)}: ${newPostSlugs.length} new post(s), ${newPageSlugs.length} new page(s)`);
@@ -61,6 +76,7 @@ if (prevSha) {
     console.warn("⚠ Git diff failed, falling back to all posts:", err.message);
     newPostSlugs = slugsFromDir(path.join(root, "content/posts"));
     newPageSlugs = slugsFromDir(path.join(root, "content/pages"));
+    newAppSlugs = appSlugsFromDir();
   }
 } else {
   // No previous SHA = CLI deploy or first deployment — submit all current URLs
@@ -68,9 +84,10 @@ if (prevSha) {
   console.log("✓ No previous deployment SHA — submitting all current URLs");
   newPostSlugs = slugsFromDir(path.join(root, "content/posts"));
   newPageSlugs = slugsFromDir(path.join(root, "content/pages"));
+  newAppSlugs = appSlugsFromDir();
 }
 
-if (!isFirstDeploy && newPostSlugs.length === 0 && newPageSlugs.length === 0) {
+if (!isFirstDeploy && newAppSlugs.length === 0 && newPostSlugs.length === 0 && newPageSlugs.length === 0) {
   console.log("✓ No new content files — skipping URL submission");
   // Still ping Google sitemap
   try {
@@ -84,7 +101,9 @@ if (!isFirstDeploy && newPostSlugs.length === 0 && newPageSlugs.length === 0) {
 }
 
 // ── Build URL list (new content only) ────────────────────────────────────────
+// App pages first, so they're never cut off by a daily submission limit.
 const urlList = [
+  ...newAppSlugs.map((s) => `${BASE}/${s}`),
   ...newPostSlugs.map((s) => `${BASE}/${s}`),
   ...newPageSlugs.map((s) => `${BASE}/${s}`),
 ];

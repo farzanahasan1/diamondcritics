@@ -124,7 +124,7 @@ function BlueNileSidebar({ toc }: { toc: TocItem[] }) {
           Use filters to find eye-clean diamonds under your budget.
         </p>
         <a href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational"
-          target="_blank" rel="noopener noreferrer"
+          target="_blank" rel="sponsored noopener noreferrer"
           style={{ display: "block", width: "100%", background: "#141414", color: "#fff", fontFamily: "var(--body)", fontSize: "0.72rem", fontWeight: 600, textAlign: "center", padding: "13px", textDecoration: "none", letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: "10px" }}>
           Search Diamonds →
         </a>
@@ -375,7 +375,7 @@ export default function PostContent({ type, data, related }: Props) {
                   Search Blue Nile — 200,000+ GIA Diamonds
                 </h3>
                 <a href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational"
-                  target="_blank" rel="noopener noreferrer"
+                  target="_blank" rel="sponsored noopener noreferrer"
                   style={{ display: "block", width: "100%", background: "#141414", color: "#fff", fontFamily: "var(--body)", fontSize: "0.72rem", fontWeight: 600, textAlign: "center", padding: "13px", textDecoration: "none", letterSpacing: "0.14em", textTransform: "uppercase" }}>
                   Search Diamonds →
                 </a>

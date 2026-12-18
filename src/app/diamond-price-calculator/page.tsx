@@ -74,7 +74,7 @@ const schema = {
         "10 diamond shapes",
         "4Cs calibration (cut, color, clarity, carat)",
         "Model trained on 3,000+ real certified listings",
-        "Blue Nile inventory match",
+        "Live certified inventory match",
       ],
       "author": {
         "@type": "Person",
@@ -205,9 +205,10 @@ const schema = {
           "name": "Home",
           "item": "https://diamondcritics.com",
         },
+        { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://diamondcritics.com/calculators" },
         {
           "@type": "ListItem",
-          "position": 2,
+          "position": 3,
           "name": "Diamond Price Calculator",
           "item": URL,
         },
@@ -260,6 +261,9 @@ export default function DiamondPriceCalculatorPage() {
       {/* ── Hero ── */}
       <div style={{ background: "#141414", padding: "4rem 0 3.5rem" }}>
         <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 2rem" }}>
+          <nav aria-label="Breadcrumb" style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", marginBottom: "1.25rem" }}>
+            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / <Link href="/calculators" style={{ color: "rgba(255,255,255,0.4)" }}>Calculators</Link> / Diamond Price Calculator
+          </nav>
           <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1rem" }}>
             Free Diamond Analytics Tool
           </p>
@@ -304,7 +308,7 @@ export default function DiamondPriceCalculatorPage() {
               <li>The single biggest lever: <strong>Natural vs Lab-Grown</strong>. In our data, lab diamonds cost about 80–97% less than natural stones with the same specs.</li>
               <li>Stay just under round numbers. In our data, 0.90–0.99ct G-VS1 rounds cost about 23% less per carat than 1.00ct stones.</li>
               <li><strong>G color + VS2 clarity + Excellent cut</strong> is the value sweet spot for most buyers — eye-clean with maximum light return.</li>
-              <li>After you calculate, use the Blue Nile button to see every stone that fits, or browse <a href="https://www.bluenile.com/diamonds?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=Calculator" target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--gold)" }}>certified inventory</a> directly.</li>
+              <li>After you calculate, use the button under your result to see every stone that fits, or browse <a href="https://www.bluenile.com/diamonds?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=Calculator" target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--gold)" }}>certified inventory</a> directly.</li>
             </ul>
           </div>
 

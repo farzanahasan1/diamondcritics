@@ -3,7 +3,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const keyFile = "/Users/mehedihasan/Projects/diamondcritics-8df8059f6989.json";
+const keyFile = "/Users/mehedihasan/Projects/diamondcritics-data/diamondcritics-8df8059f6989.json";
 
 const pearUrls = [
   "https://diamondcritics.com/oval-vs-pear-diamond",

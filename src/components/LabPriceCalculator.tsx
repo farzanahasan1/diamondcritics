@@ -281,7 +281,7 @@ export default function LabPriceCalculator() {
             </ul>
             <a href={labSearchUrl(input)} target="_blank" rel="sponsored noopener noreferrer"
               style={{ display: "block", textAlign: "center", marginTop: "1.25rem", padding: "15px", background: "#141414", color: "#fff", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-              See Matching Lab Diamonds on Blue Nile →
+              See Matching Lab Diamonds →
             </a>
             <p style={{ fontSize: "0.74rem", color: "#888", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
               Opens {shape} lab diamonds from {(ct * 0.95).toFixed(2)} to {(ct * 1.05).toFixed(2)} ct, {color} or better, {clarity} or better.{" "}

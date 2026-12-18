@@ -99,7 +99,7 @@ export default function HomePage() {
               ))}
             </div>
             <a href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational"
-              target="_blank" rel="noopener noreferrer"
+              target="_blank" rel="sponsored noopener noreferrer"
               style={{ display: "block", background: "#111", padding: "1rem 1.25rem", textDecoration: "none" }}>
               <p style={{ fontFamily: "var(--body)", fontSize: "0.65rem", letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: "4px" }}>
                 Recommended Retailer
@@ -217,7 +217,7 @@ export default function HomePage() {
 
               <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                 <a href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blue_nile_reviews"
-                  target="_blank" rel="noopener noreferrer"
+                  target="_blank" rel="sponsored noopener noreferrer"
                   style={{ background: "#141414", color: "#fff", fontFamily: "var(--body)", fontSize: "0.75rem", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", padding: "12px 24px", textDecoration: "none" }}>
                   Shop Blue Nile →
                 </a>
@@ -461,7 +461,7 @@ export default function HomePage() {
               <p style={{ fontFamily: "var(--heading)", fontSize: "3.5rem", fontWeight: 300, color: "rgba(255,255,255,0.06)", lineHeight: 1, letterSpacing: "-0.02em" }}>EXCLUSIVE</p>
               <p style={{ fontFamily: "var(--heading)", fontSize: "4.5rem", fontWeight: 300, color: "rgba(255,255,255,0.06)", lineHeight: 1, letterSpacing: "-0.02em" }}>SAVINGS</p>
               <a href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational"
-                target="_blank" rel="noopener noreferrer"
+                target="_blank" rel="sponsored noopener noreferrer"
                 style={{ display: "inline-block", fontFamily: "var(--body)", fontSize: "0.72rem", letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--gold)", marginTop: "1rem", textDecoration: "none" }}>
                 Blue Nile — Up to 40% Off →
               </a>

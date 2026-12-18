@@ -5,6 +5,7 @@ import rModel from "@/data/ruby-model.json";
 import eModel from "@/data/emerald-model.json";
 import pModel from "@/data/pearl-model.json";
 import lModel from "@/data/lab-model.json";
+import cModel from "@/data/colored-model.json";
 
 const n = (m: unknown, key: string) => (m as { colors: Record<string, { n: number }> }).colors[key].n;
 const diamondN = (dModel as { models: { natural: { n: number }; lab: { n: number } } }).models.natural.n
@@ -14,6 +15,7 @@ const rubyN = n(rModel, "red");
 const emeraldN = n(eModel, "green");
 const pearlN = (pModel as { total: number }).total;
 const labN = (lModel as { total: number }).total;
+const coloredN = (cModel as { total: number }).total;
 
 export interface CalcInfo {
   href: string;
@@ -31,6 +33,8 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "See what a diamond would likely resell for, from published resale ranges." },
   { href: "/lab-diamond-price-calculator", name: "Lab Diamond Price Calculator", image: "/images/lab-diamond-price-calculator.jpg", kind: "Diamond", listings: labN,
     blurb: "Price a lab-grown diamond by shape, carat, color, clarity and grading lab, with resale and natural side by side." },
+  { href: "/colored-diamond-price-calculator", name: "Colored Diamond Price Calculator", image: "/images/colored-diamond-price-calculator.jpg", kind: "Diamond", listings: coloredN,
+    blurb: "Price a natural or lab-grown pink, red, blue, yellow, green, purple, orange, brown or gray diamond." },
   { href: "/sapphire-value-calculator", name: "Sapphire Value Calculator", image: "/images/sapphire-value-calculator.jpg", kind: "Gemstone", listings: sapphireN,
     blurb: "Price a blue, pink, yellow or green sapphire by shape, size and color quality." },
   { href: "/ruby-value-calculator", name: "Ruby Value Calculator", image: "/images/ruby-value-calculator.jpg", kind: "Gemstone", listings: rubyN,
@@ -42,4 +46,4 @@ export const CALCULATORS: CalcInfo[] = [
 ];
 
 /** Unique listings behind all calculators (the resale tool reuses the diamond data). */
-export const TOTAL_LISTINGS = diamondN + sapphireN + rubyN + emeraldN + pearlN + labN;
+export const TOTAL_LISTINGS = diamondN + sapphireN + rubyN + emeraldN + pearlN + labN + coloredN;

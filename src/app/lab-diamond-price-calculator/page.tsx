@@ -37,7 +37,7 @@ const cheapestShape = shapes2[0], priciestShape = shapes2[shapes2.length - 1];
 const topColorShare = Math.round(((M.gradeCounts.color.D + M.gradeCounts.color.E) / M.total) * 100);
 const salePct = Math.round((1 - M.medianSaleToList) * 100);
 // Same-stone price check, run on 2026-12-14: 7 lab diamonds first recorded in October 2026 or earlier,
-// matched by Blue Nile stone ID with today's listing. Median change −69% (range −18% to −78%).
+// matched by retailer stone ID with today's listing. Median change −69% (range −18% to −78%).
 const SAME_STONE = { n: 7, median: 69, lo: 18, hi: 78 };
 const ex = (shape: string, ct: number): LabStone | undefined => F.examples[`${shape}:${ct}`];
 

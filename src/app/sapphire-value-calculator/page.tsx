@@ -147,7 +147,8 @@ const schema = {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: "https://diamondcritics.com" },
-        { "@type": "ListItem", position: 2, name: "Sapphire Value Calculator", item: URL },
+        { "@type": "ListItem", position: 2, name: "Calculators", item: "https://diamondcritics.com/calculators" },
+        { "@type": "ListItem", position: 3, name: "Sapphire Value Calculator", item: URL },
       ],
     },
   ],
@@ -236,7 +237,7 @@ export default function SapphireValueCalculatorPage() {
       <div style={{ background: "#141414", padding: "4rem 0 3.25rem" }}>
         <div style={{ maxWidth: "1180px", margin: "0 auto", padding: "0 2rem" }}>
           <nav aria-label="Breadcrumb" style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", marginBottom: "1.25rem" }}>
-            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / Sapphire Value Calculator
+            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / <Link href="/calculators" style={{ color: "rgba(255,255,255,0.4)" }}>Calculators</Link> / Sapphire Value Calculator
           </nav>
           <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1rem" }}>
             {TOTAL} real listings · Updated {UPDATED}
@@ -520,7 +521,7 @@ export default function SapphireValueCalculatorPage() {
           <h2 style={h2Style}>See Also</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "0.5rem 1.5rem", fontFamily: "var(--body)", fontSize: "0.9rem" }}>
             {[
-              ["/blue-nile-sapphire-rings-review", "Blue Nile Sapphire Rings Review"],
+              ["/blue-nile-sapphire-rings-review", "Sapphire Rings Review"],
               ["/blue-nile-gemstone-necklaces-review", "Gemstone Necklaces Review"],
               ["/blue-nile-gemstone-bracelets-review", "Gemstone Bracelets Review"],
               ["/ruby-value-calculator", "Ruby Value Calculator"],

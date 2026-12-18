@@ -54,6 +54,7 @@ const tools = [
   { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
   { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
   { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+  { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
   { label: "4Cs Explained", href: "/diamond-4cs" },
   { label: "Shapes Guide", href: "/diamond-shapes-guide" },
 ];
@@ -88,7 +89,7 @@ export default function Footer() {
             <a
               href="https://www.bluenile.com/diamond-search?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=blog-informational"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="sponsored noopener noreferrer"
               style={{
                 display: "inline-block",
                 background: "var(--gold)", color: "#111",

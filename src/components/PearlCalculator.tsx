@@ -329,7 +329,7 @@ export default function PearlCalculator() {
             </ul>
             <a href={pearlSearchUrl({ type, style: st })} target="_blank" rel="sponsored noopener noreferrer"
               style={{ display: "block", textAlign: "center", marginTop: "1.25rem", padding: "15px", background: "#141414", color: "#fff", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-              See {T.short} {S.bn === "Earring" ? "Earrings" : S.bn === "Necklace" ? "Necklaces" : S.bn + "s"} on Blue Nile →
+              See {T.short} {S.bn === "Earring" ? "Earrings" : S.bn === "Necklace" ? "Necklaces" : S.bn + "s"} →
             </a>
             <p style={{ fontSize: "0.74rem", color: "#888", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
               <a href={pearlSearchUrl()} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "#777" }}>See all pearl jewelry</a>

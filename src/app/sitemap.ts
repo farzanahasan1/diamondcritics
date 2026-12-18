@@ -24,6 +24,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/emerald-value-calculator`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/pearl-value-calculator`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/lab-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/colored-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    ...["pink", "red", "blue", "yellow", "green", "purple", "orange", "brown"].map((c) => ({
+      url: `${BASE}/${c}-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.8,
+    })),
   ];
 
   const categoryPages: MetadataRoute.Sitemap = [
