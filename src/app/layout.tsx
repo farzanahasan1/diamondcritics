@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { DM_Sans } from "next/font/google";
+import BlueNilePopup from "@/components/BlueNilePopup";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RapaportTicker />
         <Header />
         <main className="flex-1">{children}</main>
+        <BlueNilePopup />
         <Footer />
         <SearchModal posts={searchPosts} />
         <Script

@@ -112,17 +112,21 @@ console.log(`\nSubmitting ${urlList.length} new URL(s):`);
 urlList.forEach((u) => console.log(`  ${u}`));
 
 // ── 1. Bing Webmaster API ─────────────────────────────────────────────────────
+// Bing's URL Submission API allows 100 URLs a day for this site; a bigger batch is rejected whole.
+// App pages (calculators) are first in urlList, so they always make the cut.
+const BING_DAILY_QUOTA = 100;
+const bingList = urlList.slice(0, BING_DAILY_QUOTA);
 try {
   const res = await fetch(
     `https://ssl.bing.com/webmaster/api.svc/json/SubmitUrlbatch?apikey=${BING_API_KEY}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ siteUrl: BASE, urlList }),
+      body: JSON.stringify({ siteUrl: BASE, urlList: bingList }),
     }
   );
   if (res.ok) {
-    console.log(`\n✓ Bing: ${urlList.length} URL(s) submitted (${res.status})`);
+    console.log(`\n✓ Bing: ${bingList.length} URL(s) submitted (${res.status})${urlList.length > bingList.length ? ` — capped at Bing's ${BING_DAILY_QUOTA}/day; IndexNow gets all ${urlList.length}` : ""}`);
   } else {
     const body = await res.text();
     console.warn(`⚠ Bing submit failed: ${res.status} — ${body}`);
