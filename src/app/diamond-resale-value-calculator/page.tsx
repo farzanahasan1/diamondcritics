@@ -277,6 +277,10 @@ export default function DiamondResaleCalculatorPage() {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem 1.5rem", fontFamily: "var(--body)", fontSize: "0.9rem" }}>
             {[
               ["/diamond-price-calculator", "Diamond Price Calculator"],
+              ["/lab-diamond-price-calculator", "Lab Diamond Price Calculator"],
+              ["/oval-diamond-price-calculator", "Oval Diamond Price Calculator"],
+              ["/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator"],
+              ["/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator"],
               ["/lab-grown-vs-natural-diamond-price", "Lab-Grown vs Natural Price"],
               ["/how-to-read-gia-diamond-report", "How to Read a GIA Report"],
               ["/diamond-prices", "Current Diamond Prices"],

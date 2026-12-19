@@ -101,7 +101,9 @@ function monotoneLog(model: PriceModel, m: OriginModel, shape: string, carat: nu
   return inside(edge) + slope * Math.log(carat / edge);
 }
 
-export function estimatePrice(model: PriceModel, input: EstimateInput): Estimate {
+export function estimatePrice(model: PriceModel, rawInput: EstimateInput): Estimate {
+  // the older model has one cushion shape; the cushion brilliant (priced on its own in the fresh models) falls back to it
+  const input = rawInput.shape === "cushion-brilliant" ? { ...rawInput, shape: "cushion" } : rawInput;
   const m = model.models[input.origin];
   const ci = model.colors.indexOf(input.color);
   const qi = model.clarities.indexOf(input.clarity);
@@ -130,7 +132,7 @@ export function estimatePrice(model: PriceModel, input: EstimateInput): Estimate
 // ---------- Blue Nile search link (format confirmed from Blue Nile's own URLs) ----------
 export const AFFILIATE = "a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=Calculator";
 const SHAPE_PARAM: Record<string, string> = {
-  round: "round-cut", oval: "oval-cut", cushion: "cushion-cut", princess: "princess-cut", emerald: "emerald-cut",
+  round: "round-cut", oval: "oval-cut", cushion: "cushion-cut", "cushion-brilliant": "cushion-cut", princess: "princess-cut", emerald: "emerald-cut",
   radiant: "radiant-cut", asscher: "asscher-cut", marquise: "marquise-cut", pear: "pear-shaped", heart: "heart-shaped",
 };
 const COLOR_ORDER = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];

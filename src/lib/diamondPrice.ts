@@ -88,6 +88,20 @@ export function priceAny(i: In): Estimate {
   const F = i.origin === "lab" ? LM : NM;
   if (!F.curves[i.shape] || freshNat(i) || freshLabSize(i)) return est;
   const [lo, hi] = labCaratRange(F, i.shape);
+  // A cushion brilliant smaller than any we hold: the modified cushion's price at this size times the brilliant's
+  // premium at the smallest size we do hold (the older model has one cushion shape and would price it below a modified one)
+  if (i.shape === "cushion-brilliant" && i.carat < lo) {
+    const m = priceAny({ ...i, shape: "cushion" });
+    // one premium per origin, measured at G-VS1 and 1 ct where possible (far more brilliants there), so grade order follows
+    // the modified cushion's; capped at this grade's smallest real brilliant price, so a bigger stone never costs less
+    const at = Math.max(lo, 1), ref = { ...i, color: "G", clarity: "VS1", carat: at };
+    const k = priceCore(ref).typical / priceAny({ ...ref, shape: "cushion" }).typical;
+    const cap = priceCore({ ...i, carat: lo }).typical / m.typical;
+    const f = Math.min(k, cap);
+    const r = (v: number) => (v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
+    return { ...m, typical: r(m.typical * f), low: r(m.low * f), high: r(m.high * f), confidence: "low",
+      notes: [`Few cushion brilliants this small in our data, so this uses the modified cushion's price and the brilliant's premium at ${at.toFixed(2)} ct.`] };
+  }
   let target = est.typical;
   if (i.carat < lo) target = Math.min(target, priceCore({ ...i, carat: lo }).typical * (i.carat / lo));
   if (i.carat > hi) target = Math.max(target, priceCore({ ...i, carat: hi }).typical * (i.carat / hi));
@@ -105,10 +119,18 @@ function priceCore(i: In): Estimate {
   const color = LAB_COLORS.includes(i.color) ? i.color : nearestIn(LAB_COLORS, COLORS, i.color);
   const clarity = LAB_CLARITIES.includes(i.clarity) ? i.clarity : nearestIn(LAB_CLARITIES, CLARITIES, i.clarity);
   const shifted = color !== i.color || clarity !== i.clarity;
-  const ratio = shifted ? Math.min(1, estimatePrice(M, i).typical / estimatePrice(M, { ...i, color, clarity }).typical) : 1;
+  // The color step is measured at one reference clarity (VS1) and the clarity step at one reference color (G), so every
+  // clarity of a shifted color gets the same factor: the fresh grades' order carries over exactly (no IF-above-FL crossings).
+  const old = (c: string, q: string, ct: number) => estimatePrice(M, { ...i, carat: ct, color: c, clarity: q }).typical;
+  const ratioAt = (ct: number) => {
+    if (!shifted) return 1;
+    const cr = color !== i.color ? Math.min(1, old(i.color, "VS1", ct) / old(color, "VS1", ct)) : 1;
+    const qr = clarity !== i.clarity ? Math.min(1, old("G", i.clarity, ct) / old("G", clarity, ct)) : 1;
+    return cr * qr;
+  };
+  const ratio = ratioAt(i.carat);
   const li = { shape: i.shape, carat: i.carat, color, clarity, lab: "IGI" };
   const raw = labBand(LM, li);
-  const ratioAt = (ct: number) => (shifted ? Math.min(1, estimatePrice(M, { ...i, carat: ct }).typical / estimatePrice(M, { ...i, carat: ct, color, clarity }).typical) : 1);
   // a bigger lab stone never costs less than a smaller one of the same grade (same 0.01 ct grid as natural)
   const [llo, lhi] = labCaratRange(LM, i.shape), g0 = Math.ceil(llo / GRID - 1e-6), g1 = gridIdx(lhi);
   const grid = cached(`lab|${i.shape}|${i.color}|${i.clarity}`, () => {

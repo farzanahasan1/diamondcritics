@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/pearl-value-calculator`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/emerald-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/oval-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/cushion-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/lab-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/colored-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     ...["pink", "red", "blue", "yellow", "green", "purple", "orange", "brown"].map((c) => ({

@@ -32,7 +32,7 @@ export interface LabModel {
 export type LabStone = [number, string, number, string, string, string, number, number];
 
 export const LAB_SHAPE_LABEL: Record<string, string> = {
-  round: "Round", oval: "Oval", cushion: "Cushion", emerald: "Emerald", pear: "Pear", radiant: "Radiant",
+  round: "Round", oval: "Oval", cushion: "Cushion", "cushion-brilliant": "Cushion brilliant", emerald: "Emerald", pear: "Pear", radiant: "Radiant",
   princess: "Princess", marquise: "Marquise", asscher: "Asscher", heart: "Heart",
 };
 /** Grades with enough stones to price. Others are left out rather than guessed. */
@@ -107,7 +107,7 @@ export function labStoneUrl(id: number): string {
 }
 
 const SHAPE_PARAM: Record<string, string> = {
-  round: "round-cut", oval: "oval-cut", cushion: "cushion-cut", emerald: "emerald-cut", pear: "pear-shaped", radiant: "radiant-cut",
+  round: "round-cut", oval: "oval-cut", cushion: "cushion-cut", "cushion-brilliant": "cushion-cut", emerald: "emerald-cut", pear: "pear-shaped", radiant: "radiant-cut",
   princess: "princess-cut", marquise: "marquise-cut", asscher: "asscher-cut", heart: "heart-shaped",
 };
 const COLOR_WORST_FIRST = ["M", "L", "K", "J", "I", "H", "G", "F", "E", "D"];

@@ -16,7 +16,7 @@ import path from "node:path";
 const ROOT = path.dirname(new URL(import.meta.url).pathname) + "/..";
 const SRC = path.resolve(ROOT, "../diamondcritics-data/blue-nile-lab-diamonds-with-affiliate.md");
 
-export const SHAPES = ["round", "oval", "cushion", "emerald", "pear", "radiant", "princess", "marquise", "asscher", "heart"];
+export const SHAPES = ["round", "oval", "cushion", "cushion-brilliant", "emerald", "pear", "radiant", "princess", "marquise", "asscher", "heart"];
 export const COLORS = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 export const CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2", "I1"];
 export const CUTS = ["Super Ideal", "Ideal", "Excellent", "Very Good", "Good"];
@@ -24,6 +24,12 @@ export const LABS = ["IGI", "GIA", "GCAL"];
 const REF = { color: "G", clarity: "VS1", cut: "Ideal", lab: "IGI" };
 
 // ── parse ──
+// Retail lists two kinds of cushion with very different prices: "Cushion Modified" (most stones, priced as "cushion")
+// and the classic cushion brilliant (natural ones sell for 30-80% more at the same grades), kept as its own shape.
+function shapeOf(raw) {
+  const s = raw.toLowerCase().replace(" (modified)", "");
+  return s === "cushion" && !/modified/i.test(raw) ? "cushion-brilliant" : s;
+}
 const md = fs.readFileSync(SRC, "utf8");
 const all = [];
 for (const line of md.split("\n")) {
@@ -31,7 +37,7 @@ for (const line of md.split("\n")) {
   if (!m) continue;
   const [, id, shapeRaw, ct, color, clarity, lab, cut, price, was, date] = m.map((s) => s.trim());
   all.push({
-    id: +id, shape: shapeRaw.toLowerCase().replace(" (modified)", ""), modified: /modified/i.test(shapeRaw),
+    id: +id, shape: shapeOf(shapeRaw), modified: /modified/i.test(shapeRaw),
     ct: +ct, color, clarity, lab, cut, price: +price.replace(/,/g, ""), was: was === "-" ? null : +was.replace(/[$,]/g, ""), date,
   });
 }

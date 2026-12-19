@@ -82,6 +82,7 @@ const nav: NavItem[] = [
             { label: "Resale Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
             { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
+            { label: "Cushion Cut Diamond Price Calculator", href: "/cushion-cut-diamond-price-calculator" },
             { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
             { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
@@ -174,6 +175,7 @@ const nav: NavItem[] = [
           heading: "Cushion Cut Deep Dive",
           links: [
             { label: "Cushion Cut Guide", href: "/cushion-cut-diamond" },
+            { label: "Cushion Price Calculator", href: "/cushion-cut-diamond-price-calculator" },
             { label: "Cushion vs Emerald", href: "/cushion-cut-vs-emerald-cut-diamond" },
             { label: "Cushion vs Radiant", href: "/cushion-cut-vs-radiant-cut-diamond" },
             { label: "All Cushion Guides", href: "/category/cushion-cut-diamond" },
@@ -397,6 +399,7 @@ const nav: NavItem[] = [
             { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
             { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
+            { label: "Cushion Cut Diamond Price Calculator", href: "/cushion-cut-diamond-price-calculator" },
             { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
           ],

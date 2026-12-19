@@ -3,6 +3,7 @@
 // Same design as the Lab Diamond Price Calculator: inputs on the left, the dark price panel on the right with the
 // main button right under the price, then the detail cards. Prices update live as you change the inputs.
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { NATURAL, LAB } from "@/lib/resale";
 import { labMatches, labStoneUrl, linkPlan, rowsInLink, type LabRow, type LinkPlan } from "@/lib/labModel";
 import { blueNileSearchUrl, findMatches, buyingTips, type Origin, type Estimate, type Match, type StoneRow } from "@/lib/priceModel";
@@ -50,6 +51,9 @@ const SHAPES: { key: string; label: string }[] = [
   { key: "heart", label: "Heart" },
 ];
 const STEP_CUTS = ["emerald", "asscher"];
+// The cushion page prices the two cushion types the grading report names: "Cushion Modified Brilliant" (most stones)
+// and "Cushion Brilliant" (a separate shape in the price models)
+const CUSHION_TYPES = [{ key: "cushion", label: "Modified brilliant" }, { key: "cushion-brilliant", label: "Brilliant" }];
 // Shapes where the cut grade moves the price enough to ask for it: step cuts show every flaw in the cut,
 // and a well-cut oval has less bow-tie (in our data an Ideal oval sells for about 13% more than a Good one).
 const CUT_SHAPES = [...STEP_CUTS, "oval"];
@@ -87,6 +91,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
     const q = new URLSearchParams(window.location.search);
     const o = q.get("origin"); if (o === "natural" || o === "lab") setOrigin(o);
     const s = q.get("shape"); if (!fixedShape && s && SHAPES.some((x) => x.key === s)) setShape(s);
+    if (fixedShape === "cushion" && q.get("type") === "brilliant") setShape("cushion-brilliant");
     const c = parseFloat(q.get("ct") || ""); if (c > 0) setCt(c);
     const co = q.get("color"); if (co && COLORS.includes(co)) setColor(co);
     const cl = q.get("clarity"); if (cl && CLARITIES.includes(cl)) setClarity(cl);
@@ -96,12 +101,22 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const input = useMemo(() => ({ origin, shape, carat, color, clarity, ...(showCut && cut ? { cut } : {}) }), [origin, shape, carat, color, clarity, showCut, cut]);
   const i = useDeferredValue(input); // slider drags stay smooth; prices follow a beat later
   useEffect(() => {
-    const q = new URLSearchParams({ origin: i.origin, ...(fixedShape ? {} : { shape: i.shape }), ct: i.carat.toFixed(2), color: i.color, clarity: i.clarity, ...(i.cut ? { cut: i.cut } : {}) });
+    const q = new URLSearchParams({ origin: i.origin, ...(fixedShape ? (i.shape !== fixedShape ? { type: "brilliant" } : {}) : { shape: i.shape }), ct: i.carat.toFixed(2), color: i.color, clarity: i.clarity, ...(i.cut ? { cut: i.cut } : {}) });
     window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}#calculator`);
   }, [i, fixedShape]);
 
   const est = useMemo(() => priceAny(i), [i]);
   const other = useMemo(() => priceAny({ ...i, origin: i.origin === "lab" ? "natural" : "lab", cut: undefined }), [i]);
+  // cushion page: how the two cushion types compare at the current size and grades
+  const cushionHelp = useMemo(() => {
+    if (fixedShape !== "cushion") return "";
+    const mi = { ...i, shape: "cushion" }, bi = { ...i, shape: "cushion-brilliant" };
+    const fresh = (x: typeof i) => (x.origin === "lab" ? freshLab(x) : freshNat(x));
+    if (!fresh(mi) || !fresh(bi)) return `Check the shape line on the grading report. Most cushions are "Cushion Modified Brilliant." We have too few stones of one type at this size and grade to compare their prices.`;
+    const mod = priceAny(mi).typical, bri = priceAny(bi).typical, d = bri / mod - 1;
+    const gap = Math.abs(d) < 0.05 ? "costs about the same as" : d > 0 ? `costs about ${Math.round(d * 100)}% more than` : `costs about ${Math.round(-d * 100)}% less than`;
+    return `Check the shape line on the grading report. Most cushions are "Cushion Modified Brilliant." Here, a "Cushion Brilliant" ${gap} a modified one.`;
+  }, [i, fixedShape]);
 
   // Real stones near this pick, and a result link checked against them (loads after the price).
   const [live, setLive] = useState<{ key: typeof i; link: string; plan: LinkPlan | null; matches: Match[]; otherLink: string; fresh: boolean } | null>(null);
@@ -144,7 +159,10 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const plan = ready ? ready.plan : null;
   const otherLink = ready ? ready.otherLink : blueNileSearchUrl({ ...i, origin: i.origin === "lab" ? "natural" : "lab", cut: undefined });
 
-  const shapeLabel = (s: string) => SHAPES.find((x) => x.key === s)?.label ?? s;
+  const shapeLabel = (s: string) => SHAPES.find((x) => x.key === s)?.label ?? (s === "cushion-brilliant" ? "Cushion brilliant" : s);
+  // on the cushion page the two cushion types are named in full; the result link opens every cushion (the site has one cushion filter)
+  const headLabel = (s: string) => (fixedShape === "cushion" && s === "cushion" ? "Cushion modified" : shapeLabel(s));
+  const linkShapeLabel = (s: string) => (s === "cushion-brilliant" ? "cushion" : shapeLabel(s).toLowerCase());
   const xtra = useMemo(() => {
     const colorRows = COLORS.map((c) => ({ key: c, price: priceAny({ ...i, color: c }).typical }));
     const clarityRows = CLARITIES.map((c) => ({ key: c, price: priceAny({ ...i, clarity: c }).typical }));
@@ -176,7 +194,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const linkNote = (() => {
     const p = plan, cutName = p ? p.cut : i.cut;
     const from = p ? p.caratFrom : Math.max(0.2, i.carat * 0.95).toFixed(2), to = p ? p.caratTo : (i.carat * 1.05).toFixed(2);
-    return `Opens ${shapeLabel(i.shape).toLowerCase()} ${i.origin === "lab" ? "lab diamonds" : "diamonds"} from ${from} to ${to} ct, ${p ? p.color : i.color} or better, ${p ? p.clarity : i.clarity} or better${cutName ? `, ${cutName} cut or better` : ""}${p?.win ? `, ${fmt(p.win.from)}–${fmt(p.win.to)}` : ""}.`;
+    return `Opens ${linkShapeLabel(i.shape)} ${i.origin === "lab" ? "lab diamonds" : "diamonds"} from ${from} to ${to} ct, ${p ? p.color : i.color} or better, ${p ? p.clarity : i.clarity} or better${cutName ? `, ${cutName} cut or better` : ""}${p?.win ? `, ${fmt(p.win.from)}–${fmt(p.win.to)}` : ""}.`;
   })();
 
   const label: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginBottom: "0.85rem" };
@@ -199,6 +217,16 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
               </button>
             ))}
           </div>
+
+          {fixedShape === "cushion" && (<>
+            <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Cushion type</span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: "6px" }}>
+              {CUSHION_TYPES.map((t) => (
+                <button key={t.key} type="button" aria-pressed={shape === t.key} onClick={() => setShape(t.key)} className="dcu-btn" style={{ padding: "10px 0" }}>{t.label}</button>
+              ))}
+            </div>
+            <p className="dcu-help">{cushionHelp}</p>
+          </>)}
 
           {!fixedShape && (<>
             <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Shape</span>
@@ -257,7 +285,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
 
           <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "1.1rem", marginBottom: 0 }}>
             {fixedShape
-              ? <>Built on {(i.origin === "lab" ? LM : NM).counts[fixedShape]?.toLocaleString("en-US")} real {i.origin === "lab" ? "lab-grown" : "natural"} {shapeLabel(fixedShape).toLowerCase()} cut diamonds, prices checked {monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.</>
+              ? <>Built on {(i.origin === "lab" ? LM : NM).counts[i.shape]?.toLocaleString("en-US")} real {i.origin === "lab" ? "lab-grown" : "natural"} {i.shape === fixedShape && fixedShape !== "cushion" ? `${shapeLabel(fixedShape).toLowerCase()} cut` : headLabel(i.shape).toLowerCase()} diamonds, prices checked {monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.</>
               : <>Built on real {i.origin === "lab" ? "lab-grown" : "natural"} diamond listings, prices checked {monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.</>}
           </p>
         </div>
@@ -266,7 +294,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
         <div id="calc-result">
           <div id="dc-price-panel" style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem", ...stickyPanel }}>
             <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>
-              {i.carat.toFixed(2)} ct {shapeLabel(i.shape)} · {i.color}-{i.clarity}{i.cut ? ` · ${i.cut} cut` : ""} · {i.origin === "lab" ? "Lab-grown" : "Natural"}
+              {i.carat.toFixed(2)} ct {headLabel(i.shape)} · {i.color}-{i.clarity}{i.cut ? ` · ${i.cut} cut` : ""} · {i.origin === "lab" ? "Lab-grown" : "Natural"}
             </p>
             <p aria-live="polite" aria-atomic="true" style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 7vw, 4.4rem)", fontWeight: 300, lineHeight: 1, margin: "0.25rem 0 0.75rem" }}>{fmt(est.typical)}</p>
             <p style={{ fontSize: "0.92rem", color: "rgba(255,255,255,0.7)", marginBottom: "0.5rem" }}>
@@ -307,14 +335,14 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
                   : <>That&apos;s <strong>{Math.round((1 - other.typical / est.typical) * 100)}%</strong> less than natural, about {fmt(est.typical - other.typical)} saved.</>}
               </p>
               <a href={otherLink} target="_blank" rel="sponsored noopener noreferrer" style={{ display: "inline-block", marginTop: "0.75rem", fontSize: "0.85rem", fontWeight: 700, color: "#141414" }}>
-                See {i.origin === "lab" ? "natural" : "lab-grown"} {shapeLabel(i.shape).toLowerCase()}{fixedShape ? " cut" : ""} diamonds →
+                See {i.origin === "lab" ? "natural" : "lab-grown"} {fixedShape ? `${shapeLabel(fixedShape).toLowerCase()} cut` : shapeLabel(i.shape).toLowerCase()} diamonds →
               </a>
             </div>
             <div style={card}>
               <p style={smallCap}>If you sell it later</p>
               <p style={{ fontFamily: "var(--heading)", fontSize: "2rem", fontWeight: 300, margin: "0 0 0.25rem", color: "#111" }}>{resale.text}</p>
               <p style={{ fontSize: "0.85rem", color: "#444", margin: 0 }}>{resale.note}</p>
-              <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.5rem", marginBottom: 0 }}>Sources in our <a href="/diamond-resale-value-calculator" style={{ color: "#777" }}>resale calculator</a>.</p>
+              <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.5rem", marginBottom: 0 }}>Sources in our <Link href="/diamond-resale-value-calculator" style={{ color: "#777" }}>resale calculator</Link>.</p>
             </div>
           </div>
 
@@ -369,7 +397,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
                 {ready.matches.map((m) => (
                   <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
-                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {shapeLabel(i.shape)} · {m.color}-{m.clarity}</span>
+                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {headLabel(i.shape)} · {m.color}-{m.clarity}</span>
                     <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
                   </a>
                 ))}

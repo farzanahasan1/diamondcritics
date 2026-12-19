@@ -111,6 +111,7 @@ export default function CalculatorsHubPage() {
                   ["Sell a diamond you own", "/diamond-resale-value-calculator", "Diamond Resale Value Calculator", "Sets honest expectations before you get offers."],
                   ["Price a lab-grown diamond", "/lab-diamond-price-calculator", "Lab Diamond Price Calculator", "Today's lab prices, with natural and resale side by side."],
                   ["Price an oval diamond", "/oval-diamond-price-calculator", "Oval Diamond Price Calculator", "Oval prices by carat, color, clarity and cut, natural and lab."],
+                  ["Price a cushion cut diamond", "/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator", "Cushion prices for modified and brilliant types, natural and lab."],
                   ["Price an emerald cut diamond", "/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator", "Emerald cut prices, with a cut grade choice for natural stones."],
                   ["Price a colored diamond", "/colored-diamond-price-calculator", "Colored Diamond Price Calculator", "Pink, red, blue, yellow, green and more, natural and lab."],
                   ["Price a sapphire", "/sapphire-value-calculator", "Sapphire Value Calculator", "Covers blue, pink, yellow and green."],

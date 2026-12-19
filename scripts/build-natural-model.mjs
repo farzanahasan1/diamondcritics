@@ -18,7 +18,7 @@ const ROOT = path.dirname(new URL(import.meta.url).pathname) + "/..";
 const SRC = path.resolve(ROOT, "../diamondcritics-data/blue-nile-natural-diamonds-with-affiliate.md");
 
 // ONLY=emerald fits one shape on its own (used by the emerald cut calculator); MODEL_OUT / STONES_PREFIX pick the output files
-export const SHAPES = process.env.ONLY ? process.env.ONLY.split(",") : ["round", "oval", "cushion", "emerald", "pear", "radiant", "princess", "marquise", "asscher", "heart"];
+export const SHAPES = process.env.ONLY ? process.env.ONLY.split(",") : ["round", "oval", "cushion", "cushion-brilliant", "emerald", "pear", "radiant", "princess", "marquise", "asscher", "heart"];
 const MODEL_OUT = process.env.MODEL_OUT || "src/data/natural-model.json";
 const STONES_PREFIX = process.env.STONES_PREFIX || "public/data/natural-stones-";
 export const COLORS = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
@@ -28,6 +28,12 @@ export let LABS = ["GIA", "IGI", "GCAL", "AGS", "HRD"];
 const REF = { color: "G", clarity: "VS1", cut: "Excellent", lab: "GIA" };
 
 // ── parse ──
+// Retail lists two kinds of cushion with very different prices: "Cushion Modified" (most stones, priced as "cushion")
+// and the classic cushion brilliant (natural ones sell for 30-80% more at the same grades), kept as its own shape.
+function shapeOf(raw) {
+  const s = raw.toLowerCase().replace(" (modified)", "");
+  return s === "cushion" && !/modified/i.test(raw) ? "cushion-brilliant" : s;
+}
 const md = fs.readFileSync(SRC, "utf8");
 const all = [];
 for (const line of md.split("\n")) {
@@ -35,7 +41,7 @@ for (const line of md.split("\n")) {
   if (!m) continue;
   const [, id, shapeRaw, ct, color, clarity, lab, cut, price, was, date] = m.map((s) => s.trim());
   all.push({
-    id: +id, shape: shapeRaw.toLowerCase().replace(" (modified)", ""), modified: /modified/i.test(shapeRaw),
+    id: +id, shape: shapeOf(shapeRaw), modified: /modified/i.test(shapeRaw),
     ct: +ct, color, clarity, lab, cut, price: +price.replace(/,/g, ""), was: was === "-" ? null : +was.replace(/[$,]/g, ""), date,
   });
 }

@@ -7,6 +7,20 @@ import ReadingProgress from "@/components/ReadingProgress";
 import TocWidget, { type TocItem } from "@/components/TocWidget";
 import JamesAllenBanner from "@/components/JamesAllenBanner";
 import ShareButtons from "@/components/ShareButtons";
+import { calcForPost } from "@/lib/calcLinks";
+
+// One contextual link from each post to the calculator that fits it (rules in src/lib/calcLinks.ts), right after the intro.
+function CalcCallout({ slug, category }: { slug: string; category?: string }) {
+  const c = calcForPost(slug, category);
+  if (!c) return null;
+  const n = c.listings ? ` It's built on ${(Math.floor(c.listings / 1000) * 1000).toLocaleString("en-US")}+ real listings.` : "";
+  return (
+    <aside style={{ borderLeft: "3px solid var(--gold)", background: "#fafaf8", padding: "1rem 1.25rem", margin: "2rem 0", fontFamily: "var(--body)", fontSize: "0.95rem", lineHeight: 1.6, color: "#333" }}>
+      <strong>Price check:</strong> {c.sentence}{" "}
+      <Link href={c.href} style={{ color: "var(--gold)", fontWeight: 600 }}>{c.name}</Link>.{n}
+    </aside>
+  );
+}
 
 const categoryLabels: Record<string, string> = {
   "diamond-buying-guides": "Diamond Buying Guides",
@@ -331,6 +345,7 @@ export default function PostContent({ type, data, related }: Props) {
                   return (
                     <>
                       <div className="prose-article" dangerouslySetInnerHTML={{ __html: intro }} />
+                      <CalcCallout slug={post.slug} category={post.category} />
                       <DiamondQuiz />
                       <div className="prose-article" dangerouslySetInnerHTML={{ __html: body1 }} />
                       <BluenileDealsCTA />

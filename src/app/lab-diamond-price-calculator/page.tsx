@@ -88,7 +88,7 @@ const FAQS: { q: string; a: string; link?: LinkTo }[] = [
   { q: "Does an IGI or GIA certificate make a lab-grown diamond worth more?", a: `At retail, yes. In our data, the same lab diamond graded by GIA costs a median ${pct(GIA_PAIR.medianRatio - 1)}% more than with IGI. GCAL-graded stones cost about ${pct(GCAL_PAIR.medianRatio - 1)}% more. That's from ${GIA_PAIR.n.toLocaleString("en-US")} matched GIA and IGI pairs.`, link: "round" },
   { q: "How did GIA's new lab-grown diamond grading system affect prices and valuations?", a: "Since October 1, 2025, GIA rates lab diamonds as \"Premium\" or \"Standard\". GIA said it would use descriptive terms rather than its natural-diamond nomenclature. We can't yet measure a price effect in our data, so we won't guess one." },
   { q: "Are HPHT lab-grown diamonds more expensive or valuable than CVD diamonds?", a: "Neither method is better by itself. GIA reports that about 80% of CVD diamonds it has seen since 2020 had post-growth processing. Judge the stone by its grades and report. Our listings don't state the method, so we can't price it." },
-  { q: "Which diamond shape has the lowest price per carat in lab-grown diamonds?", a: `${LAB_SHAPE_LABEL[cheapestShape[0]]}, in our data. A 2 carat ${cheapestShape[0]} lab diamond costs about ${fmt(cheapestShape[1])} at G-VS1. The priciest shape at that size is ${priciestShape[0]}, at about ${fmt(priciestShape[1])}.`, link: "round" },
+  { q: "Which diamond shape has the lowest price per carat in lab-grown diamonds?", a: `${LAB_SHAPE_LABEL[cheapestShape[0]]}, in our data. A 2 carat ${LAB_SHAPE_LABEL[cheapestShape[0]].toLowerCase()} lab diamond costs about ${fmt(cheapestShape[1])} at G-VS1. The priciest shape at that size is ${LAB_SHAPE_LABEL[priciestShape[0]].toLowerCase()}, at about ${fmt(priciestShape[1])}.`, link: "round" },
   { q: "Why do two lab-grown diamonds with the exact same 4Cs have different prices?", a: `The grading lab is the biggest reason. GIA and GCAL stones cost about ${pct(GIA_PAIR.medianRatio - 1)}% more than IGI ones. Sales, measurements and polish also play a part. Two stones can also be priced at different dates.` },
   // 4. Market trends, insurance & appraisal
   { q: "Why do lab-grown diamond prices keep dropping every year?", a: "Production keeps growing. TheStreet reported lab prices fell 74% from 2020 to 2024, citing Edahn Golan Diamond Research and StoneAlgo. It tied the drop to a more than 300% jump in production capacity." },
@@ -314,7 +314,7 @@ export default function LabDiamondPriceCalculatorPage() {
 
           <h2 style={h2Style}>Lab Diamond Price by Shape</h2>
           <p style={pStyle}>
-            {LAB_SHAPE_LABEL[cheapestShape[0]]} is the cheapest lab shape per carat in our data. That&apos;s the opposite of natural diamonds, where round is among the priciest shapes.
+            {LAB_SHAPE_LABEL[cheapestShape[0]]} is the cheapest lab shape per carat in our data. That&apos;s the opposite of natural diamonds, where round is among the priciest shapes. Our <Link href="/oval-diamond-price-calculator" style={gold}>oval</Link>, <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion</Link> and <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut</Link> calculators price each shape in more detail.
           </p>
           <Table
             head={["Shape (2 ct, G-VS1, IGI)", "Middle price", "Real lab example", "What this means"]}
@@ -488,6 +488,9 @@ export default function LabDiamondPriceCalculatorPage() {
               ["/calculators", "All Calculators"],
               ["/diamond-price-calculator", "Diamond Price Calculator"],
               ["/diamond-resale-value-calculator", "Diamond Resale Calculator"],
+              ["/oval-diamond-price-calculator", "Oval Diamond Price Calculator"],
+              ["/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator"],
+              ["/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator"],
               ["/lab-grown-vs-natural-diamond-price", "Lab vs Natural Diamond Price"],
               ["/blue-nile-lab-grown-vs-natural-price", "Lab vs Natural: Real Prices"],
               ["/blue-nile-lab-grown-diamond-rings-review", "Lab-Grown Diamond Rings Review"],

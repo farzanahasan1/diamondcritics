@@ -466,6 +466,9 @@ export default function DiamondPriceCalculatorPage() {
               </tbody>
             </table>
           </div>
+          <p style={pStyle}>
+            Want one shape priced in detail? Use our <Link href="/oval-diamond-price-calculator" style={{ color: "var(--gold)" }}>oval diamond price calculator</Link>, <Link href="/cushion-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>cushion cut diamond price calculator</Link> or <Link href="/emerald-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>emerald cut diamond price calculator</Link>. Each one uses that shape&apos;s own listings. For lab-grown stones, try the <Link href="/lab-diamond-price-calculator" style={{ color: "var(--gold)" }}>lab diamond price calculator</Link>. For pink, yellow or blue, use the <Link href="/colored-diamond-price-calculator" style={{ color: "var(--gold)" }}>colored diamond price calculator</Link>.
+          </p>
 
           {/* Natural vs Lab */}
           <h2 style={h2Style}>Natural vs Lab-Grown: The 2-Category Price Reality</h2>
@@ -645,6 +648,11 @@ export default function DiamondPriceCalculatorPage() {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem 1.5rem", fontFamily: "var(--body)", fontSize: "0.9rem" }}>
             {[
               ["/diamond-resale-value-calculator", "Diamond Resale Value Calculator"],
+              ["/oval-diamond-price-calculator", "Oval Diamond Price Calculator"],
+              ["/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator"],
+              ["/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator"],
+              ["/lab-diamond-price-calculator", "Lab Diamond Price Calculator"],
+              ["/colored-diamond-price-calculator", "Colored Diamond Price Calculator"],
               ["/diamond-4cs", "The Diamond 4Cs Explained"],
               ["/diamond-prices", "Current Diamond Prices"],
               ["/diamond-cut-guide", "Diamond Cut Grade Guide"],

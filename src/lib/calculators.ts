@@ -19,6 +19,7 @@ const diamondN = natN + labN;
 const coloredN = (cModel as { total: number }).total;
 const emeraldCutN = (nModel as { counts: Record<string, number> }).counts.emerald + (lModel as { counts: Record<string, number> }).counts.emerald;
 const ovalN = (nModel as { counts: Record<string, number> }).counts.oval + (lModel as { counts: Record<string, number> }).counts.oval;
+const cushionN = ["cushion", "cushion-brilliant"].reduce((a, s) => a + ((nModel as { counts: Record<string, number> }).counts[s] ?? 0) + ((lModel as { counts: Record<string, number> }).counts[s] ?? 0), 0);
 
 export interface CalcInfo {
   href: string;
@@ -40,6 +41,8 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "Price a natural or lab-grown emerald cut diamond by carat, color and clarity." },
   { href: "/oval-diamond-price-calculator", name: "Oval Diamond Price Calculator", image: "/images/oval-diamond-price-calculator.jpg", kind: "Diamond", listings: ovalN,
     blurb: "Price a natural or lab-grown oval diamond by carat, color, clarity and cut." },
+  { href: "/cushion-cut-diamond-price-calculator", name: "Cushion Cut Diamond Price Calculator", image: "/images/cushion-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: cushionN,
+    blurb: "Price a natural or lab-grown cushion cut diamond, modified or brilliant, by carat, color and clarity." },
   { href: "/colored-diamond-price-calculator", name: "Colored Diamond Price Calculator", image: "/images/colored-diamond-price-calculator.jpg", kind: "Diamond", listings: coloredN,
     blurb: "Price a natural or lab-grown pink, red, blue, yellow, green, purple, orange, brown or gray diamond." },
   { href: "/sapphire-value-calculator", name: "Sapphire Value Calculator", image: "/images/sapphire-value-calculator.jpg", kind: "Gemstone", listings: sapphireN,

@@ -77,8 +77,10 @@ const SHAPE_NAME: Record<string, string> = { round: "Round", oval: "Oval", cushi
 const cheapestShape1 = perShape1[0], priciestShape1 = perShape1[perShape1.length - 1];
 
 // round-number jumps
-const JUMPS = [[0.9, 1], [1.4, 1.5], [1.9, 2], [2.9, 3]].map(([a, b]) => ({ a, b, pa: nat(a).typical, pb: nat(b).typical }));
-const BIG_JUMP = [...JUMPS].sort((x, y) => (1 - x.pa / x.pb) - (1 - y.pa / y.pb)).pop()!;
+// thin = few real stones just under the line (e.g. ~2.9 ct, where prices pass $15,000 and our data is a light sample)
+const nearCount = (lo: number, hi: number) => rowsFor("natural", "emerald").filter((r) => r[1] >= lo && r[1] < hi).length;
+const JUMPS = [[0.9, 1], [1.4, 1.5], [1.9, 2], [2.9, 3]].map(([a, b]) => ({ a, b, pa: nat(a).typical, pb: nat(b).typical, thin: nearCount(a * 0.97, b) < 20 || nearCount(b, b * 1.03) < 20 }));
+const BIG_JUMP = [...JUMPS].filter((j) => !j.thin).sort((x, y) => (1 - x.pa / x.pb) - (1 - y.pa / y.pb)).pop()!;
 
 // real listings (closest real stone to the model's middle price at each size)
 const natEx = (NM.facts as unknown as { examples: Record<string, LabStone> }).examples;
@@ -383,7 +385,7 @@ export default function EmeraldCutDiamondPriceCalculatorPage() {
           </p>
           <Table
             head={["Just under", "Price", "At the line", "Price", "What this means"]}
-            rows={JUMPS.map(({ a, b, pa, pb }) => [`${a} ct`, <P key="a" v={pa} href={natUrl(a)} />, `${b} ct`, <P key="b" v={pb} href={natUrl(b)} />, `You save ${fmt(pb - pa)} (${pctLess(pa, pb)}%).`])}
+            rows={JUMPS.map(({ a, b, pa, pb, thin }) => [`${a} ct`, <P key="a" v={pa} href={natUrl(a)} />, `${b} ct`, <P key="b" v={pb} href={natUrl(b)} />, thin ? `About ${pctLess(pa, pb)}% less, but we have few listings just under ${b} carats. Treat it as a rough guide.` : `You save ${fmt(pb - pa)} (${pctLess(pa, pb)}%).`])}
           />
           <p style={pStyle}>
             <strong>Verdict:</strong> The biggest jump is at {BIG_JUMP.b} carat{BIG_JUMP.b === 1 ? "" : "s"}. A {BIG_JUMP.a.toFixed(2)} carat saves about {pctLess(BIG_JUMP.pa, BIG_JUMP.pb)}% for a stone only about {(100 * (1 - Math.cbrt(BIG_JUMP.a / BIG_JUMP.b))).toFixed(1)}% smaller across.
@@ -418,7 +420,7 @@ export default function EmeraldCutDiamondPriceCalculatorPage() {
             Most of our natural data is between $1,500 and $15,000, where most people shop. Very large or top-grade stones have fewer listings, so their ranges are wider. A 1 carat D-FL, for example, runs about <P v={dfl1.typical} href={natUrl(1, "D", "FL")} />.
           </p>
           <p style={pStyle}>
-            Looking for the green gemstone instead? Use our <Link href="/emerald-value-calculator" style={gold}>emerald value calculator</Link>. For other shapes, use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link> or the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>.
+            Looking for the green gemstone instead? Use our <Link href="/emerald-value-calculator" style={gold}>emerald value calculator</Link>. For any shape, use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. We also have an <Link href="/oval-diamond-price-calculator" style={gold}>oval diamond price calculator</Link> and a <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion cut diamond price calculator</Link>. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>.
           </p>
 
           <h2 style={h2Style}>Frequently Asked Questions</h2>
