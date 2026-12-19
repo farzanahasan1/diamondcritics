@@ -281,7 +281,7 @@ export default function LabPriceCalculator() {
                   <tr key={r.c} style={{ borderBottom: "1px solid #f0f0f0", fontWeight: r.c === color ? 700 : 400 }}>
                     <td style={{ padding: "7px 0" }}>{r.c} color{r.c === color ? " (yours)" : ""}</td>
                     <td style={{ padding: "7px 0", textAlign: "right" }}>{fmt(r.p)}</td>
-                    <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem" }}>{r.c === color ? "" : `${r.p > price ? "+" : "−"}${fmt(Math.abs(r.p - price))}`}</td>
+                    <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem" }}>{r.c === color ? "" : Math.round(r.p) === Math.round(price) ? "same" : `${r.p > price ? "+" : "−"}${fmt(Math.abs(r.p - price))}`}</td>
                   </tr>
                 ))}
               </tbody>

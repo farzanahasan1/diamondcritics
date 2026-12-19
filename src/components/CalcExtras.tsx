@@ -52,7 +52,7 @@ export function Ladder({ title, rows, current, note, perUnit }: {
               <td style={{ padding: "7px 0" }}>{r.label}{r.key === current ? " (yours)" : ""}</td>
               <td style={{ padding: "7px 0", textAlign: "right" }}>{fmt(r.price)}</td>
               {perUnit && <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem", whiteSpace: "nowrap" }}>{r.per ? `${fmt(r.per)}${perUnit}` : ""}</td>}
-              {!perUnit && cur !== undefined && <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem", whiteSpace: "nowrap" }}>{r.key === current ? "" : `${r.price > cur ? "+" : "−"}${fmt(Math.abs(r.price - cur))}`}</td>}
+              {!perUnit && cur !== undefined && <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem", whiteSpace: "nowrap" }}>{r.key === current ? "" : Math.round(r.price) === Math.round(cur) ? "same" : `${r.price > cur ? "+" : "−"}${fmt(Math.abs(r.price - cur))}`}</td>}
             </tr>
           ))}
         </tbody>

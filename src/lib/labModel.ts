@@ -9,7 +9,8 @@ export interface LabModel {
   ref: { color: string; clarity: string; cut: string; lab: string };
   shapes: string[]; colors: string[]; clarities: string[]; cuts: string[]; labs: string[];
   effects: { color: Record<string, number>; clarity: Record<string, number>; cut: Record<string, number>; lab: Record<string, number>;
-    colorSlope?: Record<string, number>; claritySlope?: Record<string, number>; slopeCenterCt?: number; colorClarity?: Record<string, number> };
+    colorSlope?: Record<string, number>; claritySlope?: Record<string, number>; slopeCenterCt?: number; colorClarity?: Record<string, number>;
+    shapeCut?: Record<string, Record<string, number>> }; // natural: each cut grade's effect on each shape
   counts: Record<string, number>;
   corr?: Record<string, [number, number][]>; corrStep?: number; corrSegments?: number[];
   shapeCutAdj?: Record<string, number>; // natural: price offset for the shape's usual cut mix (the calculator doesn't ask for cut)
@@ -66,8 +67,8 @@ const adj = (m: LabModel, i: LabInput) => {
   return (e.color[i.color] ?? 0) + (e.clarity[i.clarity] ?? 0) + (e.lab[i.lab] ?? 0)
     + (e.colorSlope?.[i.color] ?? 0) * lx + (e.claritySlope?.[i.clarity] ?? 0) * lx
     + (e.colorClarity?.[`${i.color}:${i.clarity}`] ?? 0)
-    // a chosen cut grade uses its own price effect; otherwise the shape's usual cut mix
-    + (i.cut && m.effects.cut[i.cut] !== undefined && m.shapeCutAdj ? m.effects.cut[i.cut] : (m.shapeCutAdj?.[i.shape] ?? 0))
+    // a chosen cut grade uses its own price effect on this shape; otherwise the shape's usual cut mix
+    + (i.cut && m.effects.cut[i.cut] !== undefined && m.shapeCutAdj ? (e.shapeCut?.[i.shape]?.[i.cut] ?? e.cut[i.cut]) : (m.shapeCutAdj?.[i.shape] ?? 0))
     + corrAt(m, i);
 };
 // Local correction learned from real stones with the same shape, color and clarity near this size (natural model only).

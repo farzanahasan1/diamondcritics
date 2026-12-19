@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DiamondCalculator from "@/components/DiamondCalculator";
-import { NM, LM, monthYear } from "@/lib/diamondPrice";
+import { NM, LM, monthYear, priceAny } from "@/lib/diamondPrice";
+
+// Shape price vs round at 1 carat G-VS1 natural, from the live model (the old fixed percentages had gone stale)
+const ROUND_1CT = priceAny({ origin: "natural", shape: "round", carat: 1, color: "G", clarity: "VS1" }).typical;
+const vsRound = (shape: string) => {
+  const d = priceAny({ origin: "natural", shape, carat: 1, color: "G", clarity: "VS1" }).typical / ROUND_1CT - 1;
+  return Math.abs(d) < 0.05 ? "About the same" : d < 0 ? `~${Math.round(-d * 100)}% less` : `~${Math.round(d * 100)}% more`;
+};
 
 // The calculator runs on the natural and lab price models (src/lib/diamondPrice.ts); every count and accuracy figure here comes from them.
 const acc = (m: typeof NM) => ({ n: m.total, medianErrorPct: Math.round(m.accuracy.medianError * 1000) / 10, coveragePct: Math.round(m.accuracy.coverageP10P90 * 100) });
@@ -423,7 +430,7 @@ export default function DiamondPriceCalculatorPage() {
           {/* Shape Premium Hierarchy */}
           <h2 style={h2Style}>Shape Price Hierarchy: Which Diamond Shapes Give the Best Value</h2>
           <p style={pStyle}>
-            Every diamond shape has a different <strong>yield from the rough</strong> — the percentage of original crystal preserved after cutting. Shapes with lower yield require more raw material, driving up the price-per-carat. This is the core reason Round Brilliants are always the most expensive shape. Refer to our <Link href="/diamond-shapes-guide" style={{ color: "var(--gold)" }}>complete diamond shapes guide</Link> for detailed proportions and style comparisons.
+            Every diamond shape has a different <strong>yield from the rough</strong> — the percentage of original crystal preserved after cutting. Shapes with lower yield require more raw material, driving up the price-per-carat. Demand matters too, so the gap between shapes moves over time. The table below uses our live 1 carat G-VS1 natural prices. Refer to our <Link href="/diamond-shapes-guide" style={{ color: "var(--gold)" }}>complete diamond shapes guide</Link> for detailed proportions and style comparisons.
           </p>
 
           <div style={{ overflowX: "auto", marginBottom: "1.5rem" }}>
@@ -431,23 +438,23 @@ export default function DiamondPriceCalculatorPage() {
               <thead>
                 <tr style={{ background: "#111", color: "#fff" }}>
                   <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Shape</th>
-                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Price vs Round</th>
+                  <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Price vs Round (1 ct G-VS1)</th>
                   <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>Visual Size Bonus</th>
                   <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600 }}>What This Means</th>
                 </tr>
               </thead>
               <tbody>
                 {[
-                  ["Round Brilliant", "Baseline (highest)", "—", "Max brilliance. Highest resale liquidity. Most expensive per carat."],
-                  ["Princess", "~25% less", "Similar spread", "Best for square settings. Modern geometric look at real savings."],
-                  ["Cushion", "~22% less", "Slightly larger face-up", "Romantic, vintage appeal. Great value. See our cushion vs round guide."],
-                  ["Oval", "~15% less", "+10–15% larger face-up", "Best elongation value. Makes fingers look slender. Very popular right now."],
-                  ["Emerald", "~18% less", "Longer face-up", "Step-cut glamour. Demands VS1+ clarity due to open facets."],
-                  ["Pear", "~17% less", "+15% elongation", "Unique hybrid. Slimming on the finger. Excellent value tier."],
-                  ["Marquise", "~19% less", "+20% larger face-up", "Maximum elongation per dollar. Dramatic silhouette."],
-                  ["Radiant", "~28% less", "Compact spread", "Crushed-ice brilliance. Hides inclusions well — allows SI1 at this shape."],
-                  ["Asscher", "~20% less", "Smaller face-up", "Art Deco step cut. Hall-of-mirrors effect. Needs high clarity."],
-                  ["Heart", "~30% less", "Varies by ratio", "Novelty shape. Lower resale liquidity. Best as a sentimental gift."],
+                  ["Round Brilliant", `Baseline (${"$" + Math.round(ROUND_1CT).toLocaleString("en-US")})`, "—", "Max brilliance. Highest resale liquidity. The shape every other one is priced against."],
+                  ["Princess", vsRound("princess"), "Similar spread", "Best for square settings. Modern geometric look."],
+                  ["Cushion", vsRound("cushion"), "Slightly larger face-up", "Romantic, vintage appeal. See our cushion vs round guide."],
+                  ["Oval", vsRound("oval"), "+10–15% larger face-up", "Looks bigger for its weight. Makes fingers look slender. Very popular right now."],
+                  ["Emerald", vsRound("emerald"), "Longer face-up", "Step-cut glamour. Demands VS1+ clarity due to open facets."],
+                  ["Pear", vsRound("pear"), "+15% elongation", "Unique hybrid. Slimming on the finger."],
+                  ["Marquise", vsRound("marquise"), "+20% larger face-up", "Maximum elongation. Dramatic silhouette."],
+                  ["Radiant", vsRound("radiant"), "Compact spread", "Crushed-ice brilliance. Hides inclusions well — allows SI1 at this shape."],
+                  ["Asscher", vsRound("asscher"), "Smaller face-up", "Art Deco step cut. Hall-of-mirrors effect. Needs high clarity."],
+                  ["Heart", vsRound("heart"), "Varies by ratio", "Novelty shape. Lower resale liquidity. Best as a sentimental gift."],
                 ].map(([s, p, v, w], i) => (
                   <tr key={i} style={{ background: i % 2 === 0 ? "#fafaf8" : "#fff", borderBottom: "1px solid #eee" }}>
                     <td style={{ padding: "10px 14px", fontWeight: 600, color: "#111" }}>{s}</td>

@@ -4,7 +4,7 @@
 // main button right under the price, then the detail cards. Prices update live as you change the inputs.
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { NATURAL, LAB } from "@/lib/resale";
-import { labMatches, labStoneUrl, linkPlan, type LabRow, type LinkPlan } from "@/lib/labModel";
+import { labMatches, labStoneUrl, linkPlan, rowsInLink, type LabRow, type LinkPlan } from "@/lib/labModel";
 import { blueNileSearchUrl, findMatches, buyingTips, type Origin, type Estimate, type Match, type StoneRow } from "@/lib/priceModel";
 import { M, LM, NM, COLORS, CLARITIES, monthYear, freshNat, freshLab, priceAny } from "@/lib/diamondPrice";
 import { CALC_CSS, COLOR_HELP, CLARITY_HELP, PriceMeter, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
@@ -21,6 +21,21 @@ async function loadLabRows(shape: string): Promise<LabRow[]> {
   try { labRowsCache[shape] = await (await fetch(`/data/lab-stones-${shape}.json`)).json(); } catch { labRowsCache[shape] = []; }
   return labRowsCache[shape];
 }
+// A result link for a pick outside the fresh price model (e.g. a 0.5 ct lab or 8 ct natural): planned on our real
+// stones of that shape (which span wider sizes than the model), at the nearest size we hold. null = no stones to check.
+async function checkedOutside(i: { origin: Origin; shape: string; carat: number; color: string; clarity: string; cut?: string }, low: number, high: number): Promise<LinkPlan | null> {
+  const lab = i.origin === "lab", m = lab ? LM : NM;
+  if (!m.curves[i.shape]) return null;
+  const rows = lab ? await loadLabRows(i.shape) : await loadNatRows(i.shape);
+  if (!rows.length) return null;
+  let lo = Infinity, hi = 0;
+  for (const r of rows) { if (r[1] < lo) lo = r[1]; if (r[1] > hi) hi = r[1]; }
+  const color = m.colors.includes(i.color) ? i.color : m.colors[m.colors.length - 1];
+  const clarity = m.clarities.includes(i.clarity) ? i.clarity : m.clarities[m.clarities.length - 1];
+  const gl = lab ? undefined : "GIA";
+  const p = linkPlan(m, rows, { carat: Math.min(hi, Math.max(lo, i.carat)), color, clarity, cut: lab ? undefined : i.cut }, low, high, lab ? 0.6 : 0.85, gl);
+  return rowsInLink(m, rows, p, p.win?.from ?? 0, p.win?.to ?? Infinity, gl) > 0 ? p : null;
+}
 let stonesCache: StoneRow[] | null = null;
 async function loadStones(): Promise<StoneRow[]> {
   if (stonesCache) return stonesCache;
@@ -35,6 +50,14 @@ const SHAPES: { key: string; label: string }[] = [
   { key: "heart", label: "Heart" },
 ];
 const STEP_CUTS = ["emerald", "asscher"];
+// Shapes where the cut grade moves the price enough to ask for it: step cuts show every flaw in the cut,
+// and a well-cut oval has less bow-tie (in our data an Ideal oval sells for about 13% more than a Good one).
+const CUT_SHAPES = [...STEP_CUTS, "oval"];
+// How much more an Ideal costs than a Good on this shape, from the natural model
+const idealOverGood = (shape: string) => {
+  const sc = (NM.effects as { shapeCut?: Record<string, Record<string, number>> }).shapeCut?.[shape];
+  return sc && sc.Ideal !== undefined && sc.Good !== undefined ? Math.round((Math.exp(sc.Ideal - sc.Good) - 1) * 100) : null;
+};
 const CUT_CHOICES = [{ key: "", label: "Any" }, { key: "Good", label: "Good" }, { key: "Very Good", label: "Very Good" }, { key: "Ideal", label: "Ideal" }];
 const MIN_CT = 0.3, MAX_CT = 10;
 const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
@@ -55,8 +78,8 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const [cut, setCut] = useState(""); // "" = any cut (the shape's usual mix)
   const [quote, setQuote] = useState("");
   const [copied, setCopied] = useState(false);
-  // Step cuts (emerald, asscher) show every flaw in the cut, so natural ones get a cut grade choice.
-  const showCut = origin === "natural" && STEP_CUTS.includes(shape);
+  // Natural step cuts and ovals get a cut grade choice (see CUT_SHAPES).
+  const showCut = origin === "natural" && CUT_SHAPES.includes(shape);
   const setCt = (v: number) => { const c = Math.min(MAX_CT, Math.max(MIN_CT, Math.round(v * 100) / 100)); setCarat(c); setCaratText(c.toFixed(2)); };
 
   // Read a shared link once (?origin=natural&shape=oval&ct=1.5&color=G&clarity=VS1&cut=Ideal).
@@ -100,12 +123,18 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
         link = blueNileSearchUrl(i, plan);
         matches = labMatches(LM, rows, { shape: i.shape, carat: i.carat, color: i.color, clarity: i.clarity, lab: "IGI" }, est.typical, 3)
           .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: LM.newestPriceDate, url: labStoneUrl(m.id) }));
+      } else {
+        // outside the sizes/grades the fresh price model covers: the link is still planned on our real stones
+        // (they span a wider size range than the model), so it never lands on an empty page
+        const r = await checkedOutside(i, est.low, est.high);
+        if (r) { plan = r; link = blueNileSearchUrl(i, plan); }
       }
       // the "same specs, other origin" box links to those stones too
       const o = { ...i, origin: (i.origin === "lab" ? "natural" : "lab") as Origin, cut: undefined };
       let otherLink = blueNileSearchUrl(o);
       if (freshNat(o)) otherLink = blueNileSearchUrl(o, linkPlan(NM, await loadNatRows(o.shape), o, other.low, other.high, 0.85, "GIA"));
       else if (freshLab(o)) otherLink = blueNileSearchUrl(o, linkPlan(LM, await loadLabRows(o.shape), o, other.low, other.high, 0.6));
+      else { const r = await checkedOutside(o, other.low, other.high); if (r) otherLink = blueNileSearchUrl(o, r); }
       if (on) setLive({ key: i, link, plan, matches, otherLink, fresh });
     })();
     return () => { on = false; };
@@ -217,11 +246,12 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
             <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Cut</span>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: "6px" }}>
               {CUT_CHOICES.map((c) => (
-                <button key={c.key} type="button" aria-pressed={cut === c.key} onClick={() => setCut(c.key)} className="dcu-btn" style={{ padding: "10px 0" }}>{c.label}</button>
+                <button key={c.key} type="button" aria-pressed={cut === c.key} onClick={() => setCut(c.key)} className="dcu-btn" style={{ padding: "10px 0", whiteSpace: "nowrap", fontSize: "clamp(0.72rem, 3.2vw, 0.8rem)" }}>{c.label}</button>
               ))}
             </div>
             <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.6rem", marginBottom: 0 }}>
-              A step cut can&apos;t hide a poor cut. Ideal costs about 5% more than Good or Very Good. &ldquo;Any&rdquo; prices the usual mix.
+              {STEP_CUTS.includes(shape) ? "A step cut can\u2019t hide a poor cut." : "A better cut means more sparkle and less bow-tie."}
+              {(idealOverGood(shape) ?? 0) > 0 ? ` Ideal costs about ${idealOverGood(shape)}% more than Good.` : ""}{" \u201cAny\u201d prices the usual mix."}
             </p>
           </>)}
 
@@ -321,7 +351,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
                       <tr key={r.key} style={{ borderBottom: "1px solid #f0f0f0", fontWeight: r.key === cur ? 700 : 400 }}>
                         <td style={{ padding: "7px 0" }}>{r.key}{suffix}{r.key === cur ? " (yours)" : ""}</td>
                         <td style={{ padding: "7px 0", textAlign: "right" }}>{fmt(r.price)}</td>
-                        <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem", whiteSpace: "nowrap" }}>{r.key === cur ? "" : `${r.price > est.typical ? "+" : "−"}${fmt(Math.abs(r.price - est.typical))}`}</td>
+                        <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem", whiteSpace: "nowrap" }}>{r.key === cur ? "" : Math.round(r.price) === Math.round(est.typical) ? "same" : `${r.price > est.typical ? "+" : "−"}${fmt(Math.abs(r.price - est.typical))}`}</td>
                       </tr>
                     ))}
                   </tbody>

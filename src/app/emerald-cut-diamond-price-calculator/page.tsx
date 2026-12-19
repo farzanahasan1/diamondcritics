@@ -100,23 +100,24 @@ export const metadata: Metadata = {
 };
 
 // ── FAQs (from the questions people ask on Google and Bing), shared by the page and the FAQPage schema ──
-const FAQS: { q: string; a: string; url?: string }[] = [
-  { q: "How much is a 1 carat emerald cut diamond?", a: `A natural 1 carat emerald cut in G color and VS1 clarity costs about ${fmt(n1.typical)}. Most sell between ${fmt(n1.low)} and ${fmt(n1.high)}. A lab-grown one with the same grades costs about ${fmt(l1.typical)}.`, url: natUrl(1) },
-  { q: "How much is a 2 carat emerald cut diamond?", a: `About ${fmt(n2.typical)} for a natural G-VS1. Most sell between ${fmt(n2.low)} and ${fmt(n2.high)}. Lab-grown costs about ${fmt(l2.typical)}.`, url: natUrl(2) },
-  { q: "How much is a 3 carat emerald cut diamond?", a: `About ${fmt(n3.typical)} for a natural G-VS1. Most sell between ${fmt(n3.low)} and ${fmt(n3.high)}. Lab-grown costs about ${fmt(l3.typical)}.`, url: natUrl(3) },
-  { q: "How much is a 5 carat emerald cut diamond?", a: `About ${fmt(n5.typical)} for a natural G-VS1. Most sell between ${fmt(n5.low)} and ${fmt(n5.high)}. A lab-grown 5 carat costs a small fraction of that.`, url: natUrl(5) },
-  { q: "How much is a 10 carat emerald cut diamond?", a: `Our data stops near 6 carats, so we won't guess. Stones that big are rare and priced one by one. For scale, a natural 5 carat G-VS1 already costs about ${fmt(n5.typical)}.` },
-  { q: "Is an emerald cut diamond cheaper than a round diamond?", a: `Yes. At 1 carat, a natural G-VS1 emerald cut costs about ${pctLess(n1.typical, r1.typical)}% less than a round (${fmt(n1.typical)} vs ${fmt(r1.typical)}). The gap shrinks as stones get bigger. At 3 carats it's about ${pctLess(n3.typical, r3.typical)}%.`, url: natUrl(1) },
-  { q: "Is an emerald cut diamond expensive?", a: `Less than most popular shapes. At 1 carat G-VS1, emerald costs about ${fmt(n1.typical)}, oval about ${fmt(o1.typical)} and round about ${fmt(r1.typical)}. You also look bigger for the money, because the long shape faces up large.`, url: natUrl(1) },
-  { q: "What is the price of a real emerald cut diamond vs a lab-grown one?", a: `A lab-grown 1 carat G-VS1 emerald cut costs about ${fmt(l1.typical)}. A natural one costs about ${fmt(n1.typical)}. So lab-grown runs about ${labShare1}% of the natural price at that size.`, url: labUrl(1) },
-  { q: "How big is a $5,000 emerald cut diamond?", a: `About ${ctTxt(B5.n)} natural, in G color and VS1 clarity. Choose lab-grown and $5,000 buys ${ctTxt(B5.l)}. Dropping to H color or VS2 clarity gets you a little more size.`, url: natUrl(B5.n.ct || 1) },
-  { q: "How big is a $20,000 emerald cut diamond?", a: `About ${ctTxt(B20.n)} natural, in G color and VS1 clarity. Lab-grown, $20,000 buys ${ctTxt(B20.l)}. Most people spend far less on a lab stone and put the rest into the setting.`, url: natUrl(B20.n.ct || 2) },
+// urls: one link per dollar amount in the answer, in order (null = plain text, e.g. a budget)
+const FAQS: { q: string; a: string; urls?: (string | null)[] }[] = [
+  { q: "How much is a 1 carat emerald cut diamond?", a: `A natural 1 carat emerald cut in G color and VS1 clarity costs about ${fmt(n1.typical)}. Most sell between ${fmt(n1.low)} and ${fmt(n1.high)}. A lab-grown one with the same grades costs about ${fmt(l1.typical)}.`, urls: [natUrl(1), natUrl(1), natUrl(1), labUrl(1)] },
+  { q: "How much is a 2 carat emerald cut diamond?", a: `About ${fmt(n2.typical)} for a natural G-VS1. Most sell between ${fmt(n2.low)} and ${fmt(n2.high)}. Lab-grown costs about ${fmt(l2.typical)}.`, urls: [natUrl(2), natUrl(2), natUrl(2), labUrl(2)] },
+  { q: "How much is a 3 carat emerald cut diamond?", a: `About ${fmt(n3.typical)} for a natural G-VS1. Most sell between ${fmt(n3.low)} and ${fmt(n3.high)}. Lab-grown costs about ${fmt(l3.typical)}.`, urls: [natUrl(3), natUrl(3), natUrl(3), labUrl(3)] },
+  { q: "How much is a 5 carat emerald cut diamond?", a: `About ${fmt(n5.typical)} for a natural G-VS1. Most sell between ${fmt(n5.low)} and ${fmt(n5.high)}. A lab-grown 5 carat costs a small fraction of that.`, urls: [natUrl(5), natUrl(5), natUrl(5)] },
+  { q: "How much is a 10 carat emerald cut diamond?", a: `Our data stops near 6 carats, so we won't guess. Stones that big are rare and priced one by one. For scale, a natural 5 carat G-VS1 already costs about ${fmt(n5.typical)}.`, urls: [natUrl(5)] },
+  { q: "Is an emerald cut diamond cheaper than a round diamond?", a: `Yes. At 1 carat, a natural G-VS1 emerald cut costs about ${pctLess(n1.typical, r1.typical)}% less than a round (${fmt(n1.typical)} vs ${fmt(r1.typical)}). The gap shrinks as stones get bigger. At 3 carats it's about ${pctLess(n3.typical, r3.typical)}%.`, urls: [natUrl(1), natUrl(1, "G", "VS1", "round")] },
+  { q: "Is an emerald cut diamond expensive?", a: `Less than most popular shapes. At 1 carat G-VS1, emerald costs about ${fmt(n1.typical)}, oval about ${fmt(o1.typical)} and round about ${fmt(r1.typical)}. You also look bigger for the money, because the long shape faces up large.`, urls: [natUrl(1), natUrl(1, "G", "VS1", "oval"), natUrl(1, "G", "VS1", "round")] },
+  { q: "What is the price of a real emerald cut diamond vs a lab-grown one?", a: `A lab-grown 1 carat G-VS1 emerald cut costs about ${fmt(l1.typical)}. A natural one costs about ${fmt(n1.typical)}. So lab-grown runs about ${labShare1}% of the natural price at that size.`, urls: [labUrl(1), natUrl(1)] },
+  { q: "How big is a $5,000 emerald cut diamond?", a: `About ${ctTxt(B5.n)} natural, in G color and VS1 clarity. Choose lab-grown and $5,000 buys ${ctTxt(B5.l)}. Dropping to H color or VS2 clarity gets you a little more size.`, urls: [null] },
+  { q: "How big is a $20,000 emerald cut diamond?", a: `About ${ctTxt(B20.n)} natural, in G color and VS1 clarity. Lab-grown, $20,000 buys ${ctTxt(B20.l)}. Most people spend far less on a lab stone and put the rest into the setting.`, urls: [null] },
   { q: "Is emerald cut a good cut for a diamond?", a: "Yes, if you pick clarity with care. The long open facets make a calm hall-of-mirrors look instead of sparkle. They also show flaws more than brilliant cuts do, so buy VS1 or better." },
   { q: "Which emerald cut is best?", a: "Look for a length-to-width ratio of 1.3 to 1.5, VS1 clarity or better, and G or H color. Check the photo for a clean, bright center. Avoid stones with dark patches at the ends." },
-  { q: "Is oval or emerald cut better?", a: `It depends on the look you want. Oval sparkles more and hides flaws better. Emerald looks calmer and costs less: a 2 carat G-VS1 emerald runs about ${fmt(n2.typical)} vs ${fmt(o2.typical)} for oval.`, url: natUrl(2) },
-  { q: "What is the cheapest diamond shape?", a: `In our natural data, ${SHAPE_NAME[cheapestShape1[0]].toLowerCase()} is the cheapest at 1 carat G-VS1, at about ${fmt(cheapestShape1[1])}. Emerald costs about ${fmt(n1.typical)}. The priciest is ${SHAPE_NAME[priciestShape1[0]].toLowerCase()}, at about ${fmt(priciestShape1[1])}.` },
+  { q: "Is oval or emerald cut better?", a: `It depends on the look you want. Oval sparkles more and hides flaws better. Emerald looks calmer and costs less: a 2 carat G-VS1 emerald runs about ${fmt(n2.typical)} vs ${fmt(o2.typical)} for oval.`, urls: [natUrl(2), natUrl(2, "G", "VS1", "oval")] },
+  { q: "What is the cheapest diamond shape?", a: `In our natural data, ${SHAPE_NAME[cheapestShape1[0]].toLowerCase()} is the cheapest at 1 carat G-VS1, at about ${fmt(cheapestShape1[1])}. Emerald costs about ${fmt(n1.typical)}. The priciest is ${SHAPE_NAME[priciestShape1[0]].toLowerCase()}, at about ${fmt(priciestShape1[1])}.`, urls: [natUrl(1, "G", "VS1", cheapestShape1[0]), natUrl(1), natUrl(1, "G", "VS1", priciestShape1[0])] },
   { q: "Is an emerald cheaper than a diamond?", a: "The green emerald gemstone and an emerald cut diamond are different things. An emerald cut diamond is a diamond with a step-cut shape. To price the green gemstone, use our emerald value calculator." },
-  { q: "Why do emerald cut diamonds need higher clarity?", a: `The big open facets work like a window into the stone. Flaws that a round would hide can show. A 1 carat G-SI1 emerald costs about ${fmt(si1.typical)}, or ${pctLess(si1.typical, n1.typical)}% less than VS1. But it often isn't clean to the eye.`, url: natUrl(1, "G", "VS1") },
+  { q: "Why do emerald cut diamonds need higher clarity?", a: `The big open facets work like a window into the stone. Flaws that a round would hide can show. A 1 carat G-SI1 emerald costs about ${fmt(si1.typical)}, or ${pctLess(si1.typical, n1.typical)}% less than VS1. But it often isn't clean to the eye.`, urls: [natUrl(1, "G", "SI1")] },
   { q: "How accurate is this emerald cut diamond price calculator?", a: `We tested it on ${ACC.tested.toLocaleString("en-US")} natural emerald cuts it never saw. The typical miss was ${(ACC.medianError * 100).toFixed(1)}%, and ${Math.round(ACC.within20 * 100)}% landed within 20% of the real price. That's why it shows a range, not one number.` },
   { q: "Does the price include the ring setting?", a: "No. Every price here is for the loose diamond only. Add the cost of the setting on top." },
 ];
@@ -188,9 +189,11 @@ const gold = { color: "var(--gold)" };
 const aff = { target: "_blank", rel: "sponsored noopener noreferrer", style: gold } as const;
 
 const P = ({ v, href }: { v: number; href: string }) => <a href={href} {...aff}>{fmt(v)}</a>;
-function Linked({ text, url }: { text: string; url?: string }) {
-  if (!url) return <>{text}</>;
-  return <>{text.split(/(\$[\d,]+)/).map((part, i) => /^\$[\d,]+$/.test(part) ? <a key={i} href={url} {...aff}>{part}</a> : part)}</>;
+// Links each dollar amount in a FAQ answer to its own search (urls[k] for the k-th amount).
+function Linked({ text, urls }: { text: string; urls?: (string | null)[] }) {
+  if (!urls) return <>{text}</>;
+  let k = 0;
+  return <>{text.split(/(\$\d{1,3}(?:,\d{3})*)/).map((part, i) => { if (!/^\$\d{1,3}(?:,\d{3})*$/.test(part)) return part; const u = urls[k++]; return u ? <a key={i} href={u} {...aff}>{part}</a> : part; })}</>;
 }
 function Stone({ s }: { s?: LabStone | null }) {
   if (!s) return <>—</>;
@@ -419,10 +422,10 @@ export default function EmeraldCutDiamondPriceCalculatorPage() {
           </p>
 
           <h2 style={h2Style}>Frequently Asked Questions</h2>
-          {FAQS.map(({ q, a, url }) => (
+          {FAQS.map(({ q, a, urls }) => (
             <div key={q}>
               <h3 style={h3Style}>{q}</h3>
-              <p style={pStyle}><Linked text={a} url={url} />{q === "Is an emerald cheaper than a diamond?" && <> <Link href="/emerald-value-calculator" style={gold}>Open the emerald value calculator →</Link></>}</p>
+              <p style={pStyle}><Linked text={a} urls={urls} />{q === "Is an emerald cheaper than a diamond?" && <> <Link href="/emerald-value-calculator" style={gold}>Open the emerald value calculator →</Link></>}</p>
             </div>
           ))}
 

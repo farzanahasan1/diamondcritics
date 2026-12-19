@@ -56,6 +56,10 @@ for (const c of COLORS) if (c !== REF.color) NAMES.push(`color:${c}`);
 for (const c of CLARITIES) if (c !== REF.clarity) NAMES.push(`clarity:${c}`);
 for (const c of CUTS) if (c !== REF.cut) NAMES.push(`cut:${c}`);
 for (const c of LABS) if (c !== REF.lab) NAMES.push(`lab:${c}`);
+// shape × cut: a cut grade is worth different amounts on different shapes (an Ideal oval sells for more over a Good
+// one than an Ideal emerald cut does). Only pairs with enough stones; shrunk toward the shared cut effect.
+const SC_N = {}; for (const x of stones) SC_N[`${x.shape}:${x.cut}`] = (SC_N[`${x.shape}:${x.cut}`] || 0) + 1;
+for (const sh of SHAPES) for (const c of CUTS) if (c !== REF.cut && c !== "-" && (SC_N[`${sh}:${c}`] || 0) >= 100) NAMES.push(`sc:${sh}:${c}`);
 for (const c of COLORS) if (c !== REF.color) NAMES.push(`colorSlope:${c}`);
 for (const c of CLARITIES) if (c !== REF.clarity) NAMES.push(`claritySlope:${c}`);
 // color × clarity pairs: a colorless AND near-flawless stone costs more than the two premiums added separately
@@ -75,6 +79,8 @@ function feats(s) {
   if (qs !== undefined) x[qs] = lx;
   const cc = IDX[`cc:${s.color}:${s.clarity}`];
   if (cc !== undefined) x[cc] = 1;
+  const sc = IDX[`sc:${s.shape}:${s.cut}`];
+  if (sc !== undefined) x[sc] = 1;
   return x;
 }
 function solve(A, b) {
@@ -101,7 +107,7 @@ function fit(rows) {
       const nz = []; x.forEach((v, i) => { if (v) nz.push(i); });
       for (const i of nz) { r[i] += w[n] * x[i] * y[n]; for (const j of nz) A[i][j] += w[n] * x[i] * x[j]; }
     });
-    NAMES.forEach((nm, i) => { A[i][i] += /:x[0-3]$/.test(nm) ? 1e-3 : /Slope/.test(nm) ? 2 : /^cc:/.test(nm) ? 0.5 : 0.5; });
+    NAMES.forEach((nm, i) => { A[i][i] += /:x[0-3]$/.test(nm) ? 1e-3 : /Slope/.test(nm) ? 2 : /^cc:/.test(nm) ? 0.5 : /^sc:/.test(nm) ? 2 : 0.5; });
     b = solve(A, r);
     const res = F.map((x, n) => y[n] - x.reduce((s, v, i) => s + v * b[i], 0));
     const c = 1.345 * (quant(res.map(Math.abs), 0.5) / 0.6745);
@@ -120,20 +126,32 @@ const gradeAdj = (b, s) => { // log-price difference between this stone's grades
   if (qs !== undefined) a += b[qs] * lx;
   const cc = IDX[`cc:${s.color}:${s.clarity}`];
   if (cc !== undefined) a += b[cc];
+  const sc = IDX[`sc:${s.shape}:${s.cut}`];
+  if (sc !== undefined) a += b[sc];
   return a;
 };
 
 // ── step 2: size curves per shape ──
+// "magic sizes": real prices jump at these weights, so the size curve and corrections never blend across them
+export const SEGMENTS = [0.5, 0.7, 0.9, 1, 1.5, 2, 3, 4, 5];
+const seg = (ct) => SEGMENTS.filter((t) => ct >= t - 1e-9).length;
 const BW = 0.07; // kernel width in ln(carat)
 function curves(rows, b) {
   const out = {};
   for (const sh of SHAPES) {
-    const ps = rows.filter((s) => s.shape === sh).map((s) => ({ lx: Math.log(s.ct), v: Math.log(s.price) - gradeAdj(b, s) }));
+    const ps = rows.filter((s) => s.shape === sh).map((s) => ({ lx: Math.log(s.ct), v: Math.log(s.price) - gradeAdj(b, s), g: seg(s.ct) }));
     if (ps.length < 30) continue;
     const lo = Math.log(quant(ps.map((p) => Math.exp(p.lx)), 0.01)), hi = Math.log(quant(ps.map((p) => Math.exp(p.lx)), 0.995));
+    // grid: regular steps plus both sides of every magic size. Each point only averages stones on its own side
+    // of the magic sizes, so the big jump at 1 ct (and 1.5, 2, 3...) is not smeared into 0.90–0.99 ct.
+    const lxs = [];
+    for (let lx = lo; lx <= hi + 1e-9; lx += 0.03) lxs.push(lx);
+    for (const t of SEGMENTS) for (const c of [t - 0.01, t]) if (Math.log(c) > lo && Math.log(c) < hi) lxs.push(Math.log(c));
+    lxs.sort((a, b) => a - b);
     const grid = [];
-    for (let lx = lo; lx <= hi + 1e-9; lx += 0.03) {
-      const ws = ps.map((p) => ({ v: p.v, w: Math.exp(-0.5 * ((p.lx - lx) / BW) ** 2) })).filter((p) => p.w > 1e-3).sort((a, b) => a.v - b.v);
+    for (const lx of lxs) {
+      const gx = seg(Math.exp(lx) + 1e-9);
+      const ws = ps.filter((p) => p.g === gx).map((p) => ({ v: p.v, w: Math.exp(-0.5 * ((p.lx - lx) / BW) ** 2) })).filter((p) => p.w > 1e-3).sort((a, b) => a.v - b.v);
       const W = ws.reduce((s, p) => s + p.w, 0), W2 = ws.reduce((s, p) => s + p.w * p.w, 0);
       const neff = W * W / W2;
       if (!ws.length || !(neff >= 12)) continue;
@@ -159,9 +177,6 @@ function bandAt(grid, ct) {
 // ── step 3: local corrections. Where enough real stones share shape+color+clarity near a size,
 // learn how far the general model is off there (median residual, kernel along ln carat, shrunk toward 0).
 const CORR_STEP = 0.1, CORR_BW = 0.12, CORR_K = 6;
-// "magic sizes": real prices jump at these weights, so corrections never blend across them
-export const SEGMENTS = [0.5, 0.7, 0.9, 1, 1.5, 2, 3, 4, 5];
-const seg = (ct) => SEGMENTS.filter((t) => ct >= t - 1e-9).length;
 function corrections(rows, b, cv) {
   const groups = {};
   for (const s of rows) {
@@ -201,7 +216,8 @@ function corrAt(cr, s) {
 // (most emerald cuts are graded Good or Very Good, most rounds Excellent). Log-price offset from the reference cut.
 const cutMixOf = (b, list) => Object.fromEntries(SHAPES.map((sh) => {
   const L = list.filter((x) => x.shape === sh);
-  return [sh, L.length ? +(L.reduce((a, x) => a + (IDX[`cut:${x.cut}`] !== undefined ? b[IDX[`cut:${x.cut}`]] : 0), 0) / L.length).toFixed(4) : 0];
+  const cutEff = (c) => (IDX[`cut:${c}`] !== undefined ? b[IDX[`cut:${c}`]] : 0) + (IDX[`sc:${sh}:${c}`] !== undefined ? b[IDX[`sc:${sh}:${c}`]] : 0);
+  return [sh, L.length ? +(L.reduce((a, x) => a + cutEff(x.cut), 0) / L.length).toFixed(4) : 0];
 }));
 
 // ── honest accuracy test: hold out every 7th stone, predicted the way the calculator does (no cut grade given) ──
@@ -217,6 +233,11 @@ for (const s of test) {
   (byShape[s.shape] ||= []).push([Math.abs(Math.exp(y - q[2]) - 1), y >= q[0] && y <= q[4]]);
 }
 for (const [sh, v] of Object.entries(byShape)) console.log(`  ${sh}: n=${v.length} median error ${(quant(v.map((x) => x[0]), 0.5) * 100).toFixed(1)}%, within 20% ${(v.filter((x) => x[0] <= 0.2).length / v.length * 100).toFixed(0)}%, band coverage ${(v.filter((x) => x[1]).length / v.length * 100).toFixed(0)}%`);
+if (process.env.DIAG) { const B = [0.3, 0.5, 0.7, 0.9, 1, 1.2, 1.5, 2, 3, 6]; const D = {};
+  for (const s of test) { const g = cT[s.shape]; if (!g || s.ct < g[0].ct || s.ct > g[g.length - 1].ct) continue; if (process.env.DIAG !== "all" && s.shape !== process.env.DIAG) continue;
+    const q = bandAt(g, s.ct).q.map((v) => v + gradeAdj(bT, { ...s, cut: REF.cut }) + cmT[s.shape] + corrAt(crT, s)); const k = B.findIndex((x, i) => s.ct >= x && s.ct < B[i + 1]);
+    (D[B[k]] ||= []).push([Math.log(s.price) - q[2], Math.log(s.price) >= q[0] && Math.log(s.price) <= q[4]]); }
+  for (const [k, v] of Object.entries(D)) console.log(`  DIAG ${k}ct n=${v.length} bias ${(-quant(v.map((x) => x[0]), 0.5) * 100).toFixed(1)}% medAbs ${(quant(v.map((x) => Math.abs(Math.exp(x[0]) - 1)), 0.5) * 100).toFixed(1)}% cover ${(v.filter((x) => x[1]).length / v.length * 100).toFixed(0)}%`); }
 const coverage = inside / n, medErr = quant(err, 0.5);
 console.log(`held-out ${n}: p10–p90 coverage ${(coverage * 100).toFixed(1)}%, median error ${(medErr * 100).toFixed(1)}%, within 20%: ${(err.filter((e) => e <= 0.2).length / n * 100).toFixed(0)}%`);
 
@@ -231,6 +252,22 @@ const effects = {
   colorSlope: Object.fromEntries(COLORS.map((c) => [c, eff("colorSlope", c)])),
   claritySlope: Object.fromEntries(CLARITIES.map((c) => [c, eff("claritySlope", c)])),
   slopeCenterCt: 1.5,
+  // per shape: the full log-price effect of each cut grade vs the reference cut (shared effect + shape × cut term)
+  // a better cut is never cheaper: Good <= Very Good <= Ideal on every shape (adjacent grades out of order are averaged)
+  shapeCut: Object.fromEntries(SHAPES.map((sh) => {
+    const o = Object.fromEntries(CUTS.filter((c) => c !== "-").map((c) => [c, eff("cut", c) + eff("sc", `${sh}:${c}`)]));
+    const order = ["Good", "Very Good", "Ideal"].filter((c) => o[c] !== undefined);
+    let blocks = order.map((c) => ({ cs: [c], v: o[c] }));
+    for (let i = 0; i < blocks.length - 1;) {
+      if (blocks[i].v > blocks[i + 1].v) {
+        const n = blocks[i].cs.length + blocks[i + 1].cs.length;
+        blocks.splice(i, 2, { cs: [...blocks[i].cs, ...blocks[i + 1].cs], v: (blocks[i].v * blocks[i].cs.length + blocks[i + 1].v * blocks[i + 1].cs.length) / n });
+        i = Math.max(0, i - 1);
+      } else i++;
+    }
+    for (const bl of blocks) for (const c of bl.cs) o[c] = bl.v;
+    return [sh, Object.fromEntries(Object.entries(o).map(([c, v]) => [c, +v.toFixed(4)]))];
+  })),
   colorClarity: Object.fromEntries(COLORS.flatMap((c) => CLARITIES.map((q) => [`${c}:${q}`, eff("cc", `${c}:${q}`)])).filter(([, v]) => v !== 0)),
 };
 const counts = Object.fromEntries(SHAPES.map((s) => [s, stones.filter((x) => x.shape === s).length]));

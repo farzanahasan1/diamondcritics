@@ -81,6 +81,8 @@ const nav: NavItem[] = [
             { label: "Price Calculator", href: "/diamond-price-calculator" },
             { label: "Resale Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+            { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
+            { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
             { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
             { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
@@ -149,6 +151,7 @@ const nav: NavItem[] = [
         {
           heading: "Oval Diamond Deep Dive",
           links: [
+            { label: "Oval Price Calculator", href: "/oval-diamond-price-calculator" },
             { label: "1ct Price Audit", href: "/1-carat-oval-diamond-price" },
             { label: "2ct Price Guide", href: "/2-carat-oval-diamond-price" },
             { label: "Oval vs Round", href: "/round-diamond-vs-oval-diamond" },
@@ -160,6 +163,7 @@ const nav: NavItem[] = [
           heading: "Emerald Cut Deep Dive",
           links: [
             { label: "Emerald Cut Guide", href: "/emerald-cut-diamond" },
+            { label: "Emerald Cut Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
             { label: "Emerald vs Cushion", href: "/cushion-cut-vs-emerald-cut-diamond" },
             { label: "Emerald vs Pear", href: "/pear-cut-vs-emerald-cut-diamond" },
             { label: "Emerald vs Marquise", href: "/marquise-cut-vs-emerald-cut-diamond" },
@@ -392,6 +396,8 @@ const nav: NavItem[] = [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
             { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+            { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
+            { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
           ],
         },

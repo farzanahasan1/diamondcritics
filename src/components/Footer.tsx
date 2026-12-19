@@ -54,6 +54,8 @@ const tools = [
   { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
   { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
   { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+  { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
+  { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
   { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
   { label: "4Cs Explained", href: "/diamond-4cs" },
   { label: "Shapes Guide", href: "/diamond-shapes-guide" },

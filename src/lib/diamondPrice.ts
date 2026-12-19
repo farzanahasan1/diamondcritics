@@ -91,9 +91,10 @@ export function priceAny(i: In): Estimate {
   let target = est.typical;
   if (i.carat < lo) target = Math.min(target, priceCore({ ...i, carat: lo }).typical * (i.carat / lo));
   if (i.carat > hi) target = Math.max(target, priceCore({ ...i, carat: hi }).typical * (i.carat / hi));
-  if (target === est.typical) return est;
+  // outside the fresh data the older model's own confidence would overstate it: always "Limited" here
+  if (target === est.typical) return { ...est, confidence: "low" };
   const k = target / est.typical, r = (v: number) => (v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
-  return { ...est, typical: r(est.typical * k), low: r(est.low * k), high: r(est.high * k) };
+  return { ...est, typical: r(est.typical * k), low: r(est.low * k), high: r(est.high * k), confidence: "low" };
 }
 
 function priceCore(i: In): Estimate {
