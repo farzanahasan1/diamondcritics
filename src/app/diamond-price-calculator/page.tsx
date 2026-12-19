@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DiamondCalculator from "@/components/DiamondCalculator";
-import priceModel from "@/data/price-model.json";
+import { NM, LM, monthYear } from "@/lib/diamondPrice";
 
-const PM = priceModel as unknown as {
-  newestPriceDate: string;
-  models: Record<"natural" | "lab", { n: number; accuracy: { medianErrorPct: number; within20Pct: number } }>;
-};
-const NAT = PM.models.natural, LABM = PM.models.lab;
+// The calculator runs on the natural and lab price models (src/lib/diamondPrice.ts); every count and accuracy figure here comes from them.
+const acc = (m: typeof NM) => ({ n: m.total, medianErrorPct: Math.round(m.accuracy.medianError * 1000) / 10, coveragePct: Math.round(m.accuracy.coverageP10P90 * 100) });
+const NAT = acc(NM), LABM = acc(LM);
 const TOTAL = (NAT.n + LABM.n).toLocaleString("en-US");
-const ACCURACY_ANSWER = `We tested the model on real listings it had never seen. For lab-grown stones, the typical estimate was within ${LABM.accuracy.medianErrorPct}% of the real price, and ${LABM.accuracy.within20Pct}% landed within 20%. For natural stones, the typical gap was ${NAT.accuracy.medianErrorPct}%, and ${NAT.accuracy.within20Pct}% landed within 20%. That's why the calculator shows a price range, not one number.`;
+const ROUNDED = `${(Math.floor((NAT.n + LABM.n) / 1000) * 1000).toLocaleString("en-US")}+`;
+const ACCURACY_ANSWER = `We tested the model on real listings it had never seen. For lab-grown stones, the typical estimate was within ${LABM.medianErrorPct}% of the real price, and ${LABM.coveragePct}% of real prices landed inside the range shown. For natural stones, the typical gap was ${NAT.medianErrorPct}%, and ${NAT.coveragePct}% landed inside the range. That's why the calculator shows a price range, not one number.`;
 const MARKUP_ANSWER = "The result is a typical retail price. It comes from real listings at a major online retailer, so the retailer's margin is already included. Prices elsewhere can be higher or lower for the same grade.";
 const UPDATE_ANSWER = "We retrain the model whenever we add new price checks. The calculator shows the date of the newest prices it uses, and lab-grown prices get the most weight on recent checks because they fall fastest.";
 const JUMP_ANSWER = "Many people shop by round numbers, so prices tend to step up at 1.00ct, 1.50ct and 2.00ct. In our data, 0.90–0.99ct G-VS1 round diamonds cost about 23% less per carat than 1.00ct stones of the same grade. If a slightly smaller size works for you, look just under the round number.";
@@ -19,7 +18,7 @@ const VALUE_ANSWER = "For most people: an Excellent or Ideal cut, G or H color i
 
 const TITLE = "Diamond Price Calculator — Get Your True Market Value in Seconds";
 const DESC =
-  "Estimate any diamond's price by shape, carat, color and clarity. Built on 3,000+ real certified listings, natural and lab-grown, by Farzana Hasan.";
+  `Estimate any diamond's price by shape, carat, color and clarity. Built on ${ROUNDED} real certified listings, natural and lab-grown, by Farzana Hasan.`;
 const URL = "https://diamondcritics.com/diamond-price-calculator";
 
 export const metadata: Metadata = {
@@ -73,7 +72,7 @@ const schema = {
         "Lab-grown diamond pricing",
         "10 diamond shapes",
         "4Cs calibration (cut, color, clarity, carat)",
-        "Model trained on 3,000+ real certified listings",
+        `Model trained on ${ROUNDED} real certified listings`,
         "Live certified inventory match",
       ],
       "author": {
@@ -284,7 +283,7 @@ export default function DiamondPriceCalculatorPage() {
       </div>
 
       {/* ── Calculator ── */}
-      <div style={{ background: "#fff" }}>
+      <div style={{ background: "#f6f4ef" }}>
         <DiamondCalculator />
       </div>
 
@@ -588,7 +587,7 @@ export default function DiamondPriceCalculatorPage() {
             The model learns how price changes with carat weight, color, clarity and shape. Two safety rules sit on top: a better grade never costs less than a worse one, and a bigger stone never costs less than a smaller one. Where our data is thin (for example, heart shapes or lab-grown stones below G color), the result is marked as a rough estimate.
           </p>
           <p style={pStyle}>
-            We tested it on listings it had never seen. Lab-grown estimates were typically within {LABM.accuracy.medianErrorPct}% of the real price, and natural estimates within {NAT.accuracy.medianErrorPct}%. Natural prices vary more for the same grade, so the natural range is wider. Prices were last checked in {new Date(PM.newestPriceDate + "T12:00:00Z").toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}.
+            We tested it on listings it had never seen. Lab-grown estimates were typically within {LABM.medianErrorPct}% of the real price, and natural estimates within {NAT.medianErrorPct}%. Natural prices vary more for the same grade, so the natural range is wider. Natural prices were last checked in {monthYear(NM.newestPriceDate)}, lab-grown prices in {monthYear(LM.newestPriceDate)}.
           </p>
 
           {/* FAQ */}

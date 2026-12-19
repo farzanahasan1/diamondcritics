@@ -8,8 +8,11 @@ export interface LabModel {
   total: number;
   ref: { color: string; clarity: string; cut: string; lab: string };
   shapes: string[]; colors: string[]; clarities: string[]; cuts: string[]; labs: string[];
-  effects: { color: Record<string, number>; clarity: Record<string, number>; cut: Record<string, number>; lab: Record<string, number> };
+  effects: { color: Record<string, number>; clarity: Record<string, number>; cut: Record<string, number>; lab: Record<string, number>;
+    colorSlope?: Record<string, number>; claritySlope?: Record<string, number>; slopeCenterCt?: number; colorClarity?: Record<string, number> };
   counts: Record<string, number>;
+  corr?: Record<string, [number, number][]>; corrStep?: number; corrSegments?: number[];
+  shapeCutAdj?: Record<string, number>; // natural: price offset for the shape's usual cut mix (the calculator doesn't ask for cut)
   gradeCounts: { color: Record<string, number>; clarity: Record<string, number>; lab: Record<string, number> };
   curves: Record<string, [number, number, number, number, number, number, number][]>; // [ct, p10, p25, p50, p75, p90, neff] in ln(price) at the reference grade
   accuracy: { tested: number; coverageP10P90: number; medianError: number };
@@ -37,7 +40,7 @@ export const LAB_CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1"];
 export const LAB_LABS = ["IGI", "GIA", "GCAL"];
 export const THIN_GRADE = 200; // fewer stones than this → "limited data"
 
-export interface LabInput { shape: string; carat: number; color: string; clarity: string; lab: string }
+export interface LabInput { shape: string; carat: number; color: string; clarity: string; lab: string; cut?: string }
 export interface LabBand { p10: number; p25: number; p50: number; p75: number; p90: number; neff: number; list: number }
 
 export function labCaratRange(m: LabModel, shape: string): [number, number] {
@@ -56,7 +59,25 @@ function curveAt(m: LabModel, shape: string, ct: number): number[] {
   return a.slice(1).map((v, k) => v + (b[k + 1] - v) * t);
 }
 
-const adj = (m: LabModel, i: LabInput) => (m.effects.color[i.color] ?? 0) + (m.effects.clarity[i.clarity] ?? 0) + (m.effects.lab[i.lab] ?? 0);
+// Grade adjustment from the reference grade. Natural models also carry size-dependent premiums
+// (colorSlope/claritySlope per ln-carat around slopeCenterCt); lab models don't, so those terms are 0 there.
+const adj = (m: LabModel, i: LabInput) => {
+  const e = m.effects, lx = Math.log(i.carat / (e.slopeCenterCt ?? 1.5));
+  return (e.color[i.color] ?? 0) + (e.clarity[i.clarity] ?? 0) + (e.lab[i.lab] ?? 0)
+    + (e.colorSlope?.[i.color] ?? 0) * lx + (e.claritySlope?.[i.clarity] ?? 0) * lx
+    + (e.colorClarity?.[`${i.color}:${i.clarity}`] ?? 0)
+    // a chosen cut grade uses its own price effect; otherwise the shape's usual cut mix
+    + (i.cut && m.effects.cut[i.cut] !== undefined && m.shapeCutAdj ? m.effects.cut[i.cut] : (m.shapeCutAdj?.[i.shape] ?? 0))
+    + corrAt(m, i);
+};
+// Local correction learned from real stones with the same shape, color and clarity near this size (natural model only).
+function corrAt(m: LabModel, i: LabInput): number {
+  const pts = m.corr?.[`${i.shape}|${i.color}|${i.clarity}`]; if (!pts) return 0;
+  const segs = m.corrSegments ?? [], seg = (c: number) => segs.filter((t) => c >= t - 1e-9).length, g = seg(i.carat);
+  const lx = Math.log(i.carat), h = (m.corrStep ?? 0.1) * 0.75; let s = 0, w = 0;
+  for (const [ct, v] of pts) { if (seg(ct + 1e-9) !== g) continue; const k = Math.exp(-0.5 * ((Math.log(ct) - lx) / h) ** 2); s += k * v; w += k; }
+  return w > 0.2 ? s / Math.max(w, 1) : 0;
+}
 
 /** Sale-price band for a lab diamond. */
 export function labBand(m: LabModel, i: LabInput): LabBand {
@@ -69,8 +90,7 @@ export function labBand(m: LabModel, i: LabInput): LabBand {
 
 /** Middle price by carat for the chart: [ct, p25, p50, p75]. */
 export function labCurve(m: LabModel, i: Omit<LabInput, "carat">): [number, number, number, number][] {
-  const a = adj(m, { ...i, carat: 1 });
-  return m.curves[i.shape].map((r) => [r[0], Math.exp(r[2] + a), Math.exp(r[3] + a), Math.exp(r[4] + a)]);
+  return m.curves[i.shape].map((r) => { const a = adj(m, { ...i, carat: r[0] }); return [r[0], Math.exp(r[2] + a), Math.exp(r[3] + a), Math.exp(r[4] + a)]; });
 }
 
 export function labConfidence(m: LabModel, i: LabInput, neff: number): { label: string; note: string } {
@@ -93,12 +113,17 @@ const COLOR_WORST_FIRST = ["M", "L", "K", "J", "I", "H", "G", "F", "E", "D"];
 const CLARITY_WORST_FIRST = ["I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF", "FL"];
 
 /** Blue Nile lab search in its own format: this grade and better, carat ±5%. */
-export function labSearchUrl(i?: Partial<LabInput>): string {
+export function labSearchUrl(i?: Partial<LabInput>, plan?: LinkPlan): string {
   const q: string[] = [];
-  if (i?.carat) { q.push(`CaratFrom=${Math.max(0.2, i.carat * 0.95).toFixed(2)}`); q.push(`CaratTo=${(i.carat * 1.05).toFixed(2)}`); }
-  if (i?.color) q.push(`Color=${COLOR_WORST_FIRST.slice(COLOR_WORST_FIRST.indexOf(i.color)).join(",")}`);
-  if (i?.clarity) q.push(`Clarity=${CLARITY_WORST_FIRST.slice(CLARITY_WORST_FIRST.indexOf(i.clarity)).join(",")}`);
+  const color = plan?.color ?? i?.color, clarity = plan?.clarity ?? i?.clarity;
+  if (plan) { q.push(`CaratFrom=${plan.caratFrom}`); q.push(`CaratTo=${plan.caratTo}`); }
+  else if (i?.carat) { q.push(`CaratFrom=${Math.max(0.2, i.carat * 0.95).toFixed(2)}`); q.push(`CaratTo=${(i.carat * 1.05).toFixed(2)}`); }
+  if (color) q.push(`Color=${COLOR_WORST_FIRST.slice(COLOR_WORST_FIRST.indexOf(color)).join(",")}`);
+  if (clarity) q.push(`Clarity=${CLARITY_WORST_FIRST.slice(CLARITY_WORST_FIRST.indexOf(clarity)).join(",")}`);
+  if (i?.carat || i?.color || i?.clarity) q.push("Cut=Good,Very+Good,Ideal"); // every cut (the site remembers old filters); values verified on the live site
   if (i?.shape) q.push(`Shape=${SHAPE_PARAM[i.shape]}`);
+  // price window around the estimate; lab prices fall over time, so the lower edge is generous
+  if (plan?.win) { q.push(`PriceFrom=${plan.win.from}`); q.push(`PriceTo=${plan.win.to}`); }
   return `https://www.bluenile.com/diamonds/lab-grown-diamonds?${q.join("&")}${q.length ? "&" : ""}${AFFILIATE}`;
 }
 
@@ -107,6 +132,8 @@ export type LabRow = [number, number, number, number, number, number, number, nu
 export interface LabMatch { id: number; ct: number; color: string; clarity: string; lab: string; price: number; list: number; url: string }
 
 export function labMatches(m: LabModel, rows: LabRow[], i: LabInput, target: number, limit = 4): LabMatch[] {
+  const okCut = cutsAtLeast(i.cut)?.map((c) => m.cuts.indexOf(c));
+  if (okCut) { const f = rows.filter((r) => okCut.includes(r[4]) && Math.abs(Math.log(r[1] / i.carat)) < 0.1); if (f.length) rows = f; }
   const ci = m.colors.indexOf(i.color), qi = m.clarities.indexOf(i.clarity);
   const score = (r: LabRow) => Math.abs(Math.log(r[1] / i.carat)) * 4 + Math.abs(r[2] - ci) * 0.25 + Math.abs(r[3] - qi) * 0.25 + (m.labs[r[5]] === i.lab ? 0 : 0.15) + Math.abs(Math.log(r[6] / target)) * 0.5;
   const seen = new Set<string>();
@@ -132,4 +159,50 @@ export function labTips(i: LabInput): string[] {
   if (["FL", "IF"].includes(i.clarity)) t.push("Flawless and IF cost much more than VVS2 or VS1, yet you won't see the difference without magnification.");
   if (i.carat >= 3) t.push("Big lab diamonds are cheap now, but expect very little back if you ever sell. Buy the size you'll love to wear.");
   return t;
+}
+
+/** What a result link asks the retailer for: size range, lowest color and clarity (each "and better"), optional price window. */
+export type LinkPlan = { caratFrom: string; caratTo: string; color: string; clarity: string; win: { from: number; to: number } | null; cut?: string | null };
+
+/** Cut grades a "this cut and better" filter lets through, as names in the model's cut list. */
+export function cutsAtLeast(cut?: string | null): string[] | null {
+  return cut === "Ideal" ? ["Ideal"] : cut === "Very Good" ? ["Ideal", "Excellent", "Very Good"] : null;
+}
+
+/** How many of our real stones a link would show (size range, this color/clarity or better, price window, optional lab). */
+export function rowsInLink(m: LabModel, rows: LabRow[], p: Omit<LinkPlan, "win">, from = 0, to = Infinity, lab?: string): number {
+  const ci = m.colors.indexOf(p.color), qi = m.clarities.indexOf(p.clarity), li = lab ? m.labs.indexOf(lab) : -1;
+  const okCut = cutsAtLeast(p.cut)?.map((c) => m.cuts.indexOf(c));
+  const cf = +p.caratFrom - 1e-9, ct = +p.caratTo + 1e-9;
+  return rows.filter((r) => r[1] >= cf && r[1] <= ct && r[2] <= ci && r[3] <= qi && r[6] >= from && r[6] <= to && (li < 0 || r[5] === li) && (!okCut || okCut.includes(r[4]))).length;
+}
+
+const range = (ct: number, spread: number) => ({ caratFrom: Math.max(0.2, ct * (1 - spread)).toFixed(2), caratTo: (ct * (1 + spread)).toFixed(2) });
+
+/** Plan a result link that never lands on an empty page, checked against our real stones:
+ *  1) exact spec (size ±5%, grade and better) plus a price window around the estimate when ≥5 stones fit it,
+ *     widening the window's top step by step (the link includes better grades, which cost more);
+ *  2) exact spec, no price window;
+ *  3) if our data has none: size ±10%, then ±20%, then one clarity step lower at a time, then one color step lower. */
+export function linkPlan(m: LabModel, rows: LabRow[], i: { carat: number; color: string; clarity: string; cut?: string }, low: number, high: number, lowF: number, lab?: string): LinkPlan {
+  if (i.cut) { // with a cut filter first; if our data has no such stone at all, the same plan without it
+    const withCut = linkPlanCore(m, rows, i, low, high, lowF, lab, i.cut);
+    if (rowsInLink(m, rows, withCut, withCut.win?.from ?? 0, withCut.win?.to ?? Infinity, lab) > 0) return withCut;
+    return { ...linkPlanCore(m, rows, i, low, high, lowF, lab, null), cut: null };
+  }
+  return linkPlanCore(m, rows, i, low, high, lowF, lab, null);
+}
+function linkPlanCore(m: LabModel, rows: LabRow[], i: { carat: number; color: string; clarity: string }, low: number, high: number, lowF: number, lab: string | undefined, cut: string | null): LinkPlan {
+  const exact = { ...range(i.carat, 0.05), color: i.color, clarity: i.clarity, cut };
+  const from = Math.max(0, Math.floor((low * lowF) / 10) * 10);
+  for (const up of [1.15, 1.5, 2, 3]) {
+    const to = Math.ceil((high * up) / 10) * 10;
+    if (rowsInLink(m, rows, exact, from, to, lab) >= 5) return { ...exact, win: { from, to } };
+  }
+  if (rowsInLink(m, rows, exact, 0, Infinity, lab) > 0) return { ...exact, win: null };
+  for (const spread of [0.1, 0.2]) { const p = { ...exact, ...range(i.carat, spread) }; if (rowsInLink(m, rows, p, 0, Infinity, lab) > 0) return { ...p, win: null }; }
+  const p = { ...exact, ...range(i.carat, 0.2) };
+  for (let q = m.clarities.indexOf(i.clarity) + 1; q < m.clarities.length; q++) { p.clarity = m.clarities[q]; if (rowsInLink(m, rows, p, 0, Infinity, lab) > 0) return { ...p, win: null }; }
+  for (let c = m.colors.indexOf(i.color) + 1; c < m.colors.length; c++) { p.color = m.colors[c]; if (rowsInLink(m, rows, p, 0, Infinity, lab) > 0) return { ...p, win: null }; }
+  return { ...exact, win: null };
 }

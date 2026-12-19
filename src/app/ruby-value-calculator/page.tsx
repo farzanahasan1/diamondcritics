@@ -133,7 +133,7 @@ const schema = {
     {
       "@type": "Dataset", "@id": `${URL}#data`, name: "Natural Ruby Retail Price Sample",
       description: `${TOTAL} natural ruby retail listings with shape, carat weight and price, checked through ${UPDATED}.`,
-      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true,
+      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
       variableMeasured: ["shape", "carat weight", "price (USD)"],
       distribution: { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: "https://diamondcritics.com/data/ruby-stones.json" },
     },

@@ -7,6 +7,36 @@ export const dynamic = "force-static";
 
 const BASE = "https://diamondcritics.com";
 const postsDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "content/posts");
+const appDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "src/app");
+const publicDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "public");
+// App pages (calculators etc.) are not in content/, so list their images here too: the page's own
+// /images/<page>.jpg feature image (colored calculators build that path from their slug) plus any image the page
+// names directly. Social-share copies (/images/og/, *-og.jpg) and logos are left out.
+const SKIP_APP = new Set(["api", "keystatic", "blog", "category"]);
+const titleCase = (slug: string) => slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+function appPageEntries(): Array<{ slug: string; images: Array<{ loc: string; title: string; caption: string }> }> {
+  const out: Array<{ slug: string; images: Array<{ loc: string; title: string; caption: string }> }> = [];
+  for (const d of fs.readdirSync(appDir, { withFileTypes: true })) {
+    if (!d.isDirectory() || /[[(_.]/.test(d.name) || SKIP_APP.has(d.name)) continue;
+    const pageFile = path.join(appDir, d.name, "page.tsx");
+    if (!fs.existsSync(pageFile)) continue;
+    const src = fs.readFileSync(pageFile, "utf-8");
+    const title = titleCase(d.name);
+    const refs = new Set<string>();
+    if (fs.existsSync(path.join(publicDir, "images", `${d.name}.jpg`))) refs.add(`/images/${d.name}.jpg`);
+    for (const m of src.matchAll(/\/images\/[A-Za-z0-9._/-]+\.(?:jpg|jpeg|png|webp)/g)) {
+      const r = m[0];
+      if (r.startsWith("/images/og/") || /-og\.|logo|diamondcritics-og/.test(r)) continue;
+      if (fs.existsSync(path.join(publicDir, r))) refs.add(r);
+    }
+    if (!refs.size) continue;
+    out.push({ slug: d.name, images: [...refs].map((r) => {
+      const alt = src.match(new RegExp(`src=["{\`]*${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["}\`]*[^>]*?alt=["{]([^"}]+)`))?.[1];
+      return { loc: `${BASE}${r}`, title: escapeXml(title), caption: escapeXml(alt && !alt.includes("${") ? alt : `${title} — DiamondCritics.com`) };
+    }) });
+  }
+  return out;
+}
 
 function escapeXml(str: string): string {
   return str
@@ -117,6 +147,17 @@ export async function GET() {
     urlEntries.push(`  <url>
     <loc>${BASE}/${slug}</loc>
 ${imageXml}
+  </url>`);
+  }
+
+  for (const page of appPageEntries()) {
+    urlEntries.push(`  <url>
+    <loc>${BASE}/${page.slug}</loc>
+${page.images.map((img) => `    <image:image>
+      <image:loc>${img.loc}</image:loc>
+      <image:title>${img.title}</image:title>
+      <image:caption>${img.caption}</image:caption>
+    </image:image>`).join("\n")}
   </url>`);
   }
 

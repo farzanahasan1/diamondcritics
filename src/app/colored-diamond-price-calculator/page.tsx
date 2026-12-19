@@ -98,7 +98,7 @@ const schema = {
       author: { "@id": AUTHOR["@id"] }, publisher: { "@id": PUBLISHER["@id"] }, image: FEATURE, datePublished: "2026-12-15", dateModified: CM.newestPriceDate },
     { "@type": "Dataset", "@id": `${URL}#data`, name: "Colored Diamond Retail Price Snapshot",
       description: `${TOTAL} natural and lab-grown colored diamond retail listings in 9 colors, with carat, intensity, hue, clarity, shape, grading lab and price, checked on ${UPDATED}.`,
-      creator: { "@id": PUBLISHER["@id"] }, url: URL, temporalCoverage: CM.newestPriceDate, isAccessibleForFree: true,
+      creator: { "@id": PUBLISHER["@id"] }, url: URL, temporalCoverage: CM.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
       variableMeasured: ["color", "carat weight", "color intensity", "hue", "clarity", "shape", "grading lab", "price (USD)"] },
     { "@type": "FAQPage", "@id": `${URL}#faq`, mainEntity: FAQS.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     { "@type": "HowTo", "@id": `${URL}#howto`, name: "How to Check a Colored Diamond's Price", totalTime: "PT1M", step: STEPS.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text, url: `${URL}#calculator` })) },

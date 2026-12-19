@@ -165,7 +165,7 @@ const schema = {
     {
       "@type": "Dataset", "@id": `${URL}#data`, name: "Pearl Jewelry Retail Price Sample",
       description: `${TOTAL} pearl jewelry retail listings with pearl type, item, pearl size, length, metal, sale price and list price, checked through ${UPDATED}.`,
-      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true,
+      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
       variableMeasured: ["pearl type", "jewelry type", "pearl size (mm)", "length (in)", "metal", "sale price (USD)", "list price (USD)"],
       distribution: { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: "https://diamondcritics.com/data/pearl-pieces.json" },
     },

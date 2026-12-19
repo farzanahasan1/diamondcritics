@@ -33,6 +33,7 @@ export interface EstimateInput {
   carat: number;
   color: string;
   clarity: string;
+  cut?: string; // optional minimum cut grade (natural step cuts): "Good" | "Very Good" | "Ideal"
 }
 
 export interface Estimate {
@@ -135,15 +136,26 @@ const SHAPE_PARAM: Record<string, string> = {
 const COLOR_ORDER = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 const CLARITY_WORST_TO_BEST = ["I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF", "FL"];
 
-export function blueNileSearchUrl(input: EstimateInput): string {
+/** Blue Nile's Cut filter for a minimum cut grade ("and better"); no grade = every cut. */
+export function cutParam(cut?: string): string {
+  return cut === "Ideal" ? "Ideal" : cut === "Very Good" ? "Very+Good,Ideal" : "Good,Very+Good,Ideal";
+}
+
+/** Blue Nile search for this spec, in Blue Nile's own URL format (same as their filter links):
+ *  size ±5%, this color and better, this clarity and better, every cut (the site remembers old filters),
+ *  and — when a plan is given (see linkPlan) — its checked size range, grades and price window, so the visitor lands on stones like the one priced. */
+export function blueNileSearchUrl(input: EstimateInput, plan?: { caratFrom: string; caratTo: string; color: string; clarity: string; win: { from: number; to: number } | null; cut?: string | null }): string {
   const base = input.origin === "lab" ? "https://www.bluenile.com/diamonds/lab-grown-diamonds" : "https://www.bluenile.com/diamonds";
   // grade and better, in Blue Nile's own order
-  const colors = COLOR_ORDER.slice(0, COLOR_ORDER.indexOf(input.color) + 1).reverse().join(",");
-  const clarities = CLARITY_WORST_TO_BEST.slice(CLARITY_WORST_TO_BEST.indexOf(input.clarity)).join(",");
-  const from = Math.max(0.2, input.carat * 0.95).toFixed(2);
-  const to = (input.carat * 1.05).toFixed(2);
+  const colors = COLOR_ORDER.slice(0, COLOR_ORDER.indexOf(plan?.color ?? input.color) + 1).reverse().join(",");
+  const clarities = CLARITY_WORST_TO_BEST.slice(CLARITY_WORST_TO_BEST.indexOf(plan?.clarity ?? input.clarity)).join(",");
+  const from = plan?.caratFrom ?? Math.max(0.2, input.carat * 0.95).toFixed(2);
+  const to = plan?.caratTo ?? (input.carat * 1.05).toFixed(2);
+  const win = plan?.win;
   const labs = input.origin === "lab" ? "GIA,IGI,GCAL" : "GIA";
-  return `${base}?CaratFrom=${from}&CaratTo=${to}&Color=${colors}&Clarity=${clarities}&Shape=${SHAPE_PARAM[input.shape]}&CertificateToggle=yes&Lab=${labs}&${AFFILIATE}`;
+  const cut = cutParam(plan && "cut" in plan ? plan.cut ?? undefined : input.cut); // values verified on the live site for natural and lab
+  const price = win ? `&PriceFrom=${win.from}&PriceTo=${win.to}` : "";
+  return `${base}?CaratFrom=${from}&CaratTo=${to}&Color=${colors}&Clarity=${clarities}&Cut=${cut}&Shape=${SHAPE_PARAM[input.shape]}${price}&CertificateToggle=yes&Lab=${labs}&${AFFILIATE}`;
 }
 
 export function blueNileStoneUrl(id: string): string {

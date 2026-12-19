@@ -131,7 +131,7 @@ const schema = {
     {
       "@type": "Dataset", "@id": `${URL}#data`, name: "Natural Sapphire Retail Price Sample",
       description: `${TOTAL} natural sapphire retail listings (blue, pink, yellow and green) with color, shape, carat weight and price, checked through ${UPDATED}.`,
-      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true,
+      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
       variableMeasured: ["color", "shape", "carat weight", "price (USD)"],
       distribution: { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: "https://diamondcritics.com/data/sapphire-stones.json" },
     },

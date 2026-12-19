@@ -1,0 +1,125 @@
+// Shared price logic for the Diamond Price Calculator and the shape pages built on it (e.g. emerald cut).
+// No "use client": the pages call it at build time for their price tables, the calculator calls it in the browser.
+import model from "@/data/price-model.json";
+import lModel from "@/data/lab-model.json";
+import nModel from "@/data/natural-model.json";
+import { labBand, labCaratRange, labConfidence, LAB_COLORS, LAB_CLARITIES, type LabModel } from "@/lib/labModel";
+import { estimatePrice, type PriceModel, type Origin, type Estimate } from "@/lib/priceModel";
+
+export const M = model as unknown as PriceModel;
+export const LM = lModel as unknown as LabModel;
+export const NM = nModel as unknown as LabModel; // natural model: same format as the lab model, plus size-dependent grade terms
+
+export const COLORS = ["D", "E", "F", "G", "H", "I", "J", "K"];
+export const CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"];
+export const monthYear = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+// Lab-grown prices come from the fresh one-day lab snapshot (same as the Lab Diamond Price Calculator)
+// whenever we have enough fresh stones for that grade, shape and size. Otherwise: the older blended model.
+export type In = { origin: Origin; shape: string; carat: number; color: string; clarity: string; cut?: string }; // cut: natural only, optional minimum grade
+// Fresh lab data covers this shape and size (any grade).
+export function freshLabSize(i: In): boolean {
+  if (i.origin !== "lab" || !LM.curves[i.shape]) return false;
+  const [lo, hi] = labCaratRange(LM, i.shape);
+  return i.carat >= lo && i.carat <= hi;
+}
+// …and this exact grade too (used for real-stone matches).
+export function freshLab(i: In): boolean {
+  return freshLabSize(i) && LAB_COLORS.includes(i.color) && LAB_CLARITIES.includes(i.clarity);
+}
+const nearestIn = (list: string[], order: string[], g: string) =>
+  list.reduce((best, x) => (Math.abs(order.indexOf(x) - order.indexOf(g)) < Math.abs(order.indexOf(best) - order.indexOf(g)) ? x : best), list[0]);
+// ── Natural: fresh model from the natural snapshot, whenever it covers this shape and size ──
+export function freshNat(i: In): boolean {
+  if (i.origin !== "natural" || !NM.curves[i.shape]) return false;
+  const [lo, hi] = labCaratRange(NM, i.shape);
+  return i.carat >= lo && i.carat <= hi && NM.colors.includes(i.color) && NM.clarities.includes(i.clarity);
+}
+const natRaw = (shape: string, carat: number, color: string, clarity: string, cut?: string) => labBand(NM, { shape, carat, color, clarity, lab: "GIA", cut });
+// Safety rules on top of the model: a better grade never costs less, and a bigger stone never costs less.
+// Exact by construction: prices are read on a fixed 0.01 ct grid (grading reports give two decimals), and each grid
+// price is the highest price of any smaller grid size — so a bigger stone can never show a lower price.
+const GRID = 0.01;
+const gridIdx = (ct: number) => Math.floor(ct / GRID + 1e-6);
+const memo = new Map<string, number[]>();
+function cached(key: string, make: () => number[]): number[] {
+  let v = memo.get(key);
+  if (!v) { v = make(); memo.set(key, v); }
+  return v;
+}
+const prefixMax = (a: number[]) => { for (let k = 1; k < a.length; k++) a[k] = Math.max(a[k], a[k - 1]); return a; };
+function natGrid(shape: string): [number, number] {
+  const [lo, hi] = labCaratRange(NM, shape);
+  return [Math.ceil(lo / GRID - 1e-6), gridIdx(hi)];
+}
+// model middle price of one grade along the grid
+const natRawGrid = (shape: string, cut: string, color: string, clarity: string) => cached(`nr|${shape}|${cut}|${color}|${clarity}`, () => {
+  const [k0, k1] = natGrid(shape), out: number[] = [];
+  for (let k = k0; k <= k1; k++) out.push(natRaw(shape, k * GRID, color, clarity, cut || undefined).p50);
+  return out;
+});
+// capped at every better-or-equal grade, then never below a smaller size
+const natSafeGrid = (shape: string, cut: string, ci: number, qi: number) => cached(`ns|${shape}|${cut}|${ci}|${qi}`, () => {
+  const [k0, k1] = natGrid(shape), out: number[] = [];
+  const better: number[][] = [];
+  for (let c = 0; c <= ci; c++) for (let q = 0; q <= qi; q++) better.push(natRawGrid(shape, cut, COLORS[c], CLARITIES[q]));
+  for (let k = 0; k <= k1 - k0; k++) { let m = Infinity; for (const g of better) m = Math.min(m, g[k]); out.push(m); }
+  return prefixMax(out);
+});
+function natSafe(i: In): { p10: number; p50: number; p90: number; neff: number } {
+  const [k0, k1] = natGrid(i.shape);
+  const k = Math.min(k1, Math.max(k0, gridIdx(i.carat)));
+  const p50 = natSafeGrid(i.shape, i.cut ?? "", COLORS.indexOf(i.color), CLARITIES.indexOf(i.clarity))[k - k0];
+  const raw = natRaw(i.shape, i.carat, i.color, i.clarity, i.cut), f = p50 / raw.p50;
+  return { p10: raw.p10 * f, p50, p90: raw.p90 * f, neff: raw.neff };
+}
+function natPrice(i: In): Estimate {
+  const b = natSafe(i);
+  const c = labConfidence(NM, { shape: i.shape, carat: i.carat, color: i.color, clarity: i.clarity, lab: "GIA" }, b.neff).label;
+  const r = (v: number) => (v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
+  return { typical: r(b.p50), low: r(b.p10), high: r(b.p90), confidence: c === "High" ? "high" : c === "Medium" ? "medium" : "low",
+    notes: [`Natural price from ${NM.total.toLocaleString("en-US")} natural diamonds checked in ${monthYear(NM.newestPriceDate)} (GIA-graded).`] };
+}
+
+// Outside the sizes the fresh data covers, the older blended model is used. Keep it in line with the fresh edge:
+// a smaller stone never costs more than the smallest fresh size, a bigger one never less than the largest.
+export function priceAny(i: In): Estimate {
+  const est = priceCore(i);
+  const F = i.origin === "lab" ? LM : NM;
+  if (!F.curves[i.shape] || freshNat(i) || freshLabSize(i)) return est;
+  const [lo, hi] = labCaratRange(F, i.shape);
+  let target = est.typical;
+  if (i.carat < lo) target = Math.min(target, priceCore({ ...i, carat: lo }).typical * (i.carat / lo));
+  if (i.carat > hi) target = Math.max(target, priceCore({ ...i, carat: hi }).typical * (i.carat / hi));
+  if (target === est.typical) return est;
+  const k = target / est.typical, r = (v: number) => (v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
+  return { ...est, typical: r(est.typical * k), low: r(est.low * k), high: r(est.high * k) };
+}
+
+function priceCore(i: In): Estimate {
+  if (freshNat(i)) return natPrice(i);
+  if (!freshLabSize(i)) return estimatePrice(M, i);
+  // Grades with too few fresh lab stones (I–K color, SI2): start from the nearest fresh grade and apply only the
+  // older model's grade-to-grade price difference, so a lower grade can never cost more than a higher one.
+  const color = LAB_COLORS.includes(i.color) ? i.color : nearestIn(LAB_COLORS, COLORS, i.color);
+  const clarity = LAB_CLARITIES.includes(i.clarity) ? i.clarity : nearestIn(LAB_CLARITIES, CLARITIES, i.clarity);
+  const shifted = color !== i.color || clarity !== i.clarity;
+  const ratio = shifted ? Math.min(1, estimatePrice(M, i).typical / estimatePrice(M, { ...i, color, clarity }).typical) : 1;
+  const li = { shape: i.shape, carat: i.carat, color, clarity, lab: "IGI" };
+  const raw = labBand(LM, li);
+  const ratioAt = (ct: number) => (shifted ? Math.min(1, estimatePrice(M, { ...i, carat: ct }).typical / estimatePrice(M, { ...i, carat: ct, color, clarity }).typical) : 1);
+  // a bigger lab stone never costs less than a smaller one of the same grade (same 0.01 ct grid as natural)
+  const [llo, lhi] = labCaratRange(LM, i.shape), g0 = Math.ceil(llo / GRID - 1e-6), g1 = gridIdx(lhi);
+  const grid = cached(`lab|${i.shape}|${i.color}|${i.clarity}`, () => {
+    const out: number[] = [];
+    for (let k = g0; k <= g1; k++) out.push(labBand(LM, { ...li, carat: k * GRID }).p50 * ratioAt(k * GRID));
+    return prefixMax(out);
+  });
+  const top = grid[Math.min(g1, Math.max(g0, gridIdx(i.carat))) - g0]; // final middle price (ratio included)
+  const kk = top / (raw.p50 * ratio), b = { ...raw, p10: raw.p10 * kk, p50: raw.p50 * kk, p90: raw.p90 * kk };
+  const c = shifted ? "Limited" : labConfidence(LM, li, b.neff).label;
+  const r10 = (v: number) => Math.round((v * ratio) / 10) * 10;
+  const notes = [`Lab price from ${LM.total.toLocaleString("en-US")} lab diamonds priced on ${monthYear(LM.newestPriceDate)} (IGI-graded; GIA-graded costs about 20% more).`];
+  if (shifted) notes.push(`Few lab diamonds sell in ${i.color}-${i.clarity}, so this starts from ${color}-${clarity} and adjusts for the lower grade.`);
+  return { typical: r10(b.p50), low: r10(b.p10), high: r10(b.p90), confidence: c === "High" ? "high" : c === "Medium" ? "medium" : "low", notes };
+}

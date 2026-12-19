@@ -1,54 +1,31 @@
 "use client";
-import { useState } from "react";
-import model from "@/data/price-model.json";
-import { QuoteCheck, Ladder } from "@/components/CalcExtras";
+// Diamond price calculator, shared by /diamond-price-calculator and one-shape pages (e.g. the emerald cut calculator).
+// Same design as the Lab Diamond Price Calculator: inputs on the left, the dark price panel on the right with the
+// main button right under the price, then the detail cards. Prices update live as you change the inputs.
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { NATURAL, LAB } from "@/lib/resale";
-import lModel from "@/data/lab-model.json";
-import { labBand, labCaratRange, labConfidence, labMatches, labStoneUrl, LAB_COLORS, LAB_CLARITIES, type LabModel, type LabRow } from "@/lib/labModel";
-import {
-  estimatePrice, blueNileSearchUrl, findMatches, buyingTips,
-  type PriceModel, type Origin, type Estimate, type Match, type StoneRow,
-} from "@/lib/priceModel";
+import { labMatches, labStoneUrl, linkPlan, type LabRow, type LinkPlan } from "@/lib/labModel";
+import { blueNileSearchUrl, findMatches, buyingTips, type Origin, type Estimate, type Match, type StoneRow } from "@/lib/priceModel";
+import { M, LM, NM, COLORS, CLARITIES, monthYear, freshNat, freshLab, priceAny } from "@/lib/diamondPrice";
+import { CALC_CSS, COLOR_HELP, CLARITY_HELP, PriceMeter, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
 
-const M = model as unknown as PriceModel;
-const LM = lModel as unknown as LabModel;
-
-// Lab-grown prices come from the fresh one-day lab snapshot (same as the Lab Diamond Price Calculator)
-// whenever we have enough fresh stones for that grade, shape and size. Otherwise: the older blended model.
-type In = { origin: Origin; shape: string; carat: number; color: string; clarity: string };
-// Fresh lab data covers this shape and size (any grade).
-function freshLabSize(i: In): boolean {
-  if (i.origin !== "lab" || !LM.curves[i.shape]) return false;
-  const [lo, hi] = labCaratRange(LM, i.shape);
-  return i.carat >= lo && i.carat <= hi;
-}
-// …and this exact grade too (used for real-stone matches).
-function freshLab(i: In): boolean {
-  return freshLabSize(i) && LAB_COLORS.includes(i.color) && LAB_CLARITIES.includes(i.clarity);
-}
-const nearestIn = (list: string[], order: string[], g: string) =>
-  list.reduce((best, x) => (Math.abs(order.indexOf(x) - order.indexOf(g)) < Math.abs(order.indexOf(best) - order.indexOf(g)) ? x : best), list[0]);
-function priceAny(i: In): Estimate {
-  if (!freshLabSize(i)) return estimatePrice(M, i);
-  // Grades with too few fresh lab stones (I–K color, SI2): start from the nearest fresh grade and apply only the
-  // older model's grade-to-grade price difference, so a lower grade can never cost more than a higher one.
-  const color = LAB_COLORS.includes(i.color) ? i.color : nearestIn(LAB_COLORS, COLORS, i.color);
-  const clarity = LAB_CLARITIES.includes(i.clarity) ? i.clarity : nearestIn(LAB_CLARITIES, CLARITIES, i.clarity);
-  const shifted = color !== i.color || clarity !== i.clarity;
-  const ratio = shifted ? Math.min(1, estimatePrice(M, i).typical / estimatePrice(M, { ...i, color, clarity }).typical) : 1;
-  const li = { shape: i.shape, carat: i.carat, color, clarity, lab: "IGI" };
-  const b = labBand(LM, li);
-  const c = shifted ? "Limited" : labConfidence(LM, li, b.neff).label;
-  const r10 = (v: number) => Math.round((v * ratio) / 10) * 10;
-  const notes = [`Lab price from ${LM.total.toLocaleString("en-US")} lab diamonds priced on ${monthYear(LM.newestPriceDate)} (IGI-graded; GIA-graded costs about 20% more).`];
-  if (shifted) notes.push(`Few lab diamonds sell in ${i.color}-${i.clarity}, so this starts from ${color}-${clarity} and adjusts for the lower grade.`);
-  return { typical: r10(b.p50), low: r10(b.p10), high: r10(b.p90), confidence: c === "High" ? "high" : c === "Medium" ? "medium" : "low", notes };
-}
 const labRowsCache: Record<string, LabRow[]> = {};
+const natRowsCache: Record<string, LabRow[]> = {};
+async function loadNatRows(shape: string): Promise<LabRow[]> {
+  if (natRowsCache[shape]) return natRowsCache[shape];
+  try { natRowsCache[shape] = await (await fetch(`/data/natural-stones-${shape}.json`)).json(); } catch { natRowsCache[shape] = []; }
+  return natRowsCache[shape];
+}
 async function loadLabRows(shape: string): Promise<LabRow[]> {
   if (labRowsCache[shape]) return labRowsCache[shape];
   try { labRowsCache[shape] = await (await fetch(`/data/lab-stones-${shape}.json`)).json(); } catch { labRowsCache[shape] = []; }
   return labRowsCache[shape];
+}
+let stonesCache: StoneRow[] | null = null;
+async function loadStones(): Promise<StoneRow[]> {
+  if (stonesCache) return stonesCache;
+  try { stonesCache = (await (await fetch("/data/calc-stones.json")).json()).stones as StoneRow[]; } catch { stonesCache = []; }
+  return stonesCache;
 }
 
 const SHAPES: { key: string; label: string }[] = [
@@ -57,261 +34,338 @@ const SHAPES: { key: string; label: string }[] = [
   { key: "radiant", label: "Radiant" }, { key: "asscher", label: "Asscher" }, { key: "marquise", label: "Marquise" },
   { key: "heart", label: "Heart" },
 ];
-const COLORS = ["D", "E", "F", "G", "H", "I", "J", "K"];
-const CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"];
-const fmt = (n: number) => "$" + n.toLocaleString("en-US");
-const monthYear = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-
-function ShapeIcon({ shape, active }: { shape: string; active: boolean }) {
-  const c = active ? "#111" : "#999";
-  const w = "0.6";
-  switch (shape) {
-    case "round": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><circle cx="10.5" cy="10" r="7.5" stroke={c} strokeWidth={w}/></svg>;
-    case "princess": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><rect x="3" y="2.5" width="15" height="15" stroke={c} strokeWidth={w}/></svg>;
-    case "cushion": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><rect x="3" y="2.5" width="15" height="15" rx="4" stroke={c} strokeWidth={w}/></svg>;
-    case "oval": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><ellipse cx="10.5" cy="10" rx="5.5" ry="8" stroke={c} strokeWidth={w}/></svg>;
-    case "emerald": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><path d="M6.5 2.5h8l2.5 2.5v10l-2.5 2.5h-8L4 15V5l2.5-2.5Z" stroke={c} strokeWidth={w}/></svg>;
-    case "pear": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><path d="M10.5 18c-3 0-5-2.5-5-5.5 0-2.5 1.5-5 3-7l2-3.5 2 3.5c1.5 2 3 4.5 3 7 0 3-2 5.5-5 5.5Z" stroke={c} strokeWidth={w}/></svg>;
-    case "asscher": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><path d="M7 2.5h7l3 3v9l-3 3H7l-3-3v-9l3-3Z" stroke={c} strokeWidth={w}/></svg>;
-    case "heart": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><path d="M10.5 16.5S3 11 3 6.5a4 4 0 0 1 7.5-1.9A4 4 0 0 1 18 6.5C18 11 10.5 16.5 10.5 16.5Z" stroke={c} strokeWidth={w}/></svg>;
-    case "radiant": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><path d="M7 2.5h7l2.5 2.5v10L14 17.5H7L4.5 15V5L7 2.5Z" stroke={c} strokeWidth={w}/></svg>;
-    case "marquise": return <svg viewBox="0 0 21 20" fill="none" width="32" height="32"><path d="M10.5 2 C7 5 3 7.5 3 10 3 12.5 7 15 10.5 18 14 15 18 12.5 18 10 18 7.5 14 5 10.5 2Z" stroke={c} strokeWidth={w}/></svg>;
-    default: return null;
-  }
-}
-
-interface Result {
-  est: Estimate;
-  other: Estimate;
-  link: string;
-  tips: string[];
-  matches: Match[] | null; // null while loading
-  input: { origin: Origin; shape: string; carat: number; color: string; clarity: string };
-}
-
-let stonesCache: StoneRow[] | null = null;
-async function loadStones(): Promise<StoneRow[]> {
-  if (stonesCache) return stonesCache;
-  try {
-    const res = await fetch("/data/calc-stones.json");
-    const data = await res.json();
-    stonesCache = data.stones as StoneRow[];
-  } catch {
-    stonesCache = [];
-  }
-  return stonesCache;
-}
-
-const CONFIDENCE: Record<Estimate["confidence"], { label: string; color: string }> = {
-  high: { label: "High confidence — plenty of real stones like this in our data", color: "#3f7a5a" },
-  medium: { label: "Medium confidence — fewer real stones like this in our data", color: "#9a7b4f" },
-  low: { label: "Rough estimate — limited data for this combination", color: "#b5523b" },
+const STEP_CUTS = ["emerald", "asscher"];
+const CUT_CHOICES = [{ key: "", label: "Any" }, { key: "Good", label: "Good" }, { key: "Very Good", label: "Very Good" }, { key: "Ideal", label: "Ideal" }];
+const MIN_CT = 0.3, MAX_CT = 10;
+const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+const CONF: Record<Estimate["confidence"], { label: string; note: string }> = {
+  high: { label: "High", note: "Plenty of real diamonds like this in our data." },
+  medium: { label: "Medium", note: "Fewer real diamonds like this in our data, so the range is wider." },
+  low: { label: "Limited", note: "Few real diamonds like this in our data. Use the range, not just the middle." },
 };
 
-export default function DiamondCalculator() {
+// fixedShape: a one-shape page (e.g. the emerald cut calculator) hides the shape choice and keeps everything else.
+export default function DiamondCalculator({ fixedShape }: { fixedShape?: string } = {}) {
   const [origin, setOrigin] = useState<Origin>("natural");
-  const [shape, setShape] = useState("round");
-  const [carat, setCarat] = useState(1.0);
+  const [shape, setShape] = useState(fixedShape ?? "round");
+  const [carat, setCarat] = useState(1);
+  const [caratText, setCaratText] = useState("1.00");
   const [color, setColor] = useState("G");
   const [clarity, setClarity] = useState("VS1");
-  const [result, setResult] = useState<Result | null>(null);
+  const [cut, setCut] = useState(""); // "" = any cut (the shape's usual mix)
+  const [quote, setQuote] = useState("");
+  const [copied, setCopied] = useState(false);
+  // Step cuts (emerald, asscher) show every flaw in the cut, so natural ones get a cut grade choice.
+  const showCut = origin === "natural" && STEP_CUTS.includes(shape);
+  const setCt = (v: number) => { const c = Math.min(MAX_CT, Math.max(MIN_CT, Math.round(v * 100) / 100)); setCarat(c); setCaratText(c.toFixed(2)); };
 
-  async function calculate() {
-    const input = { origin, shape, carat, color, clarity };
-    const est = priceAny(input);
-    const other = priceAny({ ...input, origin: origin === "lab" ? "natural" : "lab" });
-    setResult({ est, other, link: blueNileSearchUrl(input), tips: buyingTips(input), matches: null, input });
-    setTimeout(() => document.getElementById("calc-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-    const stones = await loadStones();
-    let matches: Match[] = findMatches(M, stones, input);
-    if (freshLab(input)) {
-      const rows = await loadLabRows(input.shape);
-      matches = labMatches(LM, rows, { shape: input.shape, carat: input.carat, color: input.color, clarity: input.clarity, lab: "IGI" }, est.typical, 3)
-        .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: LM.newestPriceDate, url: labStoneUrl(m.id) }));
-    }
-    setResult((r) => (r && r.input === input ? { ...r, matches } : r));
+  // Read a shared link once (?origin=natural&shape=oval&ct=1.5&color=G&clarity=VS1&cut=Ideal).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const o = q.get("origin"); if (o === "natural" || o === "lab") setOrigin(o);
+    const s = q.get("shape"); if (!fixedShape && s && SHAPES.some((x) => x.key === s)) setShape(s);
+    const c = parseFloat(q.get("ct") || ""); if (c > 0) setCt(c);
+    const co = q.get("color"); if (co && COLORS.includes(co)) setColor(co);
+    const cl = q.get("clarity"); if (cl && CLARITIES.includes(cl)) setClarity(cl);
+    const cu = q.get("cut"); if (cu && CUT_CHOICES.some((x) => x.key === cu)) setCut(cu);
+  }, [fixedShape]);
+
+  const input = useMemo(() => ({ origin, shape, carat, color, clarity, ...(showCut && cut ? { cut } : {}) }), [origin, shape, carat, color, clarity, showCut, cut]);
+  const i = useDeferredValue(input); // slider drags stay smooth; prices follow a beat later
+  useEffect(() => {
+    const q = new URLSearchParams({ origin: i.origin, ...(fixedShape ? {} : { shape: i.shape }), ct: i.carat.toFixed(2), color: i.color, clarity: i.clarity, ...(i.cut ? { cut: i.cut } : {}) });
+    window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}#calculator`);
+  }, [i, fixedShape]);
+
+  const est = useMemo(() => priceAny(i), [i]);
+  const other = useMemo(() => priceAny({ ...i, origin: i.origin === "lab" ? "natural" : "lab", cut: undefined }), [i]);
+
+  // Real stones near this pick, and a result link checked against them (loads after the price).
+  const [live, setLive] = useState<{ key: typeof i; link: string; plan: LinkPlan | null; matches: Match[]; otherLink: string; fresh: boolean } | null>(null);
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const fresh = freshNat(i) || freshLab(i);
+      let matches: Match[] = fresh ? [] : findMatches(M, await loadStones(), i); // older price checks only when the fresh data doesn't cover this pick
+      let link = blueNileSearchUrl(i), plan: LinkPlan | null = null;
+      if (freshNat(i)) {
+        const rows = await loadNatRows(i.shape);
+        plan = linkPlan(NM, rows, i, est.low, est.high, 0.85, "GIA");
+        link = blueNileSearchUrl(i, plan);
+        matches = labMatches(NM, rows, { shape: i.shape, carat: i.carat, color: i.color, clarity: i.clarity, lab: "GIA", cut: i.cut }, est.typical, 3)
+          .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: NM.newestPriceDate, url: labStoneUrl(m.id) }));
+      } else if (freshLab(i)) {
+        const rows = await loadLabRows(i.shape);
+        plan = linkPlan(LM, rows, i, est.low, est.high, 0.6);
+        link = blueNileSearchUrl(i, plan);
+        matches = labMatches(LM, rows, { shape: i.shape, carat: i.carat, color: i.color, clarity: i.clarity, lab: "IGI" }, est.typical, 3)
+          .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: LM.newestPriceDate, url: labStoneUrl(m.id) }));
+      }
+      // the "same specs, other origin" box links to those stones too
+      const o = { ...i, origin: (i.origin === "lab" ? "natural" : "lab") as Origin, cut: undefined };
+      let otherLink = blueNileSearchUrl(o);
+      if (freshNat(o)) otherLink = blueNileSearchUrl(o, linkPlan(NM, await loadNatRows(o.shape), o, other.low, other.high, 0.85, "GIA"));
+      else if (freshLab(o)) otherLink = blueNileSearchUrl(o, linkPlan(LM, await loadLabRows(o.shape), o, other.low, other.high, 0.6));
+      if (on) setLive({ key: i, link, plan, matches, otherLink, fresh });
+    })();
+    return () => { on = false; };
+  }, [i, est, other]);
+  const ready = live && live.key === i ? live : null;
+  const link = ready ? ready.link : blueNileSearchUrl(i);
+  const plan = ready ? ready.plan : null;
+  const otherLink = ready ? ready.otherLink : blueNileSearchUrl({ ...i, origin: i.origin === "lab" ? "natural" : "lab", cut: undefined });
+
+  const shapeLabel = (s: string) => SHAPES.find((x) => x.key === s)?.label ?? s;
+  const xtra = useMemo(() => {
+    const colorRows = COLORS.map((c) => ({ key: c, price: priceAny({ ...i, color: c }).typical }));
+    const clarityRows = CLARITIES.map((c) => ({ key: c, price: priceAny({ ...i, clarity: c }).typical }));
+    const step = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5].find((t) => i.carat >= t && i.carat < t * 1.08);
+    const underRaw = step ? (() => {
+      const alt = Math.round(step * 0.92 * 100) / 100, p = priceAny({ ...i, carat: alt }).typical;
+      return { alt, p, save: est.typical - p, smaller: Math.round((1 - Math.cbrt(alt / i.carat)) * 1000) / 10 };
+    })() : null;
+    const under = underRaw && underRaw.save > 0 ? underRaw : null;
+    return { colorRows, clarityRows, under };
+  }, [i, est]);
+  const resale = i.origin === "natural"
+    ? { text: `${fmt(est.typical * NATURAL.likelyLow)}–${fmt(est.typical * NATURAL.likelyHigh)}`, note: "Most diamonds resell for 30% to 50% of retail, per published resale data." }
+    : { text: `~${fmt(est.typical * LAB.roughShare)} or less`, note: "Lab diamonds often lose up to 90% of what you paid, and many shops won't take them." };
+
+  const q = parseFloat(quote.replace(/[^0-9.]/g, ""));
+  const verdict = !(q > 0) ? null
+    : q < est.low * 0.9 ? { tag: "Unusually low", color: "#a05a00", text: "Below most diamonds like this. Check the grading report and the exact specs before you pay." }
+    : q <= est.typical ? { tag: "Good price", color: "#2e7d32", text: `At or below the middle price for these specs (${fmt(est.typical)}).` }
+    : q <= est.high * 1.1 ? { tag: "Fair, but you can do better", color: "#a05a00", text: `Above the middle of ${fmt(est.typical)}. Similar stones sell for ${fmt(est.low)}–${fmt(est.high)}.` }
+    : q <= est.high * 2 ? { tag: "High", color: "#b3261e", text: `Well above the ${fmt(est.low)}–${fmt(est.high)} range for these specs. Ask what justifies it, or compare the stones below.` }
+    : { tag: "Very high", color: "#b3261e", text: "More than twice what similar diamonds sell for online. Check whether the quote includes a setting." };
+
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ }
   }
 
-  const sLabel: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginTop: "2.5rem", marginBottom: "1rem" };
-  const btnOn: React.CSSProperties = { background: "#141414", color: "#fff", border: "1px solid #141414" };
-  const btnOff: React.CSSProperties = { background: "#fff", color: "#444", border: "1px solid #e0e0e0" };
-  const btn: React.CSSProperties = { cursor: "pointer", fontFamily: "var(--body)", fontSize: "0.82rem", fontWeight: 500, padding: "10px 22px", transition: "all 0.2s" };
-  const m = M.models[origin];
-  const r = result;
-  const shapeLabel = (s: string) => SHAPES.find((x) => x.key === s)?.label ?? s;
-  // Extras: what each grade costs, the "just under the round number" saving, and resale.
-  const ROUND = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5];
-  const xtra = r && (() => {
-    const i = r.input;
-    const colorRows = COLORS.map((c) => ({ key: c, label: `${c} color`, price: priceAny({ ...i, color: c }).typical }));
-    const clarityRows = CLARITIES.map((c) => ({ key: c, label: c, price: priceAny({ ...i, clarity: c }).typical }));
-    const step = ROUND.find((t) => i.carat >= t && i.carat < t * 1.08);
-    const under = step ? (() => {
-      const alt = Math.round(step * 0.92 * 100) / 100;
-      const p = priceAny({ ...i, carat: alt }).typical;
-      return { alt, p, save: r.est.typical - p, smaller: Math.round((1 - Math.cbrt(alt / i.carat)) * 1000) / 10 };
-    })() : null;
-    const resale = i.origin === "natural"
-      ? { lo: r.est.typical * NATURAL.likelyLow, hi: r.est.typical * NATURAL.likelyHigh, text: "Most diamonds resell for 30% to 50% of retail, per published resale data." }
-      : { lo: 0, hi: r.est.typical * LAB.roughShare, text: "Lab-grown diamonds often lose up to 90% of the purchase price, and many buyers won't take them." };
-    return { colorRows, clarityRows, under, resale };
+  // What the button opens, exactly (the plan may widen the size or grades so the page is never empty).
+  const linkNote = (() => {
+    const p = plan, cutName = p ? p.cut : i.cut;
+    const from = p ? p.caratFrom : Math.max(0.2, i.carat * 0.95).toFixed(2), to = p ? p.caratTo : (i.carat * 1.05).toFixed(2);
+    return `Opens ${shapeLabel(i.shape).toLowerCase()} ${i.origin === "lab" ? "lab diamonds" : "diamonds"} from ${from} to ${to} ct, ${p ? p.color : i.color} or better, ${p ? p.clarity : i.clarity} or better${cutName ? `, ${cutName} cut or better` : ""}${p?.win ? `, ${fmt(p.win.from)}–${fmt(p.win.to)}` : ""}.`;
   })();
 
+  const label: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginBottom: "0.85rem" };
+  const card: React.CSSProperties = { background: "#fff", border: "1px solid #ebe7df", padding: "1.5rem" };
+  const smallCap: React.CSSProperties = { fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#999", marginBottom: "0.6rem" };
+  let n = 0; const num = () => ++n; // step numbers follow the steps actually shown
+  const stickyPanel = useStickyIfFits("dc-price-panel"); // the price stays in view while you change the inputs
+
   return (
-    <div style={{ maxWidth: "780px", margin: "0 auto", padding: "3rem 1.5rem 5rem", fontFamily: "var(--body)", textAlign: "center" }}>
+    <div id="calculator" className="dcu" style={{ maxWidth: "1180px", margin: "0 auto", padding: "3rem 1.25rem 4rem", fontFamily: "var(--body)" }}>
+      <div className="dc-grid" style={{ display: "grid", gap: "2rem", alignItems: "stretch" }}>
 
-      <span style={sLabel}>1. Diamond Origin</span>
-      <div style={{ display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
-        {(["natural", "lab"] as const).map((o) => (
-          <button key={o} type="button" aria-pressed={origin === o} onClick={() => setOrigin(o)} style={{ ...btn, ...(origin === o ? btnOn : btnOff) }}>
-            {o === "natural" ? "Natural Diamond" : "Lab-Grown Diamond"}
-          </button>
-        ))}
-      </div>
+        {/* ───────── Inputs ───────── */}
+        <div id="dc-inputs" style={{ ...card, padding: "1.75rem" }}>
+          <span style={label}>{num()}. Origin</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: "6px" }}>
+            {(["natural", "lab"] as const).map((o) => (
+              <button key={o} type="button" aria-pressed={origin === o} onClick={() => setOrigin(o)} className="dcu-btn" style={{ padding: "10px 0" }}>
+                {o === "natural" ? "Natural" : "Lab-grown"}
+              </button>
+            ))}
+          </div>
 
-      <span style={sLabel}>2. Shape: <span style={{ color: "#111" }}>{shapeLabel(shape)}</span></span>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "clamp(4px, 2vw, 10px)", maxWidth: "520px", margin: "0 auto" }}>
-        {SHAPES.map((s) => (
-          <button key={s.key} type="button" aria-pressed={shape === s.key} onClick={() => setShape(s.key)} style={{
-            border: shape === s.key ? "1.5px solid #141414" : "1px solid #e0e0e0",
-            background: shape === s.key ? "#f8f8f8" : "#fff",
-            padding: "12px 4px 8px", minWidth: 0, cursor: "pointer", transition: "all 0.2s",
-            display: "flex", flexDirection: "column", alignItems: "center", gap: "6px",
-          }}>
-            <ShapeIcon shape={s.key} active={shape === s.key} />
-            <span style={{ fontFamily: "var(--body)", fontSize: "0.6rem", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: shape === s.key ? "#111" : "#aaa" }}>{s.label}</span>
-          </button>
-        ))}
-      </div>
+          {!fixedShape && (<>
+            <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Shape</span>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              {SHAPES.map((s) => (
+                <button key={s.key} type="button" aria-pressed={shape === s.key} onClick={() => setShape(s.key)} className="dcu-btn">{s.label}</button>
+              ))}
+            </div>
+          </>)}
 
-      <span style={sLabel}>3. Carat Weight</span>
-      <div style={{ maxWidth: "520px", margin: "0 auto", background: "#fafafa", padding: "2rem", border: "1px solid #ebebeb" }}>
-        <input type="range" min="0.3" max="10" step="0.01" value={carat} aria-label="Carat weight"
-          onChange={(e) => setCarat(parseFloat(e.target.value))}
-          style={{ width: "100%", accentColor: "#141414", cursor: "pointer" }} />
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: "8px", marginTop: "1rem" }}>
-          <input type="number" min="0.3" max="10" step="0.01" value={carat} aria-label="Carat weight (type a value)"
-            onChange={(e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) setCarat(Math.min(10, Math.max(0.3, v))); }}
-            style={{ width: "5.5ch", fontFamily: "var(--heading)", fontSize: "2.5rem", fontWeight: 300, color: "#111", border: "none", borderBottom: "1px solid #ddd", background: "transparent", textAlign: "right" }} />
-          <span style={{ fontFamily: "var(--heading)", fontSize: "2.5rem", fontWeight: 300, color: "#111" }}>ct</span>
+          <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Carat weight</span>
+          <div style={{ background: "#fafaf8", border: "1px solid #eee", padding: "1rem 1.25rem" }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: "6px" }}>
+              <input type="number" min={MIN_CT} max={MAX_CT} step="0.01" value={caratText} aria-label="Carat weight (type a value)"
+                onChange={(e) => { setCaratText(e.target.value); const v = parseFloat(e.target.value); if (v > 0) setCarat(Math.min(MAX_CT, Math.max(MIN_CT, Math.round(v * 100) / 100))); }}
+                onBlur={() => setCaratText(carat.toFixed(2))}
+                style={{ width: "5ch", fontFamily: "var(--heading)", fontSize: "2.4rem", fontWeight: 300, color: "#111", border: "none", borderBottom: "1px solid #ddd", background: "transparent", textAlign: "right" }} />
+              <span style={{ fontFamily: "var(--heading)", fontSize: "2.4rem", fontWeight: 300, color: "#111" }}>ct</span>
+            </div>
+            <input type="range" min={MIN_CT} max={MAX_CT} step="0.01" value={carat} aria-label="Carat weight" onChange={(e) => setCt(parseFloat(e.target.value))}
+              style={{ width: "100%", accentColor: "#141414", cursor: "pointer", marginTop: "0.5rem", height: "28px" }} />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.68rem", color: "#999" }}><span>{MIN_CT.toFixed(2)} ct</span><span>{MAX_CT.toFixed(2)} ct</span></div>
+            <div className="dcu-presets" role="group" aria-label="Popular sizes">
+              {[0.5, 1, 1.5, 2, 3].map((v) => <button key={v} type="button" aria-pressed={carat === v} onClick={() => setCt(v)}>{v} ct</button>)}
+            </div>
+          </div>
+
+          <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Color</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, minmax(0,1fr))", gap: "4px" }}>
+            {COLORS.map((c) => (
+              <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)} className="dcu-btn" style={{ padding: "10px 0" }}>{c}</button>
+            ))}
+          </div>
+          <p className="dcu-help">{color}: {COLOR_HELP[color]}</p>
+
+          <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Clarity</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: "6px" }}>
+            {CLARITIES.map((c) => (
+              <button key={c} type="button" aria-pressed={clarity === c} onClick={() => setClarity(c)} className="dcu-btn" style={{ padding: "10px 0" }}>{c}</button>
+            ))}
+          </div>
+          <p className="dcu-help">{clarity}: {CLARITY_HELP[clarity]}{STEP_CUTS.includes(shape) && ["SI1", "SI2"].includes(clarity) ? " We'd stay at VS1 or better here." : ""}</p>
+
+          {showCut && (<>
+            <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Cut</span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: "6px" }}>
+              {CUT_CHOICES.map((c) => (
+                <button key={c.key} type="button" aria-pressed={cut === c.key} onClick={() => setCut(c.key)} className="dcu-btn" style={{ padding: "10px 0" }}>{c.label}</button>
+              ))}
+            </div>
+            <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.6rem", marginBottom: 0 }}>
+              A step cut can&apos;t hide a poor cut. Ideal costs about 5% more than Good or Very Good. &ldquo;Any&rdquo; prices the usual mix.
+            </p>
+          </>)}
+
+          <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "1.1rem", marginBottom: 0 }}>
+            {fixedShape
+              ? <>Built on {(i.origin === "lab" ? LM : NM).counts[fixedShape]?.toLocaleString("en-US")} real {i.origin === "lab" ? "lab-grown" : "natural"} {shapeLabel(fixedShape).toLowerCase()} cut diamonds, prices checked {monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.</>
+              : <>Built on real {i.origin === "lab" ? "lab-grown" : "natural"} diamond listings, prices checked {monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.</>}
+          </p>
+        </div>
+
+        {/* ───────── Result ───────── */}
+        <div id="calc-result">
+          <div id="dc-price-panel" style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem", ...stickyPanel }}>
+            <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>
+              {i.carat.toFixed(2)} ct {shapeLabel(i.shape)} · {i.color}-{i.clarity}{i.cut ? ` · ${i.cut} cut` : ""} · {i.origin === "lab" ? "Lab-grown" : "Natural"}
+            </p>
+            <p aria-live="polite" aria-atomic="true" style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 7vw, 4.4rem)", fontWeight: 300, lineHeight: 1, margin: "0.25rem 0 0.75rem" }}>{fmt(est.typical)}</p>
+            <p style={{ fontSize: "0.92rem", color: "rgba(255,255,255,0.7)", marginBottom: "0.5rem" }}>
+              About {fmt(est.typical / i.carat)} per carat. {fmt(est.low) === fmt(est.high)
+                ? <>Most diamonds like this sell for about {fmt(est.typical)}.</>
+                : <>Most diamonds like this sell for {fmt(est.low)}–{fmt(est.high)}.</>}
+            </p>
+            <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginBottom: 0 }}>Loose stone only, no setting.</p>
+            <PriceMeter low={est.low} mid={est.typical} high={est.high} quote={q > 0 ? q : undefined} />
+
+            <a href={link} target="_blank" rel="sponsored noopener noreferrer" className="dcu-cta">
+              See Matching {i.origin === "lab" ? "Lab " : ""}{fixedShape ? `${shapeLabel(fixedShape)} Cut ` : ""}Diamonds →
+            </a>
+            <p style={{ fontSize: "0.74rem", color: "rgba(255,255,255,0.55)", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
+              {linkNote} Affiliate link. No extra cost to you.
+            </p>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "0.72rem", marginTop: "1.25rem" }}>
+              <span style={{ border: "1px solid #444", padding: "4px 10px" }}>Confidence: <strong>{CONF[est.confidence].label}</strong></span>
+              <button type="button" onClick={copyLink} style={{ border: "1px solid #444", padding: "4px 10px", background: "transparent", color: "#fff", cursor: "pointer", fontSize: "0.72rem" }}>
+                {copied ? "Link copied ✓" : "Copy link to this result"}
+              </button>
+            </div>
+            <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", marginTop: "0.75rem", marginBottom: 0 }}>{CONF[est.confidence].note} About 8 in 10 real listings land inside the range in our tests.</p>
+          </div>
         </div>
       </div>
 
-      <span style={sLabel}>4. Color Grade</span>
-      <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-        {COLORS.map((c) => (
-          <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)} style={{ ...btn, padding: "10px 18px", fontWeight: 600, ...(color === c ? btnOn : btnOff) }}>{c}</button>
-        ))}
-      </div>
-
-      <span style={sLabel}>5. Clarity Grade</span>
-      <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-        {CLARITIES.map((c) => (
-          <button key={c} type="button" aria-pressed={clarity === c} onClick={() => setClarity(c)} style={{ ...btn, padding: "10px 16px", fontWeight: 600, ...(clarity === c ? btnOn : btnOff) }}>{c}</button>
-        ))}
-      </div>
-
-      <p style={{ fontSize: "0.75rem", color: "#999", marginTop: "2rem", lineHeight: 1.6 }}>
-        Estimates assume an Ideal, Excellent or Very Good cut. Trained on {m.n.toLocaleString("en-US")} real {origin === "lab" ? "lab-grown" : "natural"} listings, prices checked through {monthYear(M.newestPriceDate)}.
-      </p>
-
-      <button type="button" onClick={calculate} style={{ display: "block", width: "100%", maxWidth: "400px", margin: "1.5rem auto 0", background: "#141414", color: "#fff", fontFamily: "var(--heading)", fontWeight: 300, fontSize: "1.2rem", letterSpacing: "0.05em", padding: "22px", border: "none", cursor: "pointer" }}>
-        Estimate the Price
-      </button>
-
-      {r && (
-        <div id="calc-result" aria-live="polite" style={{ marginTop: "4rem", padding: "3rem 2rem", border: "1px solid #141414", background: "#fff", textAlign: "center" }}>
-          <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "#888", marginBottom: "0.5rem" }}>
-            {r.input.carat.toFixed(2)}ct {shapeLabel(r.input.shape)} · {r.input.color}-{r.input.clarity} · {r.input.origin === "lab" ? "Lab-Grown" : "Natural"}
-          </p>
-          <p style={{ fontSize: "0.72rem", color: "#888", marginBottom: "0.75rem" }}>Typical retail price</p>
-          <p style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 8vw, 4.5rem)", fontWeight: 300, color: "#111", lineHeight: 1, marginBottom: "0.75rem" }}>
-            {fmt(r.est.typical)}
-          </p>
-          <p style={{ fontSize: "0.95rem", color: "#444", marginBottom: "0.5rem" }}>
-            Most stones like this list between <strong>{fmt(r.est.low)}</strong> and <strong>{fmt(r.est.high)}</strong>.
-          </p>
-          <p style={{ fontSize: "0.75rem", color: "#999", marginBottom: "1.25rem" }}>About 8 in 10 real listings fall inside this range in our tests.</p>
-          <p style={{ display: "inline-block", fontSize: "0.72rem", fontWeight: 600, color: CONFIDENCE[r.est.confidence].color, border: `1px solid ${CONFIDENCE[r.est.confidence].color}`, padding: "6px 12px", marginBottom: "1rem" }}>
-            {CONFIDENCE[r.est.confidence].label}
-          </p>
-          {r.est.notes.length > 0 && (
-            <ul style={{ listStyle: "none", padding: 0, margin: "0 auto 1.25rem", maxWidth: "560px", fontSize: "0.78rem", color: "#777", lineHeight: 1.6 }}>
-              {r.est.notes.map((n) => <li key={n}>{n}</li>)}
-            </ul>
-          )}
-          <p style={{ fontSize: "0.85rem", color: "#555", marginBottom: "2rem" }}>
-            Same specs {r.input.origin === "lab" ? "natural" : "lab-grown"}: about <strong>{fmt(r.other.typical)}</strong>
-          </p>
-          <p style={{ fontSize: "0.85rem", color: "#555", marginTop: "-1.25rem", marginBottom: "2rem" }}>
-            That&apos;s about <strong>{fmt(Math.round(r.est.typical / r.input.carat))}</strong> per carat.
-          </p>
-          <div style={{ marginBottom: "2rem" }}>
-            <QuoteCheck low={r.est.low} mid={r.est.typical} high={r.est.high} what="diamonds like this" hint="Set the origin, shape, carat, color and clarity above to match the stone, then press Estimate." />
+      {/* ───────── Details: full width under the calculator ───────── */}
+      <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
+          <div className="dc-two" style={{ display: "grid", gap: "1.25rem" }}>
+            <div style={card}>
+              <p style={smallCap}>Same specs, {i.origin === "lab" ? "natural" : "lab-grown"} diamond</p>
+              <p style={{ fontFamily: "var(--heading)", fontSize: "2rem", fontWeight: 300, margin: "0 0 0.25rem" }}><a href={otherLink} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "#111", textDecoration: "none" }}>{fmt(other.typical)}</a></p>
+              <p style={{ fontSize: "0.85rem", color: "#444", margin: 0 }}>
+                {i.origin === "lab"
+                  ? <>Your lab diamond costs <strong>{Math.round((est.typical / other.typical) * 100)}%</strong> of that, so you save about {fmt(other.typical - est.typical)}.</>
+                  : <>That&apos;s <strong>{Math.round((1 - other.typical / est.typical) * 100)}%</strong> less than natural, about {fmt(est.typical - other.typical)} saved.</>}
+              </p>
+              <a href={otherLink} target="_blank" rel="sponsored noopener noreferrer" style={{ display: "inline-block", marginTop: "0.75rem", fontSize: "0.85rem", fontWeight: 700, color: "#141414" }}>
+                See {i.origin === "lab" ? "natural" : "lab-grown"} {shapeLabel(i.shape).toLowerCase()}{fixedShape ? " cut" : ""} diamonds →
+              </a>
+            </div>
+            <div style={card}>
+              <p style={smallCap}>If you sell it later</p>
+              <p style={{ fontFamily: "var(--heading)", fontSize: "2rem", fontWeight: 300, margin: "0 0 0.25rem", color: "#111" }}>{resale.text}</p>
+              <p style={{ fontSize: "0.85rem", color: "#444", margin: 0 }}>{resale.note}</p>
+              <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.5rem", marginBottom: 0 }}>Sources in our <a href="/diamond-resale-value-calculator" style={{ color: "#777" }}>resale calculator</a>.</p>
+            </div>
           </div>
 
-          <a href={r.link} target="_blank" rel="sponsored noopener noreferrer"
-            style={{ display: "block", padding: "18px", background: "#141414", color: "#fff", fontSize: "0.82rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-            See Matching Diamonds →
-          </a>
-          <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "10px" }}>
-            Opens {r.input.color} or better, {r.input.clarity} or better, {(r.input.carat * 0.95).toFixed(2)}–{(r.input.carat * 1.05).toFixed(2)}ct. Affiliate link — no extra cost to you.
-          </p>
-
-          <div style={{ marginTop: "2.5rem", textAlign: "left" }}>
-            <p style={{ fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#888", marginBottom: "0.75rem" }}>Real stones from our price checks</p>
-            {r.matches === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading…</p>}
-            {r.matches !== null && r.matches.length === 0 && (
-              <p style={{ fontSize: "0.85rem", color: "#777", lineHeight: 1.6 }}>No close match in our recent price checks. The button above shows every stone that fits.</p>
-            )}
-            {r.matches !== null && r.matches.length > 0 && (
-              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {r.matches.map((s) => (
-                  <li key={s.id} style={{ borderTop: "1px solid #eee", padding: "12px 0", display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", alignItems: "baseline" }}>
-                    <span style={{ fontSize: "0.9rem", color: "#222" }}>
-                      {s.carat.toFixed(2)}ct {shapeLabel(r.input.shape)} {s.color}-{s.clarity}
-                      <span style={{ fontSize: "0.72rem", color: "#999" }}> · {s.date ? `price checked ${monthYear(s.date)}` : "price from an earlier check"}</span>
-                    </span>
-                    <a href={s.url} target="_blank" rel="sponsored noopener noreferrer" style={{ fontSize: "0.9rem", fontWeight: 600, color: "#141414" }}>
-                      {fmt(s.price)} — view stone →
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p style={{ fontSize: "0.7rem", color: "#bbb", marginTop: "8px" }}>Prices change daily. Check the live listing before you buy.</p>
+          <div style={card}>
+            <p style={smallCap}>Got a price quote? Check it</p>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", color: "#333", flexWrap: "wrap" }}>
+              <span>Price you were quoted (loose stone)</span>
+              <span style={{ display: "flex", alignItems: "center", border: "1px solid #ddd", padding: "6px 10px", flex: 1, maxWidth: "200px" }}>
+                <span style={{ color: "#999" }}>$</span>
+                <input inputMode="decimal" value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="e.g. 3000" aria-label="Price you were quoted, in dollars"
+                  style={{ border: "none", outline: "none", width: "100%", fontSize: "0.95rem", marginLeft: "4px", background: "transparent" }} />
+              </span>
+            </label>
+            {verdict && <p style={{ fontSize: "0.88rem", color: "#333", lineHeight: 1.6, marginTop: "0.75rem", marginBottom: 0 }}><strong style={{ color: verdict.color }}>{verdict.tag}.</strong> {verdict.text}</p>}
+            <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.6rem", marginBottom: 0 }}>Set the details on the left to match the stone first.</p>
           </div>
 
-          {xtra && (
-            <div style={{ display: "grid", gap: "1rem", marginTop: "2.5rem" }}>
-              {xtra.under && (
-                <div style={{ background: "#fafaf8", border: "1px solid #ebe7df", padding: "1.25rem 1.5rem", textAlign: "left" }}>
-                  <p style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#999", marginBottom: "0.5rem" }}>Just under the round number</p>
-                  <p style={{ fontSize: "0.9rem", color: "#333", lineHeight: 1.6, margin: 0 }}>
-                    A <strong>{xtra.under.alt.toFixed(2)} ct</strong> with the same grades costs about <strong>{fmt(xtra.under.p)}</strong>. That&apos;s <strong>{fmt(xtra.under.save)}</strong> less, for a stone only about {xtra.under.smaller}% smaller across.
-                  </p>
-                </div>
-              )}
-              <Ladder title={`Same ${r.input.carat.toFixed(2)} ct, every color (${r.input.clarity})`} rows={xtra.colorRows} current={r.input.color} note="Colorless D–F costs the most. Near-colorless G–H usually looks white once set." />
-              <Ladder title={`Same ${r.input.carat.toFixed(2)} ct, every clarity (${r.input.color})`} rows={xtra.clarityRows} current={r.input.clarity} note="Most people can't see the difference above VS2 without magnification." />
-              <div style={{ background: "#fff", border: "1px solid #ebe7df", padding: "1.25rem 1.5rem", textAlign: "left" }}>
-                <p style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#999", marginBottom: "0.5rem" }}>If you sell it later</p>
-                <p style={{ fontFamily: "var(--heading)", fontSize: "1.8rem", fontWeight: 300, color: "#111", margin: "0 0 0.25rem" }}>
-                  {xtra.resale.lo > 0 ? `${fmt(xtra.resale.lo)}–${fmt(xtra.resale.hi)}` : `~${fmt(xtra.resale.hi)} or less`}
-                </p>
-                <p style={{ fontSize: "0.82rem", color: "#555", lineHeight: 1.6, margin: 0 }}>{xtra.resale.text} See our <a href="/diamond-resale-value-calculator" style={{ color: "#777" }}>resale calculator</a> for sources.</p>
-              </div>
+          {xtra.under && (
+            <div style={card}>
+              <p style={smallCap}>Just under the round number</p>
+              <p style={{ fontSize: "0.9rem", color: "#333", lineHeight: 1.6, margin: 0 }}>
+                A <strong>{xtra.under.alt.toFixed(2)} ct</strong> with the same grades costs about <strong>{fmt(xtra.under.p)}</strong>. That&apos;s <strong>{fmt(xtra.under.save)}</strong> less, for a stone only about {xtra.under.smaller}% smaller across.
+              </p>
             </div>
           )}
 
-          <div style={{ background: "#141414", padding: "1.75rem 2rem", textAlign: "left", marginTop: "2.5rem" }}>
-            <p style={{ fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.75rem" }}>● Farzana&apos;s Insight</p>
-            {r.tips.map((t) => (
-              <p key={t} style={{ fontSize: "0.95rem", color: "rgba(255,255,255,0.85)", lineHeight: 1.7, margin: "0 0 0.6rem" }}>{t}</p>
+          <div className="dc-two" style={{ display: "grid", gap: "1.25rem" }}>
+            {([["Same size and clarity, every color", xtra.colorRows, i.color, " color"], ["Same size and color, every clarity", xtra.clarityRows, i.clarity, ""]] as const).map(([title, rows, cur, suffix]) => (
+              <div key={title} style={card}>
+                <p style={smallCap}>{title}</p>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.key} style={{ borderBottom: "1px solid #f0f0f0", fontWeight: r.key === cur ? 700 : 400 }}>
+                        <td style={{ padding: "7px 0" }}>{r.key}{suffix}{r.key === cur ? " (yours)" : ""}</td>
+                        <td style={{ padding: "7px 0", textAlign: "right" }}>{fmt(r.price)}</td>
+                        <td style={{ padding: "7px 0 7px 10px", textAlign: "right", color: "#999", fontSize: "0.75rem", whiteSpace: "nowrap" }}>{r.key === cur ? "" : `${r.price > est.typical ? "+" : "−"}${fmt(Math.abs(r.price - est.typical))}`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ))}
           </div>
-        </div>
-      )}
+
+          <div style={card}>
+            <p style={smallCap}>Real diamonds near your pick</p>
+            {!ready && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>Loading real diamonds…</p>}
+            {ready && ready.matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>No close match in our recent checks. The button above shows every stone that fits.</p>}
+            {ready && ready.matches.length > 0 && (
+              <div style={{ display: "grid", gap: "8px" }}>
+                {ready.matches.map((m) => (
+                  <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
+                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {shapeLabel(i.shape)} · {m.color}-{m.clarity}</span>
+                    <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>{!ready || ready.fresh ? `Prices checked ${monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.` : "From earlier price checks."} Prices change often, so check the live page.</p>
+          </div>
+
+          <div style={card}>
+            <p style={smallCap}>Farzana&apos;s notes for this diamond</p>
+            <ul style={{ fontSize: "0.88rem", color: "#333", lineHeight: 1.65, paddingLeft: "1.1rem", margin: 0 }}>
+              {buyingTips(i).map((t) => <li key={t} style={{ marginBottom: "0.35rem" }}>{t}</li>)}
+            </ul>
+          </div>
+      </div>
+
+      <StickyPriceBar watchId="dc-price-panel" price={est.typical} sub={`${i.carat.toFixed(2)} ct ${i.color}-${i.clarity}, typical price`} href={link} label="See diamonds" />
+      <style>{CALC_CSS}</style>
+      <style>{`
+        .dc-grid { grid-template-columns: 1fr; }
+        .dc-two { grid-template-columns: 1fr; }
+        @media (min-width: 960px) {
+          .dc-grid { grid-template-columns: minmax(330px, 400px) 1fr; }
+          .dc-two { grid-template-columns: 1fr 1fr; }
+        }
+      `}</style>
     </div>
   );
 }

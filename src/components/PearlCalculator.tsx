@@ -1,4 +1,5 @@
 "use client";
+import { useStickyIfFits, StickyPriceBar, CALC_CSS } from "@/components/CalcUi";
 import { useEffect, useMemo, useState } from "react";
 import pModel from "@/data/pearl-model.json";
 import {
@@ -111,9 +112,10 @@ export default function PearlCalculator() {
   const yTicks = [0.25, 0.5, 0.75, 1].map((f) => yMax * f);
   const xTicks = Array.from({ length: Math.floor(cMax) - Math.ceil(cMin) + 1 }, (_, i) => Math.ceil(cMin) + i);
 
+  const stickyPanel = useStickyIfFits("pl-price-panel"); // the price and its button stay in view while you change the inputs
   return (
     <div id="calculator" style={{ maxWidth: "1180px", margin: "0 auto", padding: "3rem 1.25rem 4rem", fontFamily: "var(--body)" }}>
-      <div className="gem-grid" style={{ display: "grid", gap: "2rem", alignItems: "start" }}>
+      <div className="gem-grid" style={{ display: "grid", gap: "2rem", alignItems: "stretch" }}>
 
         {/* ───────── Inputs ───────── */}
         <div style={{ ...card, padding: "1.75rem" }}>
@@ -201,7 +203,8 @@ export default function PearlCalculator() {
         </div>
 
         {/* ───────── Result ───────── */}
-        <div aria-live="polite" style={{ display: "grid", gap: "1.25rem" }}>
+        <div>
+          <div id="pl-price-panel" aria-live="polite" style={{ ...stickyPanel }}>
           <div style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem" }}>
             <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>
               {T.short} · {S.label}{L ? ` · ${L}″` : ""} · {size.toFixed(1)} mm · {PEARL_METALS.find((m) => m.key === metal)!.label}{diamonds ? " · Diamonds" : ""}
@@ -215,6 +218,14 @@ export default function PearlCalculator() {
             <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginBottom: "1rem" }}>
               Full list price before sales: about {fmt(price / M.medianSaleToList)}. Most pieces sell well below it.
             </p>
+            <a href={pearlSearchUrl({ type, style: st })} target="_blank" rel="sponsored noopener noreferrer"
+              style={{ display: "block", textAlign: "center", marginTop: "0.25rem", padding: "16px", background: "#fff", color: "#141414", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
+              See {T.short} {S.bn === "Earring" ? "Earrings" : S.bn === "Necklace" ? "Necklaces" : S.bn + "s"} →
+            </a>
+            <p style={{ fontSize: "0.74rem", color: "rgba(255,255,255,0.55)", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
+              <a href={pearlSearchUrl()} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "rgba(255,255,255,0.8)" }}>See all pearl jewelry</a>
+            </p>
+            <p style={{ fontSize: "0.68rem", color: "rgba(255,255,255,0.4)", textAlign: "center", marginTop: "6px", marginBottom: "1.25rem" }}>Affiliate link. No extra cost to you.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "0.72rem" }}>
               <span style={{ border: "1px solid #444", padding: "4px 10px" }}>Confidence: <strong>{conf.label}</strong></span>
               <span style={{ border: "1px solid #444", padding: "4px 10px" }}>{near.length} similar pieces</span>
@@ -224,6 +235,13 @@ export default function PearlCalculator() {
             </div>
             <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", marginTop: "0.75rem", marginBottom: 0 }}>{conf.note}</p>
           </div>
+            
+          </div>
+        </div>
+      </div>
+
+      {/* ───────── Details: full width under the calculator ───────── */}
+      <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
 
           <div style={card}>
             <p style={smallCap}>Got a price quote? Check it</p>
@@ -327,27 +345,19 @@ export default function PearlCalculator() {
             <ul style={{ fontSize: "0.88rem", color: "#333", lineHeight: 1.65, paddingLeft: "1.1rem", margin: 0 }}>
               {tips.map((t) => <li key={t} style={{ marginBottom: "0.35rem" }}>{t}</li>)}
             </ul>
-            <a href={pearlSearchUrl({ type, style: st })} target="_blank" rel="sponsored noopener noreferrer"
-              style={{ display: "block", textAlign: "center", marginTop: "1.25rem", padding: "15px", background: "#141414", color: "#fff", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-              See {T.short} {S.bn === "Earring" ? "Earrings" : S.bn === "Necklace" ? "Necklaces" : S.bn + "s"} →
-            </a>
-            <p style={{ fontSize: "0.74rem", color: "#888", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
-              <a href={pearlSearchUrl()} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "#777" }}>See all pearl jewelry</a>
-            </p>
-            <p style={{ fontSize: "0.68rem", color: "#bbb", textAlign: "center", marginTop: "6px", marginBottom: 0 }}>Affiliate link. No extra cost to you.</p>
           </div>
 
           <p style={{ fontSize: "0.72rem", color: "#999", lineHeight: 1.6, margin: 0 }}>
             Estimates come from {M.total} real pearl jewelry listings checked through {monthYear(M.newestPriceDate)}, at their sale prices. In testing on pieces the model never saw, {Math.round(M.coverageP10P90 * 100)}% fell inside the range shown. Listings don&apos;t grade luster or surface, so you choose the quality tier. This is a retail price guide, not an appraisal.
           </p>
-        </div>
       </div>
 
+      <StickyPriceBar watchId="pl-price-panel" price={price} sub={"typical price"} href={pearlSearchUrl({ type, style: st })} label="See matches" />
+      <style>{CALC_CSS}</style>
       <style>{`
         .gem-grid { grid-template-columns: 1fr; }
         @media (min-width: 960px) {
           .gem-grid { grid-template-columns: minmax(330px, 400px) 1fr; }
-          .gem-grid > div:first-child { position: sticky; top: 90px; }
         }
       `}</style>
     </div>

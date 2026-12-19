@@ -144,7 +144,7 @@ const schema = {
     {
       "@type": "Dataset", "@id": `${URL}#data`, name: "Lab-Grown Diamond Retail Price Snapshot",
       description: `${TOTAL} lab-grown diamond retail listings with shape, carat, color, clarity, cut, grading lab, sale price and list price, checked on ${UPDATED}.`,
-      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true,
+      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: M.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
       variableMeasured: ["shape", "carat weight", "color", "clarity", "cut", "grading lab", "sale price (USD)", "list price (USD)"],
     },
     { "@type": "FAQPage", "@id": `${URL}#faq`, mainEntity: FAQS.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },

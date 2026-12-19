@@ -1,17 +1,17 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import lModel from "@/data/lab-model.json";
-import dModel from "@/data/price-model.json";
 import {
-  labBand, labCurve, labCaratRange, labConfidence, labMatches, labNearby, labSearchUrl, labTips,
+  labBand, labCurve, labCaratRange, labConfidence, labMatches, labNearby, labSearchUrl, labTips, linkPlan,
   LAB_SHAPE_LABEL, LAB_COLORS, LAB_CLARITIES, LAB_LABS, THIN_GRADE,
   type LabModel, type LabInput, type LabRow, type LabMatch,
 } from "@/lib/labModel";
-import { estimatePrice, type PriceModel } from "@/lib/priceModel";
+import { blueNileSearchUrl } from "@/lib/priceModel";
+import { priceAny, freshNat, NM } from "@/lib/diamondPrice";
 import { LAB } from "@/lib/resale";
+import { CALC_CSS, COLOR_HELP, CLARITY_HELP, PriceMeter, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
 
 const M = lModel as unknown as LabModel;
-const D = dModel as unknown as PriceModel;
 const INK = "#2f6f8f";
 const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 const fmtK = (n: number) => (n >= 10000 ? "$" + Math.round(n / 1000) + "k" : n >= 1000 ? "$" + (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : "$" + Math.round(n));
@@ -38,8 +38,10 @@ export default function LabPriceCalculator() {
   }, []);
 
   useEffect(() => {
+    let live = true; // ignore a slower answer for a shape the visitor already left
     setRows(null);
-    fetch(`/data/lab-stones-${shape}.json`).then((r) => r.json()).then(setRows).catch(() => setRows([]));
+    fetch(`/data/lab-stones-${shape}.json`).then((r) => r.json()).then((d) => live && setRows(d)).catch(() => live && setRows([]));
+    return () => { live = false; };
   }, [shape]);
 
   const [minCt, maxCt] = labCaratRange(M, shape);
@@ -57,12 +59,26 @@ export default function LabPriceCalculator() {
   const curve = useMemo(() => labCurve(M, { shape, color, clarity, lab }), [shape, color, clarity, lab]);
   const matches: LabMatch[] = useMemo(() => (rows ? labMatches(M, rows, input, price) : []), [rows, shape, ct, color, clarity, lab, price]); // eslint-disable-line react-hooks/exhaustive-deps
   const near = useMemo(() => (rows ? labNearby(M, rows, input) : []), [rows, shape, ct, color, clarity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const natShape = D.shapes.includes(shape) ? shape : "round";
-  const natural = estimatePrice(D, { origin: "natural", shape: natShape, carat: ct, color, clarity: clarity === "FL" ? "IF" : clarity });
+  // same specs, natural: the same natural model as the Diamond Price Calculator, and a link to those stones
+  const natural = useMemo(() => priceAny({ origin: "natural", shape, carat: ct, color, clarity }), [shape, ct, color, clarity]);
+  const [natRows, setNatRows] = useState<LabRow[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setNatRows(null);
+    fetch(`/data/natural-stones-${shape}.json`).then((r) => r.json()).then((d) => live && setNatRows(d)).catch(() => live && setNatRows([]));
+    return () => { live = false; };
+  }, [shape]);
+  const natIn = { origin: "natural" as const, shape, carat: ct, color, clarity };
+  const naturalLink = natRows && natRows.length && freshNat(natIn)
+    ? blueNileSearchUrl(natIn, linkPlan(NM, natRows, natIn, natural.low, natural.high, 0.85, "GIA"))
+    : blueNileSearchUrl(natIn);
   const share = price / natural.typical;
   const resale = price * LAB.roughShare;
   const ladder = LAB_COLORS.map((c) => ({ c, p: labBand(M, { ...input, color: c }).p50 }));
   const tips = labTips(input);
+  // Result link checked against our real stones: price window when ≥5 fit, never an empty page.
+  const plan = rows ? linkPlan(M, rows, input, band.p10, band.p90, 0.6) : null;
+  const resultLink = labSearchUrl(input, plan ?? undefined);
 
   const q = parseFloat(quote.replace(/[^0-9.]/g, ""));
   const verdict = !(q > 0) ? null
@@ -77,11 +93,10 @@ export default function LabPriceCalculator() {
   }
 
   const label: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginBottom: "0.85rem" };
-  const btn: React.CSSProperties = { cursor: "pointer", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 500, padding: "9px 12px", transition: "all 0.15s", border: "1px solid #e0e0e0", background: "#fff", color: "#444" };
-  const on: React.CSSProperties = { background: "#141414", color: "#fff", border: "1px solid #141414" };
   const card: React.CSSProperties = { background: "#fff", border: "1px solid #ebe7df", padding: "1.5rem" };
   const smallCap: React.CSSProperties = { fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#999", marginBottom: "0.6rem" };
   const thin = (n: number) => n < THIN_GRADE;
+  const stickyPanel = useStickyIfFits("lab-price-panel"); // the price stays in view while you change the inputs
 
   // market strip
   const lo = Math.min(band.p10, ...near) * 0.92, hi = Math.max(band.p90, ...near) * 1.08;
@@ -99,22 +114,22 @@ export default function LabPriceCalculator() {
   const xTicks = Array.from({ length: Math.floor((cMax - Math.ceil(cMin)) / step) + 1 }, (_, i) => Math.ceil(cMin) + i * step);
 
   return (
-    <div id="calculator" style={{ maxWidth: "1180px", margin: "0 auto", padding: "3rem 1.25rem 4rem", fontFamily: "var(--body)" }}>
-      <div className="gem-grid" style={{ display: "grid", gap: "2rem", alignItems: "start" }}>
+    <div id="calculator" className="dcu" style={{ maxWidth: "1180px", margin: "0 auto", padding: "3rem 1.25rem 4rem", fontFamily: "var(--body)" }}>
+      <div className="gem-grid" style={{ display: "grid", gap: "2rem", alignItems: "stretch" }}>
 
         {/* ───────── Inputs ───────── */}
-        <div style={{ ...card, padding: "1.75rem" }}>
+        <div id="lab-inputs" style={{ ...card, padding: "1.75rem" }}>
           <span style={label}>1. Shape</span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
             {M.shapes.filter((s) => M.curves[s]).map((s) => (
               <button key={s} type="button" aria-pressed={shape === s} onClick={() => setShape(s)} title={`${M.counts[s].toLocaleString("en-US")} lab ${s} diamonds`}
-                style={{ ...btn, ...(shape === s ? on : {}) }}>
+                className="dcu-btn">
                 {LAB_SHAPE_LABEL[s]}
               </button>
             ))}
           </div>
 
-          <span style={{ ...label, marginTop: "1.6rem" }}>2. Carat weight</span>
+          <span style={{ ...label, marginTop: "1.35rem" }}>2. Carat weight</span>
           <div style={{ background: "#fafaf8", border: "1px solid #eee", padding: "1rem 1.25rem" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: "6px" }}>
               <input type="number" min={minCt} max={maxCt} step="0.01" value={carat} aria-label="Carat weight (type a value)"
@@ -123,31 +138,36 @@ export default function LabPriceCalculator() {
               <span style={{ fontFamily: "var(--heading)", fontSize: "2.4rem", fontWeight: 300, color: "#111" }}>ct</span>
             </div>
             <input type="range" min={minCt} max={maxCt} step="0.01" value={ct} aria-label="Carat weight" onChange={(e) => setCarat(parseFloat(e.target.value))}
-              style={{ width: "100%", accentColor: INK, cursor: "pointer", marginTop: "0.5rem", height: "28px" }} />
+              style={{ width: "100%", accentColor: "#141414", cursor: "pointer", marginTop: "0.5rem", height: "28px" }} />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.68rem", color: "#999" }}><span>{minCt.toFixed(2)} ct</span><span>{maxCt.toFixed(2)} ct</span></div>
+            <div className="dcu-presets" role="group" aria-label="Popular sizes">
+              {[1, 1.5, 2, 3, 5].filter((v) => v >= minCt && v <= maxCt).map((v) => <button key={v} type="button" aria-pressed={ct === v} onClick={() => setCarat(v)}>{v} ct</button>)}
+            </div>
             {carat !== ct && <p style={{ fontSize: "0.72rem", color: "#a05a00", marginTop: "0.5rem", marginBottom: 0 }}>We have enough {shape} lab diamonds from {minCt.toFixed(2)} to {maxCt.toFixed(2)} ct, so we used {ct.toFixed(2)} ct.</p>}
           </div>
 
-          <span style={{ ...label, marginTop: "1.6rem" }}>3. Color</span>
+          <span style={{ ...label, marginTop: "1.35rem" }}>3. Color</span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: "6px" }}>
             {LAB_COLORS.map((c) => (
               <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)} title={`${M.gradeCounts.color[c]} lab diamonds in ${c} color`}
-                style={{ ...btn, padding: "10px 0", ...(color === c ? on : {}) }}>{c}{thin(M.gradeCounts.color[c]) ? "*" : ""}</button>
+                className="dcu-btn" style={{ padding: "10px 0" }}>{c}{thin(M.gradeCounts.color[c]) ? "*" : ""}</button>
             ))}
           </div>
+          <p className="dcu-help">{color}: {COLOR_HELP[color]}</p>
 
-          <span style={{ ...label, marginTop: "1.6rem" }}>4. Clarity</span>
+          <span style={{ ...label, marginTop: "1.35rem" }}>4. Clarity</span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: "6px" }}>
             {LAB_CLARITIES.map((c) => (
               <button key={c} type="button" aria-pressed={clarity === c} onClick={() => setClarity(c)} title={`${M.gradeCounts.clarity[c]} lab diamonds in ${c}`}
-                style={{ ...btn, padding: "10px 0", ...(clarity === c ? on : {}) }}>{c}{thin(M.gradeCounts.clarity[c]) ? "*" : ""}</button>
+                className="dcu-btn" style={{ padding: "10px 0" }}>{c}{thin(M.gradeCounts.clarity[c]) ? "*" : ""}</button>
             ))}
           </div>
+          <p className="dcu-help">{clarity}: {CLARITY_HELP[clarity]}</p>
 
-          <span style={{ ...label, marginTop: "1.6rem" }}>5. Grading lab</span>
+          <span style={{ ...label, marginTop: "1.35rem" }}>5. Grading lab</span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: "6px" }}>
             {LAB_LABS.map((c) => (
-              <button key={c} type="button" aria-pressed={lab === c} onClick={() => setLab(c)} style={{ ...btn, padding: "10px 0", ...(lab === c ? on : {}) }}>{c}</button>
+              <button key={c} type="button" aria-pressed={lab === c} onClick={() => setLab(c)} className="dcu-btn" style={{ padding: "10px 0" }}>{c}</button>
             ))}
           </div>
           <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.75rem", marginBottom: 0 }}>
@@ -156,17 +176,25 @@ export default function LabPriceCalculator() {
         </div>
 
         {/* ───────── Result ───────── */}
-        <div aria-live="polite" style={{ display: "grid", gap: "1.25rem" }}>
-          <div style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem" }}>
+        <div>
+          <div id="lab-price-panel" style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem", ...stickyPanel }}>
             <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>
               {ct.toFixed(2)} ct {LAB_SHAPE_LABEL[shape]} · {color}-{clarity} · {lab} · Lab-grown
             </p>
-            <p style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 7vw, 4.4rem)", fontWeight: 300, lineHeight: 1, margin: "0.25rem 0 0.75rem" }}>{fmt(price)}</p>
+            <p aria-live="polite" aria-atomic="true" style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 7vw, 4.4rem)", fontWeight: 300, lineHeight: 1, margin: "0.25rem 0 0.75rem" }}>{fmt(price)}</p>
             <p style={{ fontSize: "0.92rem", color: "rgba(255,255,255,0.7)", marginBottom: "0.5rem" }}>
-              About {fmt(price / ct)} per carat. Most lab diamonds like this sell for {fmt(band.p10)}–{fmt(band.p90)}.
+              About {fmt(price / ct)} per carat. {fmt(band.p10) === fmt(band.p90) ? <>Most lab diamonds like this sell for about {fmt(band.p50)}.</> : <>Most lab diamonds like this sell for {fmt(band.p10)}–{fmt(band.p90)}.</>}
             </p>
-            <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginBottom: "1rem" }}>
+            <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginBottom: 0 }}>
               List price before sales: about {fmt(band.list)}. Loose stone only, no setting.
+            </p>
+            <PriceMeter low={band.p10} mid={band.p50} high={band.p90} quote={q > 0 ? q : undefined} />
+            <a href={resultLink} target="_blank" rel="sponsored noopener noreferrer" className="dcu-cta">
+              See Matching Lab Diamonds →
+            </a>
+            <p style={{ fontSize: "0.74rem", color: "rgba(255,255,255,0.55)", textAlign: "center", marginTop: "8px", marginBottom: "1.25rem" }}>
+              Opens {shape} lab diamonds from {plan ? plan.caratFrom : (ct * 0.95).toFixed(2)} to {plan ? plan.caratTo : (ct * 1.05).toFixed(2)} ct, {plan ? plan.color : color} or better, {plan ? plan.clarity : clarity} or better{plan?.win ? `, ${fmt(plan.win.from)}–${fmt(plan.win.to)}` : ""}. Affiliate link. No extra cost to you.{" "}
+              <a href={labSearchUrl()} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "rgba(255,255,255,0.75)" }}>See all lab diamonds</a>
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "0.72rem" }}>
               <span style={{ border: "1px solid #444", padding: "4px 10px" }}>Confidence: <strong>{conf.label}</strong></span>
@@ -177,14 +205,19 @@ export default function LabPriceCalculator() {
             </div>
             <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", marginTop: "0.75rem", marginBottom: 0 }}>{conf.note}</p>
           </div>
+        </div>
+      </div>
 
+      {/* ───────── Details: full width under the calculator ───────── */}
+      <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
           <div className="gem-two" style={{ display: "grid", gap: "1.25rem" }}>
             <div style={card}>
               <p style={smallCap}>Same specs, natural diamond</p>
-              <p style={{ fontFamily: "var(--heading)", fontSize: "2rem", fontWeight: 300, margin: "0 0 0.25rem", color: "#111" }}>{fmt(natural.typical)}</p>
+              <p style={{ fontFamily: "var(--heading)", fontSize: "2rem", fontWeight: 300, margin: "0 0 0.25rem" }}><a href={naturalLink} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "#111", textDecoration: "none" }}>{fmt(natural.typical)}</a></p>
               <p style={{ fontSize: "0.85rem", color: "#444", margin: 0 }}>
                 Your lab diamond costs <strong>{(share * 100).toFixed(share < 0.1 ? 1 : 0)}%</strong> of that, so you save about {fmt(natural.typical - price)}.
               </p>
+              <a href={naturalLink} target="_blank" rel="sponsored noopener noreferrer" style={{ display: "inline-block", marginTop: "0.75rem", fontSize: "0.85rem", fontWeight: 700, color: "#141414" }}>See natural {LAB_SHAPE_LABEL[shape].toLowerCase()} diamonds →</a>
               <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.5rem", marginBottom: 0 }}>From our <a href="/diamond-price-calculator" style={{ color: "#777" }}>natural diamond price model</a>.</p>
             </div>
             <div style={card}>
@@ -279,29 +312,20 @@ export default function LabPriceCalculator() {
             <ul style={{ fontSize: "0.88rem", color: "#333", lineHeight: 1.65, paddingLeft: "1.1rem", margin: 0 }}>
               {tips.map((t) => <li key={t} style={{ marginBottom: "0.35rem" }}>{t}</li>)}
             </ul>
-            <a href={labSearchUrl(input)} target="_blank" rel="sponsored noopener noreferrer"
-              style={{ display: "block", textAlign: "center", marginTop: "1.25rem", padding: "15px", background: "#141414", color: "#fff", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-              See Matching Lab Diamonds →
-            </a>
-            <p style={{ fontSize: "0.74rem", color: "#888", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
-              Opens {shape} lab diamonds from {(ct * 0.95).toFixed(2)} to {(ct * 1.05).toFixed(2)} ct, {color} or better, {clarity} or better.{" "}
-              <a href={labSearchUrl()} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "#777" }}>See all lab diamonds</a>
-            </p>
-            <p style={{ fontSize: "0.68rem", color: "#bbb", textAlign: "center", marginTop: "6px", marginBottom: 0 }}>Affiliate link. No extra cost to you.</p>
           </div>
 
           <p style={{ fontSize: "0.72rem", color: "#999", lineHeight: 1.6, margin: 0 }}>
             Estimates come from {M.total.toLocaleString("en-US")} lab-grown diamonds we checked on {monthYear(M.newestPriceDate)}, at their sale prices. On {M.accuracy.tested.toLocaleString("en-US")} stones held out of the model, the typical miss was {(M.accuracy.medianError * 100).toFixed(1)}% and {Math.round(M.accuracy.coverageP10P90 * 100)}% landed inside the range shown. Cut is left out because it barely moved lab prices in our data. This is a retail price guide, not an appraisal.
           </p>
-        </div>
       </div>
 
+      <StickyPriceBar watchId="lab-price-panel" price={price} sub={`${ct.toFixed(2)} ct ${color}-${clarity} lab, typical price`} href={resultLink} label="See diamonds" />
+      <style>{CALC_CSS}</style>
       <style>{`
         .gem-grid { grid-template-columns: 1fr; }
         .gem-two { grid-template-columns: 1fr; }
         @media (min-width: 960px) {
           .gem-grid { grid-template-columns: minmax(330px, 400px) 1fr; }
-          .gem-grid > div:first-child { position: sticky; top: 90px; }
           .gem-two { grid-template-columns: 1fr 1fr; }
         }
       `}</style>

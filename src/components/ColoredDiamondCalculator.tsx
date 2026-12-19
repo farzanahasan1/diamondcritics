@@ -1,4 +1,5 @@
 "use client";
+import { useStickyIfFits, StickyPriceBar, CALC_CSS } from "@/components/CalcUi";
 import { useEffect, useMemo, useState } from "react";
 import cModel from "@/data/colored-model.json";
 import {
@@ -129,9 +130,10 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
     </a>
   );
 
+  const stickyPanel = useStickyIfFits("cd-price-panel"); // the price and its button stay in view while you change the inputs
   return (
     <div id="calculator" style={{ maxWidth: "1180px", margin: "0 auto", padding: "3rem 1.25rem 4rem", fontFamily: "var(--body)" }}>
-      <div className="gem-grid" style={{ display: "grid", gap: "2rem", alignItems: "start" }}>
+      <div className="gem-grid" style={{ display: "grid", gap: "2rem", alignItems: "stretch" }}>
 
         {/* ───────── Inputs ───────── */}
         <div style={{ ...card, padding: "1.75rem" }}>
@@ -198,7 +200,8 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
         </div>
 
         {/* ───────── Result ───────── */}
-        <div aria-live="polite" style={{ display: "grid", gap: "1.25rem" }}>
+        <div>
+          <div id="cd-price-panel" aria-live="polite" style={{ ...stickyPanel }}>
           {!estimate ? (
             <div style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem" }}>
               <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>{kindWord} {l} diamond</p>
@@ -225,6 +228,15 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
                 About {fmt(price / ct)} per carat. Most {kindWord} {l} diamonds like this sell for {fmt(band.p10)}–{fmt(band.p90)}.
               </p>
               <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginBottom: "1rem" }}>Loose stone only, no setting.</p>
+              <a href={coloredSearchUrl(color, kind, estimate ? band : undefined)} target="_blank" rel="sponsored noopener noreferrer"
+                style={{ display: "block", textAlign: "center", marginTop: "0.25rem", padding: "16px", background: "#fff", color: "#141414", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
+                See Matching {L} Diamonds →
+              </a>
+              <p style={{ fontSize: "0.74rem", color: "rgba(255,255,255,0.55)", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
+                {estimate ? <>Opens {kindWord} {l} diamonds priced around your estimate. </> : <>Opens every {kindWord} {l} diamond for sale. </>}
+                <a href={coloredSearchUrl(color, kind)} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "rgba(255,255,255,0.8)" }}>See all {kindWord} {l} diamonds</a>
+              </p>
+              <p style={{ fontSize: "0.68rem", color: "rgba(255,255,255,0.4)", textAlign: "center", marginTop: "6px", marginBottom: "1.25rem" }}>Affiliate link. No extra cost to you.</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "0.72rem" }}>
                 <span style={{ border: "1px solid #444", padding: "4px 10px" }}>Confidence: <strong>{conf.label}</strong></span>
                 <span style={{ border: "1px solid #444", padding: "4px 10px" }}>{(kind === "lab" ? M.lab : M.natural).counts[color]} {kindWord} {l} diamonds in our data</span>
@@ -235,6 +247,25 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
               <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", marginTop: "0.75rem", marginBottom: 0 }}>{conf.note}</p>
             </div>
           )}
+            {!estimate && (
+            <div style={{ background: "#141414", padding: "0 1.75rem 1.75rem", marginTop: "-1px" }}>
+              <a href={coloredSearchUrl(color, kind, estimate ? band : undefined)} target="_blank" rel="sponsored noopener noreferrer"
+                style={{ display: "block", textAlign: "center", marginTop: "1.5rem", padding: "16px", background: "#fff", color: "#141414", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
+                See Matching {L} Diamonds →
+              </a>
+              <p style={{ fontSize: "0.74rem", color: "rgba(255,255,255,0.55)", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
+                {estimate ? <>Opens {kindWord} {l} diamonds priced around your estimate. </> : <>Opens every {kindWord} {l} diamond for sale. </>}
+                <a href={coloredSearchUrl(color, kind)} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "rgba(255,255,255,0.8)" }}>See all {kindWord} {l} diamonds</a>
+              </p>
+              <p style={{ fontSize: "0.68rem", color: "rgba(255,255,255,0.4)", textAlign: "center", marginTop: "6px", marginBottom: 0 }}>Affiliate link. No extra cost to you.</p>
+            </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ───────── Details: full width under the calculator ───────── */}
+      <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
 
           {estimate && (
             <div className="gem-two" style={{ display: "grid", gap: "1.25rem" }}>
@@ -376,29 +407,20 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
                 <li style={{ marginBottom: "0.35rem" }}>Check the report number on the <a href="https://www.igi.org/verify-your-report/" target="_blank" rel="noopener noreferrer" style={{ color: "#777" }}>IGI website</a> before you pay.</li>
               </>)}
             </ul>
-            <a href={coloredSearchUrl(color, kind, estimate ? band : undefined)} target="_blank" rel="sponsored noopener noreferrer"
-              style={{ display: "block", textAlign: "center", marginTop: "1.25rem", padding: "15px", background: "#141414", color: "#fff", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}>
-              See Matching {L} Diamonds →
-            </a>
-            <p style={{ fontSize: "0.74rem", color: "#888", textAlign: "center", marginTop: "8px", marginBottom: 0 }}>
-              {estimate ? <>Opens {kindWord} {l} diamonds priced around your estimate. </> : <>Opens every {kindWord} {l} diamond for sale. </>}
-              <a href={coloredSearchUrl(color, kind)} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "#777" }}>See all {kindWord} {l} diamonds</a>
-            </p>
-            <p style={{ fontSize: "0.68rem", color: "#bbb", textAlign: "center", marginTop: "6px", marginBottom: 0 }}>Affiliate link. No extra cost to you.</p>
           </div>
 
           <p style={{ fontSize: "0.72rem", color: "#999", lineHeight: 1.6, margin: 0 }}>
             Estimates come from {M.total.toLocaleString("en-US")} colored diamonds we checked on {monthYear(M.newestPriceDate)}. On stones held out of the model, the typical miss was {(M.natural.accuracy.medianError * 100).toFixed(0)}% for natural and {(M.lab.accuracy.medianError * 100).toFixed(0)}% for lab-grown. Natural colored diamonds vary more because every shade is different. This is a retail price guide, not an appraisal.
           </p>
-        </div>
       </div>
 
+      <StickyPriceBar watchId="cd-price-panel" price={estimate ? price : "See stones"} sub={estimate ? "typical price" : "not enough stones to estimate"} href={coloredSearchUrl(color, kind, estimate ? band : undefined)} label="See matches" />
+      <style>{CALC_CSS}</style>
       <style>{`
         .gem-grid { grid-template-columns: 1fr; }
         .gem-two { grid-template-columns: 1fr; }
         @media (min-width: 960px) {
           .gem-grid { grid-template-columns: minmax(330px, 400px) 1fr; }
-          .gem-grid > div:first-child { position: sticky; top: 90px; }
           .gem-two { grid-template-columns: 1fr 1fr; }
         }
       `}</style>

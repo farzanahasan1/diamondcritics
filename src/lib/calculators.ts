@@ -1,21 +1,23 @@
 // One list of every calculator, shared by the /calculators hub page and the homepage.
-import dModel from "@/data/price-model.json";
 import sModel from "@/data/sapphire-model.json";
 import rModel from "@/data/ruby-model.json";
 import eModel from "@/data/emerald-model.json";
 import pModel from "@/data/pearl-model.json";
 import lModel from "@/data/lab-model.json";
 import cModel from "@/data/colored-model.json";
+import nModel from "@/data/natural-model.json";
 
 const n = (m: unknown, key: string) => (m as { colors: Record<string, { n: number }> }).colors[key].n;
-const diamondN = (dModel as { models: { natural: { n: number }; lab: { n: number } } }).models.natural.n
-  + (dModel as { models: { natural: { n: number }; lab: { n: number } } }).models.lab.n;
+// The diamond price calculator now runs on the fresh natural + lab models (src/lib/diamondPrice.ts).
+const natN = (nModel as { total: number }).total;
 const sapphireN = ["blue", "pink", "yellow", "green"].reduce((a, c) => a + n(sModel, c), 0);
 const rubyN = n(rModel, "red");
 const emeraldN = n(eModel, "green");
 const pearlN = (pModel as { total: number }).total;
 const labN = (lModel as { total: number }).total;
+const diamondN = natN + labN;
 const coloredN = (cModel as { total: number }).total;
+const emeraldCutN = (nModel as { counts: Record<string, number> }).counts.emerald + (lModel as { counts: Record<string, number> }).counts.emerald;
 
 export interface CalcInfo {
   href: string;
@@ -33,6 +35,8 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "See what a diamond would likely resell for, from published resale ranges." },
   { href: "/lab-diamond-price-calculator", name: "Lab Diamond Price Calculator", image: "/images/lab-diamond-price-calculator.jpg", kind: "Diamond", listings: labN,
     blurb: "Price a lab-grown diamond by shape, carat, color, clarity and grading lab, with resale and natural side by side." },
+  { href: "/emerald-cut-diamond-price-calculator", name: "Emerald Cut Diamond Price Calculator", image: "/images/emerald-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: emeraldCutN,
+    blurb: "Price a natural or lab-grown emerald cut diamond by carat, color and clarity." },
   { href: "/colored-diamond-price-calculator", name: "Colored Diamond Price Calculator", image: "/images/colored-diamond-price-calculator.jpg", kind: "Diamond", listings: coloredN,
     blurb: "Price a natural or lab-grown pink, red, blue, yellow, green, purple, orange, brown or gray diamond." },
   { href: "/sapphire-value-calculator", name: "Sapphire Value Calculator", image: "/images/sapphire-value-calculator.jpg", kind: "Gemstone", listings: sapphireN,
@@ -46,4 +50,4 @@ export const CALCULATORS: CalcInfo[] = [
 ];
 
 /** Unique listings behind all calculators (the resale tool reuses the diamond data). */
-export const TOTAL_LISTINGS = diamondN + sapphireN + rubyN + emeraldN + pearlN + labN + coloredN;
+export const TOTAL_LISTINGS = natN + labN + sapphireN + rubyN + emeraldN + pearlN + coloredN; // lab stones counted once

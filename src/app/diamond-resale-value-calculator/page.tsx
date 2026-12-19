@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ResaleCalculator from "@/components/ResaleCalculator";
 import { SOURCES, NATURAL, NATURAL_OFFER_EXAMPLES } from "@/lib/resale";
+import { NM, LM } from "@/lib/diamondPrice";
+
+// today's prices come from the same natural and lab models as the Diamond Price Calculator
+const LISTINGS = `${(Math.floor((NM.total + LM.total) / 1000) * 1000).toLocaleString("en-US")}+`;
 
 const TITLE = "Diamond Resale Value Calculator — What You'd Really Get Back";
 const DESC =
-  "Estimate what a natural or lab-grown diamond would resell for, using published resale ranges and today's prices from 3,000+ real listings. By Farzana Hasan.";
+  `Estimate what a natural or lab-grown diamond would resell for, using published resale ranges and today's prices from ${LISTINGS} real listings. By Farzana Hasan.`;
 const URL = "https://diamondcritics.com/diamond-resale-value-calculator";
 const pct = (x: number) => Math.round(x * 100) + "%";
 
@@ -95,7 +99,7 @@ const schema = {
       "featureList": [
         "Natural and lab-grown resale estimates",
         "Published, cited resale ranges",
-        "Replacement price from 3,000+ real listings",
+        `Replacement price from ${LISTINGS} real listings`,
         "10 diamond shapes",
       ],
       "author": { "@type": "Person", "name": "Farzana Hasan", "url": "https://diamondcritics.com/about-farzana", "jobTitle": "Diamond Expert" },
@@ -154,7 +158,7 @@ export default function DiamondResaleCalculatorPage() {
             Diamond Resale Value Calculator
           </h1>
           <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.55)", lineHeight: 1.75, maxWidth: "560px", marginBottom: "2rem" }}>
-            See what a natural or lab-grown diamond would likely resell for. The ranges come from published sources, and today&apos;s prices come from 3,000+ real listings.
+            See what a natural or lab-grown diamond would likely resell for. The ranges come from published sources, and today&apos;s prices come from {LISTINGS} real listings.
           </p>
           <div style={{ borderTop: "1px solid #333", paddingTop: "1.5rem", display: "flex", alignItems: "center", gap: "16px" }}>
             <div style={{ width: "36px", height: "36px", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#fff", flexShrink: 0 }}>F</div>
@@ -167,7 +171,7 @@ export default function DiamondResaleCalculatorPage() {
       </div>
 
       {/* ── Calculator ── */}
-      <div style={{ background: "#fff" }}>
+      <div style={{ background: "#f6f4ef" }}>
         <ResaleCalculator />
       </div>
 

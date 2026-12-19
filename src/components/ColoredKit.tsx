@@ -80,7 +80,7 @@ export function ColoredPageShell(p: {
         author: { "@id": AUTHOR["@id"] }, publisher: { "@id": PUBLISHER["@id"] }, image: FEATURE, datePublished: published, dateModified: CM.newestPriceDate },
       { "@type": "Dataset", "@id": `${URL}#data`, name: `${K.L} Diamond Retail Price Snapshot`,
         description: `${nAll} natural and lab-grown ${K.l} diamond retail listings with carat, intensity, hue, clarity, shape, grading lab and price, checked on ${UPDATED}.`,
-        creator: { "@id": PUBLISHER["@id"] }, url: URL, temporalCoverage: CM.newestPriceDate, isAccessibleForFree: true,
+        creator: { "@id": PUBLISHER["@id"] }, url: URL, temporalCoverage: CM.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
         variableMeasured: ["carat weight", "color intensity", "hue", "clarity", "shape", "grading lab", "price (USD)"] },
       { "@type": "FAQPage", "@id": `${URL}#faq`, mainEntity: p.faqs.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       { "@type": "HowTo", "@id": `${URL}#howto`, name: `How to Check a ${K.L} Diamond's Price`, totalTime: "PT1M", step: p.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text, url: `${URL}#calculator` })) },
