@@ -325,6 +325,24 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
 
       {/* ───────── Details: full width under the calculator ───────── */}
       <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
+          <div style={card}>
+            <p style={smallCap}>Real diamonds near your pick</p>
+            {!ready && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>Loading real diamonds…</p>}
+            {ready && ready.matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>No close match in our recent checks. The button above shows every stone that fits.</p>}
+            {ready && ready.matches.length > 0 && (
+              <div style={{ display: "grid", gap: "8px" }}>
+                {ready.matches.map((m) => (
+                  <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
+                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {headLabel(i.shape)} · {m.color}-{m.clarity}</span>
+                    <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>{!ready || ready.fresh ? `Prices checked ${monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.` : "From earlier price checks."} Prices change often, so check the live page.</p>
+          </div>
+
           <div className="dc-two" style={{ display: "grid", gap: "1.25rem" }}>
             <div style={card}>
               <p style={smallCap}>Same specs, {i.origin === "lab" ? "natural" : "lab-grown"} diamond</p>
@@ -386,24 +404,6 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
                 </table>
               </div>
             ))}
-          </div>
-
-          <div style={card}>
-            <p style={smallCap}>Real diamonds near your pick</p>
-            {!ready && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>Loading real diamonds…</p>}
-            {ready && ready.matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>No close match in our recent checks. The button above shows every stone that fits.</p>}
-            {ready && ready.matches.length > 0 && (
-              <div style={{ display: "grid", gap: "8px" }}>
-                {ready.matches.map((m) => (
-                  <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
-                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
-                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {headLabel(i.shape)} · {m.color}-{m.clarity}</span>
-                    <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
-                  </a>
-                ))}
-              </div>
-            )}
-            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>{!ready || ready.fresh ? `Prices checked ${monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.` : "From earlier price checks."} Prices change often, so check the live page.</p>
           </div>
 
           <div style={card}>

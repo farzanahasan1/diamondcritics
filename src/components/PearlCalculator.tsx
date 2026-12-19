@@ -242,6 +242,24 @@ export default function PearlCalculator() {
 
       {/* ───────── Details: full width under the calculator ───────── */}
       <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
+          <div style={card}>
+            <p style={smallCap}>Real pearl pieces near your pick</p>
+            {pieces === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real pieces…</p>}
+            <div style={{ display: "grid", gap: "8px" }}>
+              {matches.map((m) => (
+                <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
+                  <span style={{ fontSize: "0.84rem", lineHeight: 1.4 }}>{m.name}{!m.sameType && <span style={{ color: "#999", fontSize: "0.72rem" }}> · other type</span>}</span>
+                  <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <span style={{ display: "block", fontSize: "0.9rem", fontWeight: 700 }}>{fmt(m.price)} →</span>
+                    {m.was && <span style={{ display: "block", fontSize: "0.7rem", color: "#aaa", textDecoration: "line-through" }}>{fmt(m.was)}</span>}
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Sale prices checked {monthYear(M.newestPriceDate)}. Prices and sales change, so check the live page.</p>
+          </div>
+
 
           <div style={card}>
             <p style={smallCap}>Got a price quote? Check it</p>
@@ -320,24 +338,6 @@ export default function PearlCalculator() {
             <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.5rem", marginBottom: 0 }}>
               Same item, size, metal and quality tier. Only shown where we have real pieces near this size.
             </p>
-          </div>
-
-          <div style={card}>
-            <p style={smallCap}>Real pearl pieces near your pick</p>
-            {pieces === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real pieces…</p>}
-            <div style={{ display: "grid", gap: "8px" }}>
-              {matches.map((m) => (
-                <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
-                  <span style={{ fontSize: "0.84rem", lineHeight: 1.4 }}>{m.name}{!m.sameType && <span style={{ color: "#999", fontSize: "0.72rem" }}> · other type</span>}</span>
-                  <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    <span style={{ display: "block", fontSize: "0.9rem", fontWeight: 700 }}>{fmt(m.price)} →</span>
-                    {m.was && <span style={{ display: "block", fontSize: "0.7rem", color: "#aaa", textDecoration: "line-through" }}>{fmt(m.was)}</span>}
-                  </span>
-                </a>
-              ))}
-            </div>
-            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Sale prices checked {monthYear(M.newestPriceDate)}. Prices and sales change, so check the live page.</p>
           </div>
 
           <div style={card}>

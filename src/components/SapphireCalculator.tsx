@@ -216,6 +216,25 @@ export default function SapphireCalculator() {
 
       {/* ───────── Details: full width under the calculator ───────── */}
       <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
+          <div style={card}>
+            <p style={smallCap}>Real {COLOR_UI[color].label.toLowerCase()} sapphires near your pick</p>
+            {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real listings…</p>}
+            {rows !== null && matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999" }}>No listings within 12% of this size. Try a nearby carat weight.</p>}
+            <div style={{ display: "grid", gap: "8px" }}>
+              {matches.map((m) => (
+                <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <span aria-hidden style={{ width: "14px", height: "14px", borderRadius: "50%", background: COLOR_UI[m.color].swatch }} />
+                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {SHAPE_LABEL[m.shape]} {COLOR_UI[m.color].label} Sapphire</span>
+                  </span>
+                  <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
+                </a>
+              ))}
+            </div>
+            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Prices checked {monthYear(M.newestPriceDate)}. Listings sell and prices change, so check the live page.</p>
+          </div>
+
 
           {/* Market strip */}
           <div style={card}>
@@ -294,31 +313,11 @@ export default function SapphireCalculator() {
             </div>
           </div>
 
-          {/* Real stones */}
           <QuoteCheck low={band.p10} mid={price} high={band.p90} what="sapphires like this" hint="Set the shape, carat and quality above to match the stone first." />
 
           <Ladder title="Same quality at other sizes" current={String([1, 2, 3, 4, 5].find((s) => Math.abs(s - ct) < 0.05) ?? "")} perUnit="/ct"
             rows={[1, 2, 3, 4, 5].filter((s) => s >= cm.minCt && s <= cm.maxCt).map((s) => { const p = sapphireBand(M, { color, shape, carat: s })[tier]; return { key: String(s), label: `${s} ct`, price: p, per: p / s }; })}
             note="Same shape and quality tier at each size. Shows what extra carats really cost for sapphires." />
-
-          <div style={card}>
-            <p style={smallCap}>Real {COLOR_UI[color].label.toLowerCase()} sapphires near your pick</p>
-            {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real listings…</p>}
-            {rows !== null && matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999" }}>No listings within 12% of this size. Try a nearby carat weight.</p>}
-            <div style={{ display: "grid", gap: "8px" }}>
-              {matches.map((m) => (
-                <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span aria-hidden style={{ width: "14px", height: "14px", borderRadius: "50%", background: COLOR_UI[m.color].swatch }} />
-                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {SHAPE_LABEL[m.shape]} {COLOR_UI[m.color].label} Sapphire</span>
-                  </span>
-                  <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
-                </a>
-              ))}
-            </div>
-            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Prices checked {monthYear(M.newestPriceDate)}. Listings sell and prices change, so check the live page.</p>
-          </div>
 
           {/* Tips + CTA */}
           <div style={card}>

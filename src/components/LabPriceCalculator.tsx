@@ -210,6 +210,25 @@ export default function LabPriceCalculator() {
 
       {/* ───────── Details: full width under the calculator ───────── */}
       <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
+          <div style={card}>
+            <p style={smallCap}>Real lab diamonds near your pick</p>
+            {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real lab diamonds…</p>}
+            {rows !== null && matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999" }}>No stones within 10% of this size. Try a nearby carat weight.</p>}
+            <div style={{ display: "grid", gap: "8px" }}>
+              {matches.map((m) => (
+                <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
+                  <span style={{ fontSize: "0.86rem" }}>{m.ct.toFixed(2)} ct {LAB_SHAPE_LABEL[shape]} · {m.color}-{m.clarity} · {m.lab}</span>
+                  <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <span style={{ display: "block", fontSize: "0.9rem", fontWeight: 700 }}>{fmt(m.price)} →</span>
+                    {m.list > 0 && <span style={{ display: "block", fontSize: "0.7rem", color: "#aaa", textDecoration: "line-through" }}>{fmt(m.list)}</span>}
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Sale prices checked {monthYear(M.newestPriceDate)}. Lab prices change often, so check the live page.</p>
+          </div>
+
           <div className="gem-two" style={{ display: "grid", gap: "1.25rem" }}>
             <div style={card}>
               <p style={smallCap}>Same specs, natural diamond</p>
@@ -286,25 +305,6 @@ export default function LabPriceCalculator() {
                 ))}
               </tbody>
             </table>
-          </div>
-
-          <div style={card}>
-            <p style={smallCap}>Real lab diamonds near your pick</p>
-            {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real lab diamonds…</p>}
-            {rows !== null && matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999" }}>No stones within 10% of this size. Try a nearby carat weight.</p>}
-            <div style={{ display: "grid", gap: "8px" }}>
-              {matches.map((m) => (
-                <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
-                  <span style={{ fontSize: "0.86rem" }}>{m.ct.toFixed(2)} ct {LAB_SHAPE_LABEL[shape]} · {m.color}-{m.clarity} · {m.lab}</span>
-                  <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    <span style={{ display: "block", fontSize: "0.9rem", fontWeight: 700 }}>{fmt(m.price)} →</span>
-                    {m.list > 0 && <span style={{ display: "block", fontSize: "0.7rem", color: "#aaa", textDecoration: "line-through" }}>{fmt(m.list)}</span>}
-                  </span>
-                </a>
-              ))}
-            </div>
-            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Sale prices checked {monthYear(M.newestPriceDate)}. Lab prices change often, so check the live page.</p>
           </div>
 
           <div style={card}>

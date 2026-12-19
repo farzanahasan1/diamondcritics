@@ -266,6 +266,26 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
 
       {/* ───────── Details: full width under the calculator ───────── */}
       <div style={{ display: "grid", gap: "1.25rem", marginTop: "2rem" }}>
+          <div style={card}>
+            <p style={smallCap}>{estimate ? `Real ${l} diamonds near your pick` : `Real ${kindWord} ${l} diamonds for sale`}</p>
+            {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real {l} diamonds…</p>}
+            {rows !== null && listed.length === 0 && (
+              <p style={{ fontSize: "0.85rem", color: "#999" }}>None listed in our latest check.</p>
+            )}
+            <div style={{ display: "grid", gap: "8px" }}>
+              {listed.map((m) => <StoneRow key={m.id} m={m} />)}
+            </div>
+            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Prices checked {monthYear(M.newestPriceDate)}. Check the live page, photos and report before you buy.</p>
+          </div>
+
+          {estimate && deals.length > 0 && (
+            <div style={card}>
+              <p style={smallCap}>Priced below our estimate ({kindWord} {md ? `${md.toLowerCase()} ` : "pure "}{l})</p>
+              <div style={{ display: "grid", gap: "8px" }}>{deals.map((m) => <StoneRow key={m.id} m={m} badge />)}</div>
+              <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.6rem", marginBottom: 0 }}>Cheaper than stones with the same specs usually sell for. A low price can mean a weaker shade, so check the photos and video.</p>
+            </div>
+          )}
+
 
           {estimate && (
             <div className="gem-two" style={{ display: "grid", gap: "1.25rem" }}>
@@ -370,26 +390,6 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
                 </tbody>
               </table>
               <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.5rem", marginBottom: 0 }}>Same carat, shape and clarity where that color comes in it. * Outside the sizes we have for that color, so priced at its nearest size.</p>
-            </div>
-          )}
-
-          <div style={card}>
-            <p style={smallCap}>{estimate ? `Real ${l} diamonds near your pick` : `Real ${kindWord} ${l} diamonds for sale`}</p>
-            {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real {l} diamonds…</p>}
-            {rows !== null && listed.length === 0 && (
-              <p style={{ fontSize: "0.85rem", color: "#999" }}>None listed in our latest check.</p>
-            )}
-            <div style={{ display: "grid", gap: "8px" }}>
-              {listed.map((m) => <StoneRow key={m.id} m={m} />)}
-            </div>
-            <p style={{ fontSize: "0.7rem", color: "#aaa", marginTop: "0.6rem", marginBottom: 0 }}>Prices checked {monthYear(M.newestPriceDate)}. Check the live page, photos and report before you buy.</p>
-          </div>
-
-          {estimate && deals.length > 0 && (
-            <div style={card}>
-              <p style={smallCap}>Priced below our estimate ({kindWord} {md ? `${md.toLowerCase()} ` : "pure "}{l})</p>
-              <div style={{ display: "grid", gap: "8px" }}>{deals.map((m) => <StoneRow key={m.id} m={m} badge />)}</div>
-              <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.6rem", marginBottom: 0 }}>Cheaper than stones with the same specs usually sell for. A low price can mean a weaker shade, so check the photos and video.</p>
             </div>
           )}
 
