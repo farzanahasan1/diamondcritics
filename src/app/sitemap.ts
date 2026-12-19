@@ -2,11 +2,16 @@ import type { MetadataRoute } from "next";
 import { getAllPostsMeta } from "@/lib/content";
 
 const BASE = "https://diamondcritics.com";
+// Google rejects anything but a W3C date (YYYY-MM-DD, optionally with time); a bad value falls back to the next one
+const validDate = (v: unknown): string | undefined => {
+  const t = v instanceof Date ? v.toISOString() : typeof v === "string" ? v.trim() : "";
+  return /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(t) && !isNaN(Date.parse(t)) ? t : undefined;
+};
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = getAllPostsMeta().map((p) => ({
     url: `${BASE}/${p.slug}`,
-    lastModified: p.updatedAt ?? p.publishedAt ?? new Date().toISOString(),
+    lastModified: validDate(p.updatedAt) ?? validDate(p.publishedAt) ?? new Date().toISOString(),
     changeFrequency: "monthly" as const,
     priority: 0.8,
   }));

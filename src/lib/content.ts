@@ -207,6 +207,9 @@ function readFileMeta(slug: string): PostMeta | null {
     if (!fs.existsSync(filePath)) continue;
     const raw = fs.readFileSync(filePath, "utf-8");
     const { data } = matter(raw);
+    // Same date rules as readFile, so lists and the sitemap never carry a raw {{date}} placeholder
+    if (!data.updatedAt || /\{\{/.test(String(data.updatedAt))) data.updatedAt = _now.toISOString().slice(0, 10);
+    if (data.publishedAt && /\{\{/.test(String(data.publishedAt))) data.publishedAt = _now.toISOString().slice(0, 10);
     for (const key of ["title", "description", "excerpt", "seoTitle", "seoDescription"]) {
       if (typeof data[key] === "string") data[key] = applyShortcodes(data[key]);
     }
