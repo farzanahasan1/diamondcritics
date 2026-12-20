@@ -103,12 +103,28 @@ export function priceAny(i: In): Estimate {
       notes: [`Few cushion brilliants this small in our data, so this uses the modified cushion's price and the brilliant's premium at ${at.toFixed(2)} ct.`] };
   }
   let target = est.typical;
-  if (i.carat < lo) target = Math.min(target, priceCore({ ...i, carat: lo }).typical * (i.carat / lo));
-  if (i.carat > hi) target = Math.max(target, priceCore({ ...i, carat: hi }).typical * (i.carat / hi));
+  // Below the smallest size we hold: our fresh price at that size, scaled down by the older model's size curve.
+  // The curve is measured at one grade (G-VS1) so every grade gets the same factor and grade order holds; the older
+  // model's own grade prices are not used here (they run far below fresh data for top grades at small sizes).
+  // Never more per carat than the smallest fresh size.
+  if (i.carat < lo) {
+    const ref = { origin: i.origin, shape: i.shape, color: "G", clarity: "VS1" };
+    const f = Math.min(estimatePrice(M, { ...ref, carat: i.carat }).typical / estimatePrice(M, { ...ref, carat: lo }).typical, i.carat / lo);
+    target = priceCore({ ...i, carat: lo }).typical * f;
+  }
+  // Above the largest size we hold: the same idea upward (never less per carat than the largest fresh size).
+  if (i.carat > hi) {
+    const ref = { origin: i.origin, shape: i.shape, color: "G", clarity: "VS1" };
+    const f = Math.max(estimatePrice(M, { ...ref, carat: i.carat }).typical / estimatePrice(M, { ...ref, carat: hi }).typical, i.carat / hi);
+    target = priceCore({ ...i, carat: hi }).typical * f;
+  }
   // outside the fresh data the older model's own confidence would overstate it: always "Limited" here
   if (target === est.typical) return { ...est, confidence: "low" };
-  const k = target / est.typical, r = (v: number) => (v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
-  return { ...est, typical: r(est.typical * k), low: r(est.low * k), high: r(est.high * k), confidence: "low" };
+  // rounded the same way as the fresh prices next to the edge (lab: nearest $10; natural: nearest $100 from $10,000),
+  // so the first size past the edge never shows less than the last size inside it
+  const k = target / est.typical, r = (v: number) => (i.origin === "natural" && v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
+  // typical is rounded from target itself: two grades with the same target must show the same price (no float drift)
+  return { ...est, typical: r(target), low: r(est.low * k), high: r(est.high * k), confidence: "low" };
 }
 
 function priceCore(i: In): Estimate {

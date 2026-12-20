@@ -104,6 +104,12 @@ const BIG_JUMP = [...JUMPS].filter((j) => !j.thin).sort((x, y) => (1 - x.pa / x.
 const natEx = (NM.facts as unknown as { examples: Record<string, LabStone> }).examples;
 const labEx = (LM.facts as unknown as { examples: Record<string, LabStone> }).examples;
 const EX_SIZES = ["1", "1.5", "2", "3", "4", "5"];
+// a real listing is shown only when its price sits inside the calculator's range for its own grades ("close to the typical price")
+const inR = (s: LabStone | undefined, origin: "natural" | "lab", shape: string) => {
+  if (!s) return null;
+  const e = priceAny({ origin, shape, carat: s[2], color: s[3], clarity: s[4] });
+  return s[6] >= e.low && s[6] <= e.high ? s : null;
+};
 
 const TITLE = `Cushion Cut Diamond Price Calculator: ${ROUNDED} Real Cushions`;
 const DESC = `Free cushion cut diamond price calculator. Price natural or lab cushions, modified or brilliant, by carat, color and clarity from ${ALL_N.toLocaleString("en-US")} listings.`;
@@ -378,7 +384,7 @@ export default function CushionCutDiamondPriceCalculatorPage() {
             rows={LAB_SIZES.filter((ct) => hasLab(ct) && ct <= NAT_HI).map((ct) => {
               const l = lab(ct).typical, n = nat(ct).typical;
               return [`${ct} ct`, <P key="l" v={l} href={labUrl(ct)} />, <P key="n" v={n} href={natUrl(ct)} />, `${Math.round((l / n) * 1000) / 10}% of natural`,
-                ct <= 1.5 ? "Lab-grown leaves room in the budget for a better setting." : ct <= 2.5 ? "A big lab cushion costs less than a small natural one." : "Natural at this size is rare. Lab-grown is the practical route."];
+                ct <= 1.5 ? "Lab-grown leaves room in the budget for a better setting." : ct <= 2.5 ? "A big lab cushion costs less than a 1 carat natural one." : "Natural at this size is rare. Lab-grown is the practical route."];
             })}
           />
           <p style={pStyle}>
@@ -434,8 +440,8 @@ export default function CushionCutDiamondPriceCalculatorPage() {
           <Table
             head={["Budget", "Natural", "Lab-grown", "What this means"]}
             rows={BUDGETS.map(({ b, n, l }) => [
-              fmt(b), n.ct ? <a key="n" href={natUrl(n.ct)} {...aff}>{ctTxt(n)}</a> : ctTxt(n), l.ct ? <a key="l" href={labUrl(Math.min(l.ct, 5))} {...aff}>{ctTxt(l)}</a> : ctTxt(l),
-              n.ct < 1.5 ? `Natural stays near ${n.ct < 1 ? "1 carat or just under" : "1 carat"}. Lab-grown goes much bigger.` : `Natural reaches about ${n.ct.toFixed(1)} carats. Compare a few stones at this size.`,
+              fmt(b), n.ct ? <a key="n" href={natUrl(n.ct)} {...aff}>{ctTxt(n)}</a> : ctTxt(n), l.ct ? <a key="l" href={labUrl(l.ct)} {...aff}>{ctTxt(l)}</a> : ctTxt(l),
+              n.ct < 0.95 ? "Natural stays just under 1 carat. Lab-grown goes much bigger." : n.ct < 1.3 ? "Natural stays near 1 carat. Lab-grown goes much bigger." : `Natural reaches about ${n.ct.toFixed(1)} carats. Compare a few stones at this size.`,
             ])}
           />
           <p style={pStyle}>
@@ -460,7 +466,7 @@ export default function CushionCutDiamondPriceCalculatorPage() {
           </p>
           <Table
             head={["Size", "Natural modified", "Natural brilliant", "Lab-grown"]}
-            rows={EX_SIZES.map((k) => [`${k} ct`, <Stone key="n" s={natEx[`cushion:${k}`]} />, <Stone key="b" s={natEx[`${BRI}:${k}`]} />, <Stone key="l" s={labEx[`cushion:${k}`]} />])}
+            rows={EX_SIZES.filter((k) => inR(natEx[`cushion:${k}`], "natural", "cushion") || inR(natEx[`${BRI}:${k}`], "natural", BRI) || inR(labEx[`cushion:${k}`], "lab", "cushion")).map((k) => [`${k} ct`, <Stone key="n" s={inR(natEx[`cushion:${k}`], "natural", "cushion")} />, <Stone key="b" s={inR(natEx[`${BRI}:${k}`], "natural", BRI)} />, <Stone key="l" s={inR(labEx[`cushion:${k}`], "lab", "cushion")} />])}
           />
           <p style={pStyle}>
             <strong>Verdict:</strong> Real prices track the calculator, but cushions spread wider than other shapes. Use the range to spot a stone priced too high. Then verify the grading report at <a href="https://www.gia.edu/report-check-landing" target="_blank" rel="noopener noreferrer" style={gold}>GIA Report Check</a> or <a href="https://www.igi.org/" target="_blank" rel="noopener noreferrer" style={gold}>IGI</a>.
@@ -483,7 +489,7 @@ export default function CushionCutDiamondPriceCalculatorPage() {
             Most of our natural data is between $1,500 and $15,000, where most people shop. Very large or top-grade stones have fewer listings, so their ranges are wider. A 1 carat D-FL, for example, runs about <P v={dfl1.typical} href={natUrl(1, "D", "FL")} />. Prices checked in {UPDATED}.
           </p>
           <p style={pStyle}>
-            Pricing another shape? Use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. We also have an <Link href="/oval-diamond-price-calculator" style={gold}>oval diamond price calculator</Link> and an <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut diamond price calculator</Link>. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>.
+            Pricing another shape? Use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. We also have an <Link href="/oval-diamond-price-calculator" style={gold}>oval diamond price calculator</Link> and an <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut diamond price calculator</Link>. Pricing a teardrop instead? Use the <Link href="/pear-diamond-price-calculator" style={gold}>pear diamond price calculator</Link>. Shopping for a heart shape? Try the <Link href="/heart-diamond-price-calculator" style={gold}>heart diamond price calculator</Link>. For a square shape, use the <Link href="/princess-cut-diamond-price-calculator" style={gold}>princess cut diamond price calculator</Link>. For a rectangle with sparkle, try the <Link href="/radiant-cut-diamond-price-calculator" style={gold}>radiant cut diamond price calculator</Link>. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>. For a square step cut, use the <Link href="/asscher-cut-diamond-price-calculator" style={gold}>asscher cut diamond price calculator</Link>.
           </p>
 
           <h2 style={h2Style}>Frequently Asked Questions</h2>

@@ -31,6 +31,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/emerald-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/oval-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/cushion-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/pear-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/heart-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/princess-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/radiant-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/asscher-cut-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/lab-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/colored-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     ...["pink", "red", "blue", "yellow", "green", "purple", "orange", "brown"].map((c) => ({

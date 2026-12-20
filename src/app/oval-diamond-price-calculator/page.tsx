@@ -64,7 +64,12 @@ const e1 = nat(1, "G", "VS1", "emerald");
 const SAVE_09 = pctLess(n09.typical, n1.typical);
 // oval vs round at 1 carat, worded from the data (the common belief is that ovals cost far less)
 const OVR = n1.typical / r1.typical - 1;
-const OVR_LEAD = OVR < -0.1 ? "Yes." : OVR < -0.05 ? "Yes, a little." : OVR <= 0.05 ? "Not really, in the inventory we checked." : "No. In the inventory we checked, ovals cost more.";
+// the FAQ answer gives 1 and 2 carat prices, so its first words must hold at both sizes
+const OVR2 = n2.typical / r2.typical - 1;
+const side = (d: number) => (Math.abs(d) < 0.05 ? 0 : Math.sign(d));
+const OVR_LEAD = side(OVR) !== side(OVR2) ? "It depends on the size, in the inventory we checked."
+  : side(OVR) < 0 ? (Math.max(OVR, OVR2) < -0.1 ? "Yes." : "Yes, a little.")
+  : side(OVR) === 0 ? "Not really, in the inventory we checked." : "No. In the inventory we checked, ovals cost more.";
 const OVR_INTRO = OVR < -0.1 ? "Ovals cost less than rounds in the inventory we checked." : "Many guides say ovals cost far less than rounds. The inventory we checked tells a different story.";
 const vs2 = nat(1, "G", "VS2"), si1 = nat(1, "G", "SI1"), h1 = nat(1, "H", "VS1"), hvs2 = nat(1, "H", "VS2"), d1 = nat(1, "D", "VS1"), dfl1 = nat(1, "D", "FL");
 const labShare1 = Math.round((l1.typical / n1.typical) * 1000) / 10;
@@ -103,6 +108,12 @@ const BIG_JUMP = [...JUMPS].filter((j) => !j.thin).sort((x, y) => (1 - x.pa / x.
 const natEx = (NM.facts as unknown as { examples: Record<string, LabStone> }).examples;
 const labEx = (LM.facts as unknown as { examples: Record<string, LabStone> }).examples;
 const EX_SIZES = ["0.5", "1", "1.5", "2", "3", "4", "5"];
+// a real listing is shown only when its price sits inside the calculator's range for its own grades ("close to the typical price")
+const inR = (s: LabStone | undefined, origin: "natural" | "lab", shape: string) => {
+  if (!s) return null;
+  const e = priceAny({ origin, shape, carat: s[2], color: s[3], clarity: s[4] });
+  return s[6] >= e.low && s[6] <= e.high ? s : null;
+};
 
 const TITLE = `Oval Diamond Price Calculator: ${ROUNDED} Real Oval Cut Prices`;
 const DESC = `Free oval diamond price calculator. Price any natural or lab oval cut diamond by carat, color, clarity and cut from ${ALL_N.toLocaleString("en-US")} real listings.`;
@@ -362,7 +373,7 @@ export default function OvalDiamondPriceCalculatorPage() {
             rows={LAB_SIZES.filter((ct) => hasLab(ct) && ct <= NAT_HI).map((ct) => {
               const l = lab(ct).typical, n = nat(ct).typical;
               return [`${ct} ct`, <P key="l" v={l} href={labUrl(ct)} />, <P key="n" v={n} href={natUrl(ct)} />, `${Math.round((l / n) * 1000) / 10}% of natural`,
-                ct <= 1.5 ? "Lab-grown leaves room in the budget for a better setting." : ct <= 2.5 ? "A big lab oval costs less than a small natural one." : "Natural at this size is rare. Lab-grown is the practical route."];
+                ct <= 1.5 ? "Lab-grown leaves room in the budget for a better setting." : ct <= 2.5 ? "A big lab oval costs less than a 1 carat natural one." : "Natural at this size is rare. Lab-grown is the practical route."];
             })}
           />
           <p style={pStyle}>
@@ -431,8 +442,8 @@ export default function OvalDiamondPriceCalculatorPage() {
           <Table
             head={["Budget", "Natural", "Lab-grown", "What this means"]}
             rows={BUDGETS.map(({ b, n, l }) => [
-              fmt(b), n.ct ? <a key="n" href={natUrl(n.ct)} {...aff}>{ctTxt(n)}</a> : ctTxt(n), l.ct ? <a key="l" href={labUrl(Math.min(l.ct, 5))} {...aff}>{ctTxt(l)}</a> : ctTxt(l),
-              n.ct < 1.5 ? `Natural stays near ${n.ct < 1 ? "1 carat or just under" : "1 carat"}. Lab-grown goes much bigger.` : `Natural reaches about ${n.ct.toFixed(1)} carats. Check the bow-tie closely at this size.`,
+              fmt(b), n.ct ? <a key="n" href={natUrl(n.ct)} {...aff}>{ctTxt(n)}</a> : ctTxt(n), l.ct ? <a key="l" href={labUrl(l.ct)} {...aff}>{ctTxt(l)}</a> : ctTxt(l),
+              n.ct < 0.95 ? "Natural stays just under 1 carat. Lab-grown goes much bigger." : n.ct < 1.3 ? "Natural stays near 1 carat. Lab-grown goes much bigger." : `Natural reaches about ${n.ct.toFixed(1)} carats. Check the bow-tie closely at this size.`,
             ])}
           />
           <p style={pStyle}>
@@ -457,7 +468,7 @@ export default function OvalDiamondPriceCalculatorPage() {
           </p>
           <Table
             head={["Size", "Natural listing", "Lab-grown listing"]}
-            rows={EX_SIZES.map((k) => [`${k} ct`, <Stone key="n" s={natEx[`oval:${k}`]} />, <Stone key="l" s={labEx[`oval:${k}`]} />])}
+            rows={EX_SIZES.filter((k) => inR(natEx[`oval:${k}`], "natural", "oval") || inR(labEx[`oval:${k}`], "lab", "oval")).map((k) => [`${k} ct`, <Stone key="n" s={inR(natEx[`oval:${k}`], "natural", "oval")} />, <Stone key="l" s={inR(labEx[`oval:${k}`], "lab", "oval")} />])}
           />
           <p style={pStyle}>
             <strong>Verdict:</strong> Real prices track the calculator closely. Use it to spot a stone priced too high before you buy. Then verify the grading report at <a href="https://www.gia.edu/report-check-landing" target="_blank" rel="noopener noreferrer" style={gold}>GIA Report Check</a> or <a href="https://www.igi.org/" target="_blank" rel="noopener noreferrer" style={gold}>IGI</a>.
@@ -480,7 +491,7 @@ export default function OvalDiamondPriceCalculatorPage() {
             Most of our natural data is between $1,500 and $15,000, where most people shop. Very large or top-grade stones have fewer listings, so their ranges are wider. A 1 carat D-FL, for example, runs about <P v={dfl1.typical} href={natUrl(1, "D", "FL")} />.
           </p>
           <p style={pStyle}>
-            Pricing another shape? Use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. We also have an <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut diamond price calculator</Link> and a <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion cut diamond price calculator</Link>. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>.
+            Pricing another shape? Use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. We also have an <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut diamond price calculator</Link> and a <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion cut diamond price calculator</Link>. Torn between an oval and a pear? Price both with the <Link href="/pear-diamond-price-calculator" style={gold}>pear diamond price calculator</Link>. Shopping for a heart shape? Try the <Link href="/heart-diamond-price-calculator" style={gold}>heart diamond price calculator</Link>. For a square shape, use the <Link href="/princess-cut-diamond-price-calculator" style={gold}>princess cut diamond price calculator</Link>. For a rectangle with sparkle, try the <Link href="/radiant-cut-diamond-price-calculator" style={gold}>radiant cut diamond price calculator</Link>. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>. For a square step cut, use the <Link href="/asscher-cut-diamond-price-calculator" style={gold}>asscher cut diamond price calculator</Link>.
           </p>
 
           <h2 style={h2Style}>Frequently Asked Questions</h2>

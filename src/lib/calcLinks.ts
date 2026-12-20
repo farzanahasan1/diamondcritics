@@ -14,15 +14,19 @@ const SHAPE_CALC: Record<string, { href: string; noun: string }> = {
   cushion: { href: "/cushion-cut-diamond-price-calculator", noun: "cushion cut diamond" },
   oval: { href: "/oval-diamond-price-calculator", noun: "oval diamond" },
   emerald: { href: "/emerald-cut-diamond-price-calculator", noun: "emerald cut diamond" },
+  pear: { href: "/pear-diamond-price-calculator", noun: "pear shaped diamond" },
+  heart: { href: "/heart-diamond-price-calculator", noun: "heart shaped diamond" },
+  princess: { href: "/princess-cut-diamond-price-calculator", noun: "princess cut diamond" },
+  radiant: { href: "/radiant-cut-diamond-price-calculator", noun: "radiant cut diamond" },
+  asscher: { href: "/asscher-cut-diamond-price-calculator", noun: "asscher cut diamond" },
 };
-const SHAPE_CATEGORY: Record<string, string> = { "cushion-cut-diamond": "cushion", "oval-cut-diamond": "oval", "emerald-cut-diamond": "emerald" };
-const SHAPE_SLUG: [string, RegExp][] = [["cushion", /cushion/], ["oval", /(?:^|-)oval(?:-|$)/], ["emerald", /emerald-cut/]];
+const SHAPE_CATEGORY: Record<string, string> = { "cushion-cut-diamond": "cushion", "oval-cut-diamond": "oval", "emerald-cut-diamond": "emerald", "pear-cut-diamond": "pear", "princess-cut-diamond": "princess", "radiant-cut-diamond": "radiant", "asscher-cut-diamond": "asscher" };
+const SHAPE_SLUG: [string, RegExp][] = [["cushion", /cushion/], ["oval", /(?:^|-)oval(?:-|$)/], ["emerald", /emerald-cut/], ["pear", /(?:^|-)pear(?:-|$)/], ["heart", /(?:^|-)heart-(?:shaped?|cut)(?:-|$)/], ["princess", /princess/], ["radiant", /radiant/], ["asscher", /asscher/]];
 // shapes the main Diamond Price Calculator covers (no page of their own yet)
 const OTHER_SHAPE_CATEGORY: Record<string, string> = {
-  "round-cut-diamond": "round", "princess-cut-diamond": "princess", "marquise-cut-diamond": "marquise", "pear-cut-diamond": "pear",
-  "radiant-cut-diamond": "radiant", "asscher-cut-diamond": "asscher",
+  "round-cut-diamond": "round", "marquise-cut-diamond": "marquise",
 };
-const OTHER_SHAPE_SLUG: [string, RegExp][] = [["round", /(?:^|-)round(?:-|$)/], ["princess", /princess/], ["marquise", /marquise/], ["pear", /(?:^|-)pear(?:-|$)/], ["radiant", /radiant/], ["asscher", /asscher/], ["heart", /(?:^|-)heart-(?:shaped?|cut)(?:-|$)/]];
+const OTHER_SHAPE_SLUG: [string, RegExp][] = [["round", /(?:^|-)round(?:-|$)/], ["marquise", /marquise/]];
 // jewelry pieces and non-diamond stones: no loose-diamond calculator fits
 const NO_CALC = /moissanite|gemstone|bracelet|necklace|pendant|chain|bangle|cuff|signet|infinity|anniversary|wedding-band|bands-review/;
 const GENERAL_CATEGORIES = new Set(["diamond-clarity", "diamond-buying-guides", "market-value-price-trends", "diamond-retailer-reviews"]);
@@ -47,6 +51,8 @@ export function calcForPost(slug: string, category?: string): PostCalc | null {
   // "oval diamond necklace" are not filtered: they are about that shape's stones.
   if ((category === "diamond-retailer-reviews" || category === "mens-diamond-rings") && NO_CALC.test(slug)) return null;
   if (/moissanite/.test(slug) && !/diamond/.test(slug)) return null; // "round diamond vs moissanite" keeps its diamond calculator
+  // black diamonds are priced nothing like white ones, and we have no black diamond calculator
+  if (/(?:^|-)black-/.test(slug)) return null;
   // 3. selling a diamond
   if (/(?:^|-)(resale|resell|sell)(?:-|$)/.test(slug)) return withCount("/diamond-resale-value-calculator", "see what a diamond would resell for with our");
   // 4. shapes with their own calculator (natural and lab): by category, then the shape named first in the slug

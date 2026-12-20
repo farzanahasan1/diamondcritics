@@ -18,10 +18,51 @@ const ROUNDED = `${(Math.floor((NAT.n + LABM.n) / 1000) * 1000).toLocaleString("
 const ACCURACY_ANSWER = `We tested the model on real listings it had never seen. For lab-grown stones, the typical estimate was within ${LABM.medianErrorPct}% of the real price, and ${LABM.coveragePct}% of real prices landed inside the range shown. For natural stones, the typical gap was ${NAT.medianErrorPct}%, and ${NAT.coveragePct}% landed inside the range. That's why the calculator shows a price range, not one number.`;
 const MARKUP_ANSWER = "The result is a typical retail price. It comes from real listings at a major online retailer, so the retailer's margin is already included. Prices elsewhere can be higher or lower for the same grade.";
 const UPDATE_ANSWER = "We retrain the model whenever we add new price checks. The calculator shows the date of the newest prices it uses, and lab-grown prices get the most weight on recent checks because they fall fastest.";
-const JUMP_ANSWER = "Many people shop by round numbers, so prices tend to step up at 1.00ct, 1.50ct and 2.00ct. In our data, 0.90–0.99ct G-VS1 round diamonds cost about 23% less per carat than 1.00ct stones of the same grade. If a slightly smaller size works for you, look just under the round number.";
-const LAB_ANSWER = "Lab-grown diamonds are made in a factory, and production keeps getting cheaper. Natural diamonds are limited by what is mined. In our data, a lab-grown stone costs about 80% to 97% less than a natural stone with the same specs.";
+// 0.90–0.99 ct G-VS1 rounds: average price per carat vs a 1.00 ct, from the live model
+const nat1 = (ct: number, shape = "round") => priceAny({ origin: "natural", shape, carat: ct, color: "G", clarity: "VS1" }).typical;
+const UNDER1_PCT = Math.round((1 - Array.from({ length: 10 }, (_, k) => nat1((90 + k) / 100) / ((90 + k) / 100)).reduce((a, b) => a + b, 0) / 10 / nat1(1)) * 100);
+// lab vs natural at 1 carat G-VS1, across the shapes we price
+const LAB_LESS = ["round", "oval", "cushion", "emerald", "pear", "princess", "radiant", "marquise", "asscher", "heart"].map((sh) => Math.round((1 - priceAny({ origin: "lab", shape: sh, carat: 1, color: "G", clarity: "VS1" }).typical / nat1(1, sh)) * 100));
+// Facts for the 4Cs and magic-number tables (natural round, 1 ct G-VS1 unless noted), from the live model
+const rnd = (ct: number, color = "G", clarity = "VS1", cut?: string) => priceAny({ origin: "natural", shape: "round", carat: ct, color, clarity, ...(cut ? { cut } : {}) }).typical;
+const pctOff = (a: number, b: number) => Math.round((1 - a / b) * 100);
+const CUT_DROP = pctOff(rnd(1, "G", "VS1", "Good"), rnd(1, "G", "VS1", "Ideal"));
+const J_OF_D = Math.round((rnd(1, "J") / rnd(1, "D")) * 100), GH_SAVE = [pctOff(rnd(1, "G"), rnd(1, "D")), pctOff(rnd(1, "H"), rnd(1, "D"))];
+const SI1_OF_IF = Math.round((rnd(1, "G", "SI1") / rnd(1, "G", "IF")) * 100);
+const SIZE_X = Math.round(rnd(2) / rnd(0.5));
+const SAVE_09 = pctOff(rnd(0.9), rnd(1));
+// average price across the under-size band vs the magic size itself
+const bandSave = (a: number, b: number, m: number) => { const xs: number[] = []; for (let c = a; c <= b + 1e-9; c = Math.round((c + 0.01) * 100) / 100) xs.push(rnd(c)); return pctOff(xs.reduce((x, y) => x + y, 0) / xs.length, rnd(m)); };
+const MAGIC: [string, string, number, string][] = [
+  ["0.50ct", "0.44–0.49ct", bandSave(0.44, 0.49, 0.5), "Ideal for smaller solitaires and stackable bands."],
+  ["1.00ct", "0.90–0.96ct", bandSave(0.9, 0.96, 1), "Best value tier. Near-identical visual size for a fraction of the price."],
+  ["1.50ct", "1.40–1.47ct", bandSave(1.4, 1.47, 1.5), "Sweet spot if you want the 1.5ct look."],
+  ["2.00ct", "1.88–1.95ct", bandSave(1.88, 1.95, 2), "Major savings at the 2ct cliff. Visual difference is under 0.2mm."],
+];
+const MAGIC_LO = Math.min(...MAGIC.map((m) => m[2])), MAGIC_HI = Math.max(...MAGIC.map((m) => m[2]));
+const JUMP_ANSWER = `Many people shop by round numbers, so prices tend to step up at 1.00ct, 1.50ct and 2.00ct. In our data, 0.90–0.99ct G-VS1 rounds cost about ${UNDER1_PCT}% less per carat than 1.00ct stones. If a slightly smaller size works for you, look just under the round number.`;
+const LAB_ANSWER = `Lab-grown diamonds are made in a factory, and production keeps getting cheaper. Natural diamonds are limited by what is mined. A 1 carat G-VS1 lab-grown stone costs ${Math.min(...LAB_LESS)}% to ${Math.max(...LAB_LESS)}% less than natural, depending on shape.`;
 const APPRAISAL_ANSWER = "No. It gives a typical retail price for research. An insurance appraisal needs a qualified appraiser to inspect the actual stone. Use the calculator to sanity-check an appraisal or a quote.";
 const VALUE_ANSWER = "For most people: an Excellent or Ideal cut, G or H color in white metal, and VS1 or VS2 clarity in brilliant shapes like round, oval and cushion. Step cuts like emerald and asscher need VS1 or better. Use the calculator to see what each step up costs.";
+// Shape price vs round in words ("31% less", "about the same", "7% more"), from the live model
+const vsRoundWord = (shape: string) => {
+  const d = priceAny({ origin: "natural", shape, carat: 1, color: "G", clarity: "VS1" }).typical / ROUND_1CT - 1;
+  return Math.abs(d) < 0.05 ? "about the same" : d < 0 ? `${Math.round(-d * 100)}% less` : `${Math.round(d * 100)}% more`;
+};
+const SHAPE_ANSWER = `Often, but not always. In our data, a 1 carat G-VS1 round costs about ${"$" + Math.round(ROUND_1CT).toLocaleString("en-US")}. A cushion costs ${vsRoundWord("cushion")}, an oval ${vsRoundWord("oval")}, and a pear ${vsRoundWord("pear")}. Cutting a round wastes the most rough diamond, which pushes its price up.`;
+const FLUOR_ANSWER = "The calculator focuses on the 4Cs. Fluorescence still moves price. Strong blue fluorescence in D–F color stones often cuts the price 10–15%, because it can look hazy. In I–J color, medium blue can make the stone look whiter.";
+// One list for the visible FAQ and the FAQPage schema, so the two always match
+const FAQS: { q: string; a: string }[] = [
+  { q: "How accurate is this diamond price calculator?", a: ACCURACY_ANSWER },
+  { q: "Why does the diamond price per carat jump at 1.00ct?", a: JUMP_ANSWER },
+  { q: "Does the calculator include retail markups?", a: MARKUP_ANSWER },
+  { q: "Why are lab-grown diamond prices so much lower than natural?", a: LAB_ANSWER },
+  { q: "Are round diamonds more expensive than other shapes?", a: SHAPE_ANSWER },
+  { q: "Does the calculator account for fluorescence?", a: FLUOR_ANSWER },
+  { q: "Can I use this for insurance appraisal?", a: APPRAISAL_ANSWER },
+  { q: "What is the best 4Cs combination for value?", a: VALUE_ANSWER },
+  { q: "How often are the diamond prices updated?", a: UPDATE_ANSWER },
+];
 
 const TITLE = "Diamond Price Calculator — Get Your True Market Value in Seconds";
 const DESC =
@@ -94,80 +135,7 @@ const schema = {
     {
       "@type": "FAQPage",
       "@id": `${URL}#faq`,
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "How accurate is this diamond price calculator?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              ACCURACY_ANSWER,
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "Why does the diamond price per carat jump at 1.00ct?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              JUMP_ANSWER,
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "Does the calculator include retail markups?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              MARKUP_ANSWER,
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "Why are lab-grown diamond prices so much lower than natural?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              LAB_ANSWER,
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "Why are Round Brilliant diamonds more expensive than Cushion or Oval?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              "Round Brilliants require the most rough diamond to be sacrificed during cutting — nearly 60% of the original crystal is lost to achieve the 58-facet ideal. Fancy shapes like Cushion or Oval preserve more rough material, allowing a lower rate-per-carat. Oval diamonds in particular offer excellent visual size-per-dollar because they appear 10–15% larger than a Round of equal carat weight.",
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "Does the calculator account for fluorescence?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              "The primary calculator focuses on the 4Cs. However, fluorescence is a real price modifier: Strong Blue fluorescence in D–F color diamonds typically causes a 10–15% price discount due to potential haziness. In I–J color stones, Medium Blue fluorescence can increase apparent whiteness and actually be an advantage.",
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "Can I use this for insurance appraisal?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              APPRAISAL_ANSWER,
-          },
-        },
-        {
-          "@type": "Question",
-          "name": "How often are the diamond prices updated?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text":
-              UPDATE_ANSWER,
-          },
-        },
-      ],
+      "mainEntity": FAQS.map(({ q, a }) => ({ "@type": "Question", "name": q, "acceptedAnswer": { "@type": "Answer", "text": a } })),
     },
     {
       "@type": "HowTo",
@@ -192,7 +160,7 @@ const schema = {
           "@type": "HowToStep",
           "position": 3,
           "name": "Set Carat Weight",
-          "text": "Use the slider to set exact carat weight. Watch for exponential price jumps at magic numbers: 0.50ct, 1.00ct, 1.50ct, and 2.00ct. Buying at 0.90ct instead of 1.00ct saves 20–30% for nearly identical visual size.",
+          "text": `Use the slider to set exact carat weight. Watch for exponential price jumps at magic numbers: 0.50ct, 1.00ct, 1.50ct, and 2.00ct. Buying at 0.90ct instead of 1.00ct saves about ${SAVE_09}% for nearly identical visual size.`,
         },
         {
           "@type": "HowToStep",
@@ -277,7 +245,7 @@ export default function DiamondPriceCalculatorPage() {
             Diamond Price Calculator
           </h1>
           <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.55)", lineHeight: 1.75, maxWidth: "560px", marginBottom: "2rem" }}>
-            Enter shape, carat, color and clarity to get a typical retail price range. It's built on {TOTAL} real certified listings, natural and lab-grown.
+            Enter shape, carat, color and clarity to get a typical retail price range. It&apos;s built on {TOTAL} real certified listings, natural and lab-grown.
           </p>
           <div style={{ borderTop: "1px solid #333", paddingTop: "1.5rem", display: "flex", alignItems: "center", gap: "16px" }}>
             <div style={{ width: "36px", height: "36px", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#fff", flexShrink: 0 }}>F</div>
@@ -311,9 +279,9 @@ export default function DiamondPriceCalculatorPage() {
             </p>
             <ul style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.75, paddingLeft: "1.25rem" }}>
               <li>Your result is a <strong>typical retail price range</strong> from real listings. About 8 in 10 real stones fall inside it.</li>
-              <li>The single biggest lever: <strong>Natural vs Lab-Grown</strong>. In our data, lab diamonds cost about 80–97% less than natural stones with the same specs.</li>
-              <li>Stay just under round numbers. In our data, 0.90–0.99ct G-VS1 rounds cost about 23% less per carat than 1.00ct stones.</li>
-              <li><strong>G color + VS2 clarity + Excellent cut</strong> is the value sweet spot for most buyers — eye-clean with maximum light return.</li>
+              <li>The single biggest lever: <strong>Natural vs Lab-Grown</strong>. A 1 carat G-VS1 lab diamond costs {Math.min(...LAB_LESS)}–{Math.max(...LAB_LESS)}% less than natural, depending on shape.</li>
+              <li>Stay just under round numbers. In our data, 0.90–0.99ct G-VS1 rounds cost about {UNDER1_PCT}% less per carat than 1.00ct stones.</li>
+              <li><strong>G color + VS2 clarity + Excellent cut</strong> is the value sweet spot for most people. It looks clean and sparkles at its best.</li>
               <li>After you calculate, use the button under your result to see every stone that fits, or browse <a href="https://www.bluenile.com/diamonds?a_aid=69d7c31a91b8d&a_cid=55e51e63&chan=Calculator" target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--gold)" }}>certified inventory</a> directly.</li>
             </ul>
           </div>
@@ -374,10 +342,10 @@ export default function DiamondPriceCalculatorPage() {
               </thead>
               <tbody>
                 {[
-                  ["Cut (Excellent → Good)", "~26% price drop", "Excellent = 100% baseline", "Never compromise on cut. A poorly cut D-IF looks dull. Buy Excellent always."],
-                  ["Color (D → J)", "~45% price range", "D = 100%, J = 55%", "G–H is the sweet spot. Looks colorless in white gold, saves 22–29% vs D."],
-                  ["Clarity (IF → SI1)", "~44% price range", "IF = 100%, SI1 = 56%", "VS2 is eye-clean. No need to pay the IF museum-grade premium for a wearable ring."],
-                  ["Carat Weight (0.5 → 2.0ct)", "400%+ price range", "Exponential at magic numbers", "Stay under magic numbers: 0.90ct instead of 1.00ct saves 20–30% for the same visual spread."],
+                  ["Cut (Ideal → Good)", `~${CUT_DROP}% price drop`, "Ideal = 100% baseline", "The cheapest C to get right. A poorly cut D-IF looks dull, so buy Excellent or Ideal."],
+                  ["Color (D → J)", `~${100 - J_OF_D}% price range`, `D = 100%, J = ${J_OF_D}%`, `G–H is the sweet spot. Looks colorless in white gold, saves ${GH_SAVE[0]}–${GH_SAVE[1]}% vs D.`],
+                  ["Clarity (IF → SI1)", `~${100 - SI1_OF_IF}% price range`, `IF = 100%, SI1 = ${SI1_OF_IF}%`, "VS2 is eye-clean. No need to pay the IF museum-grade premium for a wearable ring."],
+                  ["Carat Weight (0.5 → 2.0ct)", `About ${SIZE_X}x the price`, "Jumps at magic numbers", `Stay under magic numbers: 0.90ct instead of 1.00ct saves about ${SAVE_09}% for the same visual spread.`],
                 ].map(([v, r, t, w], i) => (
                   <tr key={i} style={{ background: i % 2 === 0 ? "#fafaf8" : "#fff", borderBottom: "1px solid #eee" }}>
                     <td style={{ padding: "10px 14px", fontWeight: 600, color: "#111" }}>{v}</td>
@@ -391,9 +359,9 @@ export default function DiamondPriceCalculatorPage() {
           </div>
 
           {/* Carat Magic Numbers */}
-          <h2 style={h2Style}>The Magic Number Strategy: How to Save 20–30% on Carat Weight</h2>
+          <h2 style={h2Style}>The Magic Number Strategy: How to Save {MAGIC_LO}–{MAGIC_HI}% on Carat Weight</h2>
           <p style={pStyle}>
-            Professional diamond buyers hunt for what we call <strong>Under-Sizes</strong>. Because 1.00ct is a massive psychological threshold in the market, diamonds weighing 0.90–0.96ct often trade at a 20–30% discount. The physical size difference between a 0.95ct and a 1.00ct Round Brilliant is less than 0.1mm in diameter — invisible to the naked eye when set in a ring.
+            Pros hunt for what we call <strong>Under-Sizes</strong>. Most people want a full 1.00ct. In our data, 0.90–0.96ct stones trade about {MAGIC[1][2]}% below 1.00ct stones. The physical size difference between a 0.95ct and a 1.00ct Round Brilliant is less than 0.1mm in diameter — invisible to the naked eye when set in a ring.
           </p>
           <p style={pStyle}>
             The same principle applies at every magic number. Use the calculator to compare a 0.90ct vs 1.00ct with identical 4Cs — the gap will show you exactly how many dollars you save by staying under the cliff. The savings are real and they are significant.
@@ -410,12 +378,7 @@ export default function DiamondPriceCalculatorPage() {
                 </tr>
               </thead>
               <tbody>
-                {[
-                  ["0.50ct", "0.44–0.49ct", "10–15%", "Ideal for smaller solitaires and stackable bands."],
-                  ["1.00ct", "0.90–0.96ct", "20–30%", "Best value tier. Near-identical visual size for a fraction of the price."],
-                  ["1.50ct", "1.40–1.47ct", "15–22%", "Sweet spot for buyers who want the 1.5ct look."],
-                  ["2.00ct", "1.88–1.95ct", "18–25%", "Major savings at the 2ct cliff. Visual difference is under 0.2mm."],
-                ].map(([m, u, s, w], i) => (
+                {MAGIC.map(([m, u, sv, w]) => [m, u, `About ${sv}%`, w]).map(([m, u, s, w], i) => (
                   <tr key={i} style={{ background: i % 2 === 0 ? "#fafaf8" : "#fff", borderBottom: "1px solid #eee" }}>
                     <td style={{ padding: "10px 14px", fontWeight: 600, color: "#111" }}>{m}</td>
                     <td style={{ padding: "10px 14px", color: "#555" }}>{u}</td>
@@ -467,7 +430,7 @@ export default function DiamondPriceCalculatorPage() {
             </table>
           </div>
           <p style={pStyle}>
-            Want one shape priced in detail? Use our <Link href="/oval-diamond-price-calculator" style={{ color: "var(--gold)" }}>oval diamond price calculator</Link>, <Link href="/cushion-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>cushion cut diamond price calculator</Link> or <Link href="/emerald-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>emerald cut diamond price calculator</Link>. Each one uses that shape&apos;s own listings. For lab-grown stones, try the <Link href="/lab-diamond-price-calculator" style={{ color: "var(--gold)" }}>lab diamond price calculator</Link>. For pink, yellow or blue, use the <Link href="/colored-diamond-price-calculator" style={{ color: "var(--gold)" }}>colored diamond price calculator</Link>.
+            Want one shape priced in detail? Try our <Link href="/oval-diamond-price-calculator" style={{ color: "var(--gold)" }}>oval diamond price calculator</Link> or <Link href="/pear-diamond-price-calculator" style={{ color: "var(--gold)" }}>pear diamond price calculator</Link>. We also have a <Link href="/cushion-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>cushion cut diamond price calculator</Link> and an <Link href="/emerald-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>emerald cut diamond price calculator</Link>. Shopping for a heart shape? Try the <Link href="/heart-diamond-price-calculator" style={{ color: "var(--gold)" }}>heart diamond price calculator</Link>. For a square shape, use the <Link href="/princess-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>princess cut diamond price calculator</Link>. For a rectangle with sparkle, try the <Link href="/radiant-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>radiant cut diamond price calculator</Link>. Each one uses that shape&apos;s own listings. For lab-grown stones, try the <Link href="/lab-diamond-price-calculator" style={{ color: "var(--gold)" }}>lab diamond price calculator</Link>. For pink, yellow or blue, use the <Link href="/colored-diamond-price-calculator" style={{ color: "var(--gold)" }}>colored diamond price calculator</Link>. For a square step cut, use the <Link href="/asscher-cut-diamond-price-calculator" style={{ color: "var(--gold)" }}>asscher cut diamond price calculator</Link>.
           </p>
 
           {/* Natural vs Lab */}
@@ -501,10 +464,10 @@ export default function DiamondPriceCalculatorPage() {
           {/* Cut Deep Dive */}
           <h2 style={h2Style}>Cut Quality: The Variable That Overrides Everything Else</h2>
           <p style={pStyle}>
-            Cut is the only 4C where human craftsmanship affects the diamond&apos;s visual performance. A D-Flawless diamond looks like a dull piece of glass with a poor cut. A well-cut G-VS2 beats it every time in real life. This is why the calculator penalizes cut quality more aggressively than any other variable.
+            Cut is the only 4C where human craftsmanship affects the diamond&apos;s visual performance. A D-Flawless diamond looks like a dull piece of glass with a poor cut. A well-cut G-VS2 beats it every time in real life. The price gap is small, so cut is the cheapest C to get right.
           </p>
           <p style={pStyle}>
-            When you drop from Excellent to Good cut in the calculator, you save roughly 26% on price — but you lose 40–50% of the diamond&apos;s light return. The economics do not favor it. For a detailed breakdown of proportion targets like table %, depth %, and crown angles, our <Link href="/diamond-cut-guide" style={{ color: "var(--gold)" }}>cut grade guide</Link> explains exactly what numbers to insist on from your seller.
+            When you drop from Ideal to Good cut, you save only about {CUT_DROP}% on price. You give up a lot of sparkle for that. The economics do not favor it. For a detailed breakdown of proportion targets like table %, depth %, and crown angles, our <Link href="/diamond-cut-guide" style={{ color: "var(--gold)" }}>cut grade guide</Link> explains exactly what numbers to insist on from your seller.
           </p>
 
           {/* Color Deep Dive */}
@@ -513,11 +476,11 @@ export default function DiamondPriceCalculatorPage() {
             The <Link href="/diamond-color-scale" style={{ color: "var(--gold)" }}>diamond color scale</Link> runs from D (colorless) to Z (light yellow). D is the mathematical perfection baseline, but it is rare and expensive. The practical truth: G and H color diamonds appear colorless to the naked eye when set in white gold or platinum. The difference between a D and a G in terms of appearance is invisible without a comparison loupe.
           </p>
           <p style={pStyle}>
-            For specific color grades: our guide on <Link href="/d-color-diamond" style={{ color: "var(--gold)" }}>D color diamonds</Link>, <Link href="/e-color-diamond" style={{ color: "var(--gold)" }}>E color diamonds</Link>, and <Link href="/f-color-diamond" style={{ color: "var(--gold)" }}>F color diamonds</Link> covers the colorless tier. For value buyers, our <Link href="/g-color-diamond" style={{ color: "var(--gold)" }}>G color</Link> and <Link href="/h-color-diamond" style={{ color: "var(--gold)" }}>H color</Link> guides show exactly what you get for giving up the top tier.
+            For specific color grades: our guide on <Link href="/d-color-diamond" style={{ color: "var(--gold)" }}>D color diamonds</Link>, <Link href="/e-color-diamond" style={{ color: "var(--gold)" }}>E color diamonds</Link>, and <Link href="/f-color-diamond" style={{ color: "var(--gold)" }}>F color diamonds</Link> covers the colorless tier. For value, our <Link href="/g-color-diamond" style={{ color: "var(--gold)" }}>G color</Link> and <Link href="/h-color-diamond" style={{ color: "var(--gold)" }}>H color</Link> guides show exactly what you get for giving up the top tier.
           </p>
 
           {/* Clarity Deep Dive */}
-          <h2 style={h2Style}>Clarity: Don't Pay for What You Can't See</h2>
+          <h2 style={h2Style}>Clarity: Don&apos;t Pay for What You Can&apos;t See</h2>
           <p style={pStyle}>
             The Diamond Critics philosophy on clarity is simple: <em>never pay for a clarity grade your eye cannot verify.</em> An Internally Flawless (IF) diamond is a museum-grade asset. A VS1 or VS2 diamond is <strong>eye-clean</strong> — no inclusions visible to the naked eye at standard viewing distance. Our <Link href="/diamond-clarity-chart" style={{ color: "var(--gold)" }}>diamond clarity chart</Link> maps out exactly where the eye-clean threshold falls for each shape.
           </p>
@@ -526,12 +489,12 @@ export default function DiamondPriceCalculatorPage() {
           </p>
 
           {/* Fluorescence */}
-          <h2 style={h2Style}>Fluorescence: The Price Modifier Most Buyers Miss</h2>
+          <h2 style={h2Style}>Fluorescence: The Price Modifier Most People Miss</h2>
           <p style={pStyle}>
             Fluorescence is not graded in the 4Cs but it moves the price meaningfully. In D–F color diamonds, Strong Blue fluorescence typically causes a 10–15% price discount because it can create a hazy or milky appearance in direct sunlight. In I–J color stones, Medium Blue fluorescence can actually improve appearance — making the stone appear whiter — which allows you to buy a lower color grade for less money with no visual penalty.
           </p>
           <p style={pStyle}>
-            If you find a stone priced well below the calculator's range with strong fluorescence, it may be a legitimate value buy. Request ASET or Idealscope imagery to verify there is no haziness before committing.
+            If you find a stone priced well below the calculator&apos;s range with strong fluorescence, it may be a legitimate value buy. Request ASET or Idealscope imagery to verify there is no haziness before committing.
           </p>
 
           {/* Where to Buy */}
@@ -594,7 +557,7 @@ export default function DiamondPriceCalculatorPage() {
             The calculator uses a price model trained on {TOTAL} real certified diamond listings we checked ourselves: {NAT.n.toLocaleString("en-US")} natural and {LABM.n.toLocaleString("en-US")} lab-grown, across 10 shapes. Natural and lab-grown stones each get their own model, because their prices behave very differently.
           </p>
           <p style={pStyle}>
-            The model learns how price changes with carat weight, color, clarity and shape. Two safety rules sit on top: a better grade never costs less than a worse one, and a bigger stone never costs less than a smaller one. Where our data is thin (for example, heart shapes or lab-grown stones below G color), the result is marked as a rough estimate.
+            The model learns how price changes with carat weight, color, clarity and shape. Two safety rules sit on top: a better grade never costs less than a worse one, and a bigger stone never costs less than a smaller one. Where our data is thin, the result is marked as a rough estimate. Lab-grown stones below G color are one example.
           </p>
           <p style={pStyle}>
             We tested it on listings it had never seen. Lab-grown estimates were typically within {LABM.medianErrorPct}% of the real price, and natural estimates within {NAT.medianErrorPct}%. Natural prices vary more for the same grade, so the natural range is wider. Natural prices were last checked in {monthYear(NM.newestPriceDate)}, lab-grown prices in {monthYear(LM.newestPriceDate)}.
@@ -603,40 +566,7 @@ export default function DiamondPriceCalculatorPage() {
           {/* FAQ */}
           <h2 style={h2Style}>Frequently Asked Questions</h2>
 
-          {[
-            {
-              q: "How accurate is this diamond price calculator?",
-              a: ACCURACY_ANSWER,
-            },
-            {
-              q: "Why does the diamond price per carat jump at 1.00ct?",
-              a: JUMP_ANSWER,
-            },
-            {
-              q: "Does the calculator include retail markups?",
-              a: MARKUP_ANSWER,
-            },
-            {
-              q: "Why are lab-grown diamond prices so much lower than natural?",
-              a: LAB_ANSWER,
-            },
-            {
-              q: "Why are Round Brilliant diamonds more expensive than other shapes?",
-              a: "Round Brilliants require the most rough diamond to be sacrificed during cutting — nearly 60% of the original crystal is lost to achieve the 58-facet ideal. Fancy shapes like Cushion or Oval preserve more rough material, allowing a lower rate-per-carat. Ovals appear 10–15% larger than a Round of equal carat weight.",
-            },
-            {
-              q: "Does the calculator account for fluorescence?",
-              a: "The primary calculator focuses on the 4Cs. However, fluorescence is a real price modifier: Strong Blue fluorescence in D–F color diamonds typically causes a 10–15% price discount due to potential haziness. In I–J color stones, Medium Blue fluorescence can increase apparent whiteness and be a value advantage.",
-            },
-            {
-              q: "Can I use this for insurance appraisal?",
-              a: APPRAISAL_ANSWER,
-            },
-            {
-              q: "What is the best 4Cs combination for value?",
-              a: VALUE_ANSWER,
-            },
-          ].map(({ q, a }, i) => (
+          {FAQS.map(({ q, a }, i) => (
             <div key={i} style={{ marginBottom: "1.25rem", borderBottom: "1px solid #eee", paddingBottom: "1.25rem" }}>
               <h3 style={{ ...h3Style, marginTop: 0 }}>{q}</h3>
               <p style={{ ...pStyle, marginBottom: 0 }}>{a}</p>
@@ -650,6 +580,11 @@ export default function DiamondPriceCalculatorPage() {
               ["/diamond-resale-value-calculator", "Diamond Resale Value Calculator"],
               ["/oval-diamond-price-calculator", "Oval Diamond Price Calculator"],
               ["/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator"],
+              ["/pear-diamond-price-calculator", "Pear Diamond Price Calculator"],
+              ["/heart-diamond-price-calculator", "Heart Diamond Price Calculator"],
+              ["/princess-cut-diamond-price-calculator", "Princess Cut Diamond Price Calculator"],
+              ["/radiant-cut-diamond-price-calculator", "Radiant Cut Diamond Price Calculator"],
+              ["/asscher-cut-diamond-price-calculator", "Asscher Cut Diamond Price Calculator"],
               ["/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator"],
               ["/lab-diamond-price-calculator", "Lab Diamond Price Calculator"],
               ["/colored-diamond-price-calculator", "Colored Diamond Price Calculator"],

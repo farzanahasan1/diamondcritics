@@ -19,6 +19,11 @@ const diamondN = natN + labN;
 const coloredN = (cModel as { total: number }).total;
 const emeraldCutN = (nModel as { counts: Record<string, number> }).counts.emerald + (lModel as { counts: Record<string, number> }).counts.emerald;
 const ovalN = (nModel as { counts: Record<string, number> }).counts.oval + (lModel as { counts: Record<string, number> }).counts.oval;
+const asscherN = (nModel as { counts: Record<string, number> }).counts.asscher + (lModel as { counts: Record<string, number> }).counts.asscher;
+const radiantN = (nModel as { counts: Record<string, number> }).counts.radiant + (lModel as { counts: Record<string, number> }).counts.radiant;
+const princessN = (nModel as { counts: Record<string, number> }).counts.princess + (lModel as { counts: Record<string, number> }).counts.princess;
+const heartN = (nModel as { counts: Record<string, number> }).counts.heart + (lModel as { counts: Record<string, number> }).counts.heart;
+const pearN = (nModel as { counts: Record<string, number> }).counts.pear + (lModel as { counts: Record<string, number> }).counts.pear;
 const cushionN = ["cushion", "cushion-brilliant"].reduce((a, s) => a + ((nModel as { counts: Record<string, number> }).counts[s] ?? 0) + ((lModel as { counts: Record<string, number> }).counts[s] ?? 0), 0);
 
 export interface CalcInfo {
@@ -43,6 +48,16 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "Price a natural or lab-grown oval diamond by carat, color, clarity and cut." },
   { href: "/cushion-cut-diamond-price-calculator", name: "Cushion Cut Diamond Price Calculator", image: "/images/cushion-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: cushionN,
     blurb: "Price a natural or lab-grown cushion cut diamond, modified or brilliant, by carat, color and clarity." },
+  { href: "/pear-diamond-price-calculator", name: "Pear Diamond Price Calculator", image: "/images/pear-diamond-price-calculator.jpg", kind: "Diamond", listings: pearN,
+    blurb: "Price a natural or lab-grown pear shaped diamond by carat, color, clarity and cut." },
+  { href: "/heart-diamond-price-calculator", name: "Heart Diamond Price Calculator", image: "/images/heart-diamond-price-calculator.jpg", kind: "Diamond", listings: heartN,
+    blurb: "Price a natural or lab-grown heart shaped diamond by carat, color and clarity." },
+  { href: "/princess-cut-diamond-price-calculator", name: "Princess Cut Diamond Price Calculator", image: "/images/princess-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: princessN,
+    blurb: "Price a natural or lab-grown princess cut diamond by carat, color and clarity, with a price chart by carat." },
+  { href: "/radiant-cut-diamond-price-calculator", name: "Radiant Cut Diamond Price Calculator", image: "/images/radiant-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: radiantN,
+    blurb: "Price a natural or lab-grown radiant cut diamond by carat, color and clarity, with a price chart by carat." },
+  { href: "/asscher-cut-diamond-price-calculator", name: "Asscher Cut Diamond Price Calculator", image: "/images/asscher-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: asscherN,
+    blurb: "Price a natural or lab-grown asscher cut diamond by carat, color, clarity and cut, with a price chart by carat." },
   { href: "/colored-diamond-price-calculator", name: "Colored Diamond Price Calculator", image: "/images/colored-diamond-price-calculator.jpg", kind: "Diamond", listings: coloredN,
     blurb: "Price a natural or lab-grown pink, red, blue, yellow, green, purple, orange, brown or gray diamond." },
   { href: "/sapphire-value-calculator", name: "Sapphire Value Calculator", image: "/images/sapphire-value-calculator.jpg", kind: "Gemstone", listings: sapphireN,
