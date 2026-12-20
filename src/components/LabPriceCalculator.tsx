@@ -57,7 +57,15 @@ export default function LabPriceCalculator() {
   const price = band.p50;
   const conf = labConfidence(M, input, band.neff);
   const curve = useMemo(() => labCurve(M, { shape, color, clarity, lab }), [shape, color, clarity, lab]);
-  const matches: LabMatch[] = useMemo(() => (rows ? labMatches(M, rows, input, price) : []), [rows, shape, ct, color, clarity, lab, price]); // eslint-disable-line react-hooks/exhaustive-deps
+  // real stones near this size; if none within 10%, the closest size we hold (and the card says so)
+  const { matches, nearestOnly } = useMemo(() => {
+    if (!rows) return { matches: [] as LabMatch[], nearestOnly: false };
+    const m = labMatches(M, rows, input, price);
+    if (m.length || !rows.length) return { matches: m, nearestOnly: false };
+    const closest = rows.reduce((b, r) => (Math.abs(Math.log(r[1] / ct)) < Math.abs(Math.log(b / ct)) ? r[1] : b), rows[0][1]);
+    const f = labMatches(M, rows, { ...input, carat: closest }, price);
+    return { matches: f, nearestOnly: f.length > 0 };
+  }, [rows, shape, ct, color, clarity, lab, price]); // eslint-disable-line react-hooks/exhaustive-deps
   const near = useMemo(() => (rows ? labNearby(M, rows, input) : []), [rows, shape, ct, color, clarity]); // eslint-disable-line react-hooks/exhaustive-deps
   // same specs, natural: the same natural model as the Diamond Price Calculator, and a link to those stones
   const natural = useMemo(() => priceAny({ origin: "natural", shape, carat: ct, color, clarity }), [shape, ct, color, clarity]);
@@ -214,6 +222,7 @@ export default function LabPriceCalculator() {
             <p style={smallCap}>Real lab diamonds near your pick</p>
             {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real lab diamonds…</p>}
             {rows !== null && matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999" }}>No stones within 10% of this size. Try a nearby carat weight.</p>}
+            {nearestOnly && <p style={{ fontSize: "0.8rem", color: "#777", margin: "0 0 0.6rem" }}>We have none this size in our data, so these are the closest sizes we found.</p>}
             <div style={{ display: "grid", gap: "8px" }}>
               {matches.map((m) => (
                 <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"

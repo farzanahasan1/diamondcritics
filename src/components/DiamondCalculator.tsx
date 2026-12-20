@@ -119,30 +119,46 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   }, [i, fixedShape]);
 
   // Real stones near this pick, and a result link checked against them (loads after the price).
-  const [live, setLive] = useState<{ key: typeof i; link: string; plan: LinkPlan | null; matches: Match[]; otherLink: string; fresh: boolean } | null>(null);
+  const [live, setLive] = useState<{ key: typeof i; link: string; plan: LinkPlan | null; matches: Match[]; otherLink: string; fresh: boolean; nearestOnly: boolean } | null>(null);
   useEffect(() => {
     let on = true;
     (async () => {
       const fresh = freshNat(i) || freshLab(i);
+      let listFresh = fresh; // the stone list's prices come from the fresh listings
+      let nearestOnly = false; // the list shows the closest size we hold, not this size
       let matches: Match[] = fresh ? [] : findMatches(M, await loadStones(), i); // older price checks only when the fresh data doesn't cover this pick
       let link = blueNileSearchUrl(i), plan: LinkPlan | null = null;
       if (freshNat(i)) {
         const rows = await loadNatRows(i.shape);
         plan = linkPlan(NM, rows, i, est.low, est.high, 0.85, "GIA");
         link = blueNileSearchUrl(i, plan);
-        matches = labMatches(NM, rows, { shape: i.shape, carat: i.carat, color: i.color, clarity: i.clarity, lab: "GIA", cut: i.cut }, est.typical, 3)
-          .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: NM.newestPriceDate, url: labStoneUrl(m.id) }));
       } else if (freshLab(i)) {
         const rows = await loadLabRows(i.shape);
         plan = linkPlan(LM, rows, i, est.low, est.high, 0.6);
         link = blueNileSearchUrl(i, plan);
-        matches = labMatches(LM, rows, { shape: i.shape, carat: i.carat, color: i.color, clarity: i.clarity, lab: "IGI" }, est.typical, 3)
-          .map((m) => ({ id: String(m.id), carat: m.ct, color: m.color, clarity: m.clarity, price: m.price, date: LM.newestPriceDate, url: labStoneUrl(m.id) }));
       } else {
         // outside the sizes/grades the fresh price model covers: the link is still planned on our real stones
         // (they span a wider size range than the model), so it never lands on an empty page
         const r = await checkedOutside(i, est.low, est.high);
         if (r) { plan = r; link = blueNileSearchUrl(i, plan); }
+      }
+      // Real stones from the same fresh listings the button searches, for every pick (the older list rarely has
+      // sizes outside the price model). If none is near this size, the closest size we hold, and the card says so.
+      {
+        const isLab = i.origin === "lab", m = isLab ? LM : NM;
+        if (m.curves[i.shape]) {
+          const rows = isLab ? await loadLabRows(i.shape) : await loadNatRows(i.shape);
+          const pick = (ct: number) => labMatches(m, rows, { shape: i.shape, carat: ct, color: i.color, clarity: i.clarity, lab: isLab ? "IGI" : "GIA", cut: isLab ? undefined : i.cut }, est.typical, 3)
+            .map((x) => ({ id: String(x.id), carat: x.ct, color: x.color, clarity: x.clarity, price: x.price, date: m.newestPriceDate, url: labStoneUrl(x.id) }));
+          let near = pick(i.carat);
+          if (!near.length && rows.length) {
+            // none this size in our data: list the closest size we do hold, and say so
+            const closest = rows.reduce((b, r) => (Math.abs(Math.log(r[1] / i.carat)) < Math.abs(Math.log(b / i.carat)) ? r[1] : b), rows[0][1]);
+            near = pick(closest);
+            if (near.length) nearestOnly = true;
+          }
+          if (near.length) { matches = near; listFresh = true; }
+        }
       }
       // the "same specs, other origin" box links to those stones too
       const o = { ...i, origin: (i.origin === "lab" ? "natural" : "lab") as Origin, cut: undefined };
@@ -150,7 +166,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
       if (freshNat(o)) otherLink = blueNileSearchUrl(o, linkPlan(NM, await loadNatRows(o.shape), o, other.low, other.high, 0.85, "GIA"));
       else if (freshLab(o)) otherLink = blueNileSearchUrl(o, linkPlan(LM, await loadLabRows(o.shape), o, other.low, other.high, 0.6));
       else { const r = await checkedOutside(o, other.low, other.high); if (r) otherLink = blueNileSearchUrl(o, r); }
-      if (on) setLive({ key: i, link, plan, matches, otherLink, fresh });
+      if (on) setLive({ key: i, link, plan, matches, otherLink, fresh: listFresh, nearestOnly });
     })();
     return () => { on = false; };
   }, [i, est, other]);
@@ -329,6 +345,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
             <p style={smallCap}>Real diamonds near your pick</p>
             {!ready && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>Loading real diamonds…</p>}
             {ready && ready.matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999", margin: 0 }}>No close match in our recent checks. The button above shows every stone that fits.</p>}
+            {ready && ready.nearestOnly && ready.matches.length > 0 && <p style={{ fontSize: "0.8rem", color: "#777", margin: "0 0 0.6rem" }}>We have none this size in our data, so these are the closest sizes we found.</p>}
             {ready && ready.matches.length > 0 && (
               <div style={{ display: "grid", gap: "8px" }}>
                 {ready.matches.map((m) => (

@@ -64,7 +64,16 @@ export default function SapphireCalculator() {
   const price = band[tier];
   const conf = confidenceOf(band.neff);
   const curve = useMemo(() => sapphireCurve(M, color, shape), [color, shape]);
-  const matches: SapphireMatch[] = useMemo(() => (rows ? sapphireMatches(rows, input, price) : []), [rows, input, price]);
+  // real listings near this size; if none within 12%, the closest size we hold in this color (and the card says so)
+  const { matches, nearestOnly } = useMemo(() => {
+    if (!rows) return { matches: [] as SapphireMatch[], nearestOnly: false };
+    const m = sapphireMatches(rows, input, price);
+    const ci = SAPPHIRE_COLORS.indexOf(color), same = rows.filter((r) => r[1] === ci);
+    if (m.length || !same.length) return { matches: m, nearestOnly: false };
+    const closest = same.reduce((b, r) => (Math.abs(Math.log(r[3] / ct)) < Math.abs(Math.log(b / ct)) ? r[3] : b), same[0][3]);
+    const f = sapphireMatches(rows, { ...input, carat: closest }, price);
+    return { matches: f, nearestOnly: f.length > 0 };
+  }, [rows, input, price, color, ct]);
   const near = useMemo(() => (rows ? nearbyPrices(rows, color, ct) : []), [rows, color, ct]);
   const tips = sapphireTips(input, tier);
   const otherColors = SAPPHIRE_COLORS.map((c) => {
@@ -220,6 +229,7 @@ export default function SapphireCalculator() {
             <p style={smallCap}>Real {COLOR_UI[color].label.toLowerCase()} sapphires near your pick</p>
             {rows === null && <p style={{ fontSize: "0.85rem", color: "#999" }}>Loading real listings…</p>}
             {rows !== null && matches.length === 0 && <p style={{ fontSize: "0.85rem", color: "#999" }}>No listings within 12% of this size. Try a nearby carat weight.</p>}
+            {nearestOnly && <p style={{ fontSize: "0.8rem", color: "#777", margin: "0 0 0.6rem" }}>We have none this size in our data, so these are the closest sizes we found.</p>}
             <div style={{ display: "grid", gap: "8px" }}>
               {matches.map((m) => (
                 <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
