@@ -19,6 +19,7 @@ const diamondN = natN + labN;
 const coloredN = (cModel as { total: number }).total;
 const emeraldCutN = (nModel as { counts: Record<string, number> }).counts.emerald + (lModel as { counts: Record<string, number> }).counts.emerald;
 const ovalN = (nModel as { counts: Record<string, number> }).counts.oval + (lModel as { counts: Record<string, number> }).counts.oval;
+const marquiseN = (nModel as { counts: Record<string, number> }).counts.marquise + (lModel as { counts: Record<string, number> }).counts.marquise;
 const asscherN = (nModel as { counts: Record<string, number> }).counts.asscher + (lModel as { counts: Record<string, number> }).counts.asscher;
 const radiantN = (nModel as { counts: Record<string, number> }).counts.radiant + (lModel as { counts: Record<string, number> }).counts.radiant;
 const princessN = (nModel as { counts: Record<string, number> }).counts.princess + (lModel as { counts: Record<string, number> }).counts.princess;
@@ -58,6 +59,8 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "Price a natural or lab-grown radiant cut diamond by carat, color and clarity, with a price chart by carat." },
   { href: "/asscher-cut-diamond-price-calculator", name: "Asscher Cut Diamond Price Calculator", image: "/images/asscher-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: asscherN,
     blurb: "Price a natural or lab-grown asscher cut diamond by carat, color, clarity and cut, with a price chart by carat." },
+  { href: "/marquise-diamond-price-calculator", name: "Marquise Diamond Price Calculator", image: "/images/marquise-diamond-price-calculator.jpg", kind: "Diamond", listings: marquiseN,
+    blurb: "Price a natural or lab-grown marquise diamond by carat, color, clarity and cut, with a price chart by carat." },
   { href: "/colored-diamond-price-calculator", name: "Colored Diamond Price Calculator", image: "/images/colored-diamond-price-calculator.jpg", kind: "Diamond", listings: coloredN,
     blurb: "Price a natural or lab-grown pink, red, blue, yellow, green, purple, orange, brown or gray diamond." },
   { href: "/sapphire-value-calculator", name: "Sapphire Value Calculator", image: "/images/sapphire-value-calculator.jpg", kind: "Gemstone", listings: sapphireN,

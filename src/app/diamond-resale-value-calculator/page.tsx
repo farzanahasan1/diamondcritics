@@ -285,6 +285,7 @@ export default function DiamondResaleCalculatorPage() {
               ["/princess-cut-diamond-price-calculator", "Princess Cut Diamond Price Calculator"],
               ["/radiant-cut-diamond-price-calculator", "Radiant Cut Diamond Price Calculator"],
               ["/asscher-cut-diamond-price-calculator", "Asscher Cut Diamond Price Calculator"],
+              ["/marquise-diamond-price-calculator", "Marquise Diamond Price Calculator"],
               ["/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator"],
               ["/lab-grown-vs-natural-diamond-price", "Lab-Grown vs Natural Price"],
               ["/how-to-read-gia-diamond-report", "How to Read a GIA Report"],

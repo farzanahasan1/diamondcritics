@@ -19,14 +19,15 @@ const SHAPE_CALC: Record<string, { href: string; noun: string }> = {
   princess: { href: "/princess-cut-diamond-price-calculator", noun: "princess cut diamond" },
   radiant: { href: "/radiant-cut-diamond-price-calculator", noun: "radiant cut diamond" },
   asscher: { href: "/asscher-cut-diamond-price-calculator", noun: "asscher cut diamond" },
+  marquise: { href: "/marquise-diamond-price-calculator", noun: "marquise diamond" },
 };
-const SHAPE_CATEGORY: Record<string, string> = { "cushion-cut-diamond": "cushion", "oval-cut-diamond": "oval", "emerald-cut-diamond": "emerald", "pear-cut-diamond": "pear", "princess-cut-diamond": "princess", "radiant-cut-diamond": "radiant", "asscher-cut-diamond": "asscher" };
-const SHAPE_SLUG: [string, RegExp][] = [["cushion", /cushion/], ["oval", /(?:^|-)oval(?:-|$)/], ["emerald", /emerald-cut/], ["pear", /(?:^|-)pear(?:-|$)/], ["heart", /(?:^|-)heart-(?:shaped?|cut)(?:-|$)/], ["princess", /princess/], ["radiant", /radiant/], ["asscher", /asscher/]];
+const SHAPE_CATEGORY: Record<string, string> = { "cushion-cut-diamond": "cushion", "oval-cut-diamond": "oval", "emerald-cut-diamond": "emerald", "pear-cut-diamond": "pear", "princess-cut-diamond": "princess", "radiant-cut-diamond": "radiant", "asscher-cut-diamond": "asscher", "marquise-cut-diamond": "marquise" };
+const SHAPE_SLUG: [string, RegExp][] = [["cushion", /cushion/], ["oval", /(?:^|-)oval(?:-|$)/], ["emerald", /emerald-cut/], ["pear", /(?:^|-)pear(?:-|$)/], ["heart", /(?:^|-)heart-(?:shaped?|cut)(?:-|$)/], ["princess", /princess/], ["radiant", /radiant/], ["asscher", /asscher/], ["marquise", /marquise/]];
 // shapes the main Diamond Price Calculator covers (no page of their own yet)
 const OTHER_SHAPE_CATEGORY: Record<string, string> = {
-  "round-cut-diamond": "round", "marquise-cut-diamond": "marquise",
+  "round-cut-diamond": "round",
 };
-const OTHER_SHAPE_SLUG: [string, RegExp][] = [["round", /(?:^|-)round(?:-|$)/], ["marquise", /marquise/]];
+const OTHER_SHAPE_SLUG: [string, RegExp][] = [["round", /(?:^|-)round(?:-|$)/]];
 // jewelry pieces and non-diamond stones: no loose-diamond calculator fits
 const NO_CALC = /moissanite|gemstone|bracelet|necklace|pendant|chain|bangle|cuff|signet|infinity|anniversary|wedding-band|bands-review/;
 const GENERAL_CATEGORIES = new Set(["diamond-clarity", "diamond-buying-guides", "market-value-price-trends", "diamond-retailer-reviews"]);

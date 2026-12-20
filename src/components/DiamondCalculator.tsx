@@ -55,8 +55,8 @@ const STEP_CUTS = ["emerald", "asscher"];
 // and "Cushion Brilliant" (a separate shape in the price models)
 const CUSHION_TYPES = [{ key: "cushion", label: "Modified brilliant" }, { key: "cushion-brilliant", label: "Brilliant" }];
 // Shapes where the cut grade moves the price enough to ask for it: step cuts show every flaw in the cut,
-// and a well-cut oval or pear has less bow-tie (in our data an Ideal sells for about 13% (oval) and 7% (pear) more than a Good).
-const CUT_SHAPES = [...STEP_CUTS, "oval", "pear"];
+// and a well-cut oval, pear or marquise has less bow-tie (in our data an Ideal sells for about 13% (oval), 7% (pear) and 8% (marquise) more than a Good).
+const CUT_SHAPES = [...STEP_CUTS, "oval", "pear", "marquise"];
 // How much more an Ideal costs than a Good on this shape, from the natural model
 const idealOverGood = (shape: string) => {
   const sc = (NM.effects as { shapeCut?: Record<string, Record<string, number>> }).shapeCut?.[shape];
@@ -82,7 +82,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const [cut, setCut] = useState(""); // "" = any cut (the shape's usual mix)
   const [quote, setQuote] = useState("");
   const [copied, setCopied] = useState(false);
-  // Natural step cuts, ovals and pears get a cut grade choice (see CUT_SHAPES).
+  // Natural step cuts, ovals, pears and marquises get a cut grade choice (see CUT_SHAPES).
   const showCut = origin === "natural" && CUT_SHAPES.includes(shape);
   const setCt = (v: number) => { const c = Math.min(MAX_CT, Math.max(MIN_CT, Math.round(v * 100) / 100)); setCarat(c); setCaratText(c.toFixed(2)); };
 

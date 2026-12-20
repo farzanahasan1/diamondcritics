@@ -61,6 +61,7 @@ const tools = [
   { label: "Princess Cut Diamond Price Calculator", href: "/princess-cut-diamond-price-calculator" },
   { label: "Radiant Cut Diamond Price Calculator", href: "/radiant-cut-diamond-price-calculator" },
   { label: "Asscher Cut Diamond Price Calculator", href: "/asscher-cut-diamond-price-calculator" },
+  { label: "Marquise Diamond Price Calculator", href: "/marquise-diamond-price-calculator" },
   { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
   { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
   { label: "4Cs Explained", href: "/diamond-4cs" },

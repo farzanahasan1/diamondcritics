@@ -117,6 +117,7 @@ export default function CalculatorsHubPage() {
                   ["Price a princess cut diamond", "/princess-cut-diamond-price-calculator", "Princess Cut Diamond Price Calculator", "Princess cut prices and price chart by carat, natural and lab."],
                   ["Price a radiant cut diamond", "/radiant-cut-diamond-price-calculator", "Radiant Cut Diamond Price Calculator", "Radiant cut prices and price chart by carat, natural and lab."],
                   ["Price an asscher cut diamond", "/asscher-cut-diamond-price-calculator", "Asscher Cut Diamond Price Calculator", "Asscher prices and price chart by carat, with a cut grade choice."],
+                  ["Price a marquise diamond", "/marquise-diamond-price-calculator", "Marquise Diamond Price Calculator", "Marquise prices and price chart by carat, with a cut grade choice."],
                   ["Price an emerald cut diamond", "/emerald-cut-diamond-price-calculator", "Emerald Cut Diamond Price Calculator", "Emerald cut prices, with a cut grade choice for natural stones."],
                   ["Price a colored diamond", "/colored-diamond-price-calculator", "Colored Diamond Price Calculator", "Pink, red, blue, yellow, green and more, natural and lab."],
                   ["Price a sapphire", "/sapphire-value-calculator", "Sapphire Value Calculator", "Covers blue, pink, yellow and green."],
