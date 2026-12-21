@@ -1227,3 +1227,6 @@ body {
   font-size: 13px;
   color: #92400E;
 }
+
+
+.m-feat-row::-webkit-scrollbar { display: none; }

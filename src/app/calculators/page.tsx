@@ -110,6 +110,7 @@ export default function CalculatorsHubPage() {
                   ["Buy a diamond at a fair price", "/diamond-price-calculator", "Diamond Price Calculator", "Shows the fair range for your exact specs."],
                   ["Sell a diamond you own", "/diamond-resale-value-calculator", "Diamond Resale Value Calculator", "Sets honest expectations before you get offers."],
                   ["Price a lab-grown diamond", "/lab-diamond-price-calculator", "Lab Diamond Price Calculator", "Today's lab prices, with natural and resale side by side."],
+                  ["Price a round diamond", "/round-diamond-price-calculator", "Round Diamond Price Calculator", "Round prices and price chart by carat, with a cut grade choice."],
                   ["Price an oval diamond", "/oval-diamond-price-calculator", "Oval Diamond Price Calculator", "Oval prices by carat, color, clarity and cut, natural and lab."],
                   ["Price a cushion cut diamond", "/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator", "Cushion prices for modified and brilliant types, natural and lab."],
                   ["Price a pear shaped diamond", "/pear-diamond-price-calculator", "Pear Diamond Price Calculator", "Pear prices by carat, color, clarity and cut, natural and lab."],

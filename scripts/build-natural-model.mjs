@@ -142,9 +142,34 @@ const gradeAdj = (b, s) => { // log-price difference between this stone's grades
 export const SEGMENTS = [0.5, 0.7, 0.9, 1, 1.5, 2, 3, 4, 5];
 const seg = (ct) => SEGMENTS.filter((t) => ct >= t - 1e-9).length;
 const BW = 0.07; // kernel width in ln(carat)
+// Big stones: past the 99.5% size point too few stones sit near each size for the plain kernel, so the curve used to
+// stop there (about 5 ct) and the calculator stretched it with an older size curve. Now the curve keeps going up to the
+// biggest real stone (max 10.5 ct): each point widens its window until enough stones count, and every stone in the
+// window is first moved to the point's size along the measured big-stone size slope (so a wide window doesn't pull
+// the price toward smaller stones).
+const TAIL_MAX_CT = 10.5, TAIL_BWS = [0.07, 0.1, 0.14, 0.2, 0.28];
+function tailSlope(rows, b) { // d ln(price) / d ln(carat) for stones of 3 ct and up, after grades: shared + per shape
+  const by = {};
+  for (const s of rows) if (s.ct >= 3) (by[s.shape] ||= []).push([Math.log(s.ct), Math.log(s.price) - gradeAdj(b, s)]);
+  const st = {}; let SXY = 0, SXX = 0;
+  for (const [sh, pts] of Object.entries(by)) {
+    if (pts.length < 10) continue;
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; }
+    st[sh] = [sxy, sxx]; SXY += sxy; SXX += sxx;
+  }
+  const pool = SXX ? SXY / SXX : 2;
+  // each shape's own slope, pulled toward the shared one when it has few big stones (λ ≈ 60–70 stones' worth of spread)
+  const LAMBDA = 2, byShape = {};
+  for (const sh of SHAPES) byShape[sh] = process.env.TAIL_MODE === "pool" || !st[sh] ? pool : (st[sh][0] + LAMBDA * pool) / (st[sh][1] + LAMBDA);
+  return { pool, byShape };
+}
+let TAIL_SLOPE = null;
 function curves(rows, b) {
   const out = {};
+  const ts = tailSlope(rows, b); TAIL_SLOPE = { pool: +ts.pool.toFixed(3), ...Object.fromEntries(Object.entries(ts.byShape).map(([k, v]) => [k, +v.toFixed(3)])) };
   for (const sh of SHAPES) {
+    const slope = ts.byShape[sh];
     const ps = rows.filter((s) => s.shape === sh).map((s) => ({ lx: Math.log(s.ct), v: Math.log(s.price) - gradeAdj(b, s), g: seg(s.ct) }));
     if (ps.length < 30) continue;
     const lo = Math.log(quant(ps.map((p) => Math.exp(p.lx)), 0.01)), hi = Math.log(quant(ps.map((p) => Math.exp(p.lx)), 0.995));
@@ -153,9 +178,24 @@ function curves(rows, b) {
     const lxs = [];
     for (let lx = lo; lx <= hi + 1e-9; lx += 0.03) lxs.push(lx);
     for (const t of SEGMENTS) for (const c of [t - 0.01, t]) if (Math.log(c) > lo && Math.log(c) < hi) lxs.push(Math.log(c));
+    // tail: on past the 99.5% point to the biggest real stone of this shape
+    const top = Math.log(Math.min(TAIL_MAX_CT, Math.max(...ps.map((p) => Math.exp(p.lx)))));
+    for (let lx = hi + 0.03; lx <= top + 1e-9; lx += 0.03) lxs.push(lx);
     lxs.sort((a, b) => a - b);
     const grid = [];
-    for (const lx of lxs) {
+    for (const lx of lxs.filter((x) => x > hi + 1e-9)) {
+      const gx = seg(Math.exp(lx) + 1e-9);
+      let ws = [], W = 0, neff = 0;
+      for (const bw of TAIL_BWS) {
+        ws = ps.filter((p) => p.g === gx).map((p) => ({ v: p.v + slope * (lx - p.lx), w: Math.exp(-0.5 * ((p.lx - lx) / bw) ** 2) })).filter((p) => p.w > 1e-3).sort((a, b) => a.v - b.v);
+        W = ws.reduce((s2, p) => s2 + p.w, 0); const W2 = ws.reduce((s2, p) => s2 + p.w * p.w, 0); neff = W2 ? W * W / W2 : 0;
+        if (neff >= 12) break;
+      }
+      if (!(neff >= 12)) continue;
+      const pct = (q) => { let acc = 0; for (const p of ws) { acc += p.w; if (acc >= q * W) return p.v; } return ws[ws.length - 1].v; };
+      grid.push({ ct: +Math.exp(lx).toFixed(3), q: [0.1, 0.25, 0.5, 0.75, 0.9].map(pct), neff: Math.round(neff), tail: 1 });
+    }
+    for (const lx of lxs.filter((x) => x <= hi + 1e-9)) {
       const gx = seg(Math.exp(lx) + 1e-9);
       const ws = ps.filter((p) => p.g === gx).map((p) => ({ v: p.v, w: Math.exp(-0.5 * ((p.lx - lx) / BW) ** 2) })).filter((p) => p.w > 1e-3).sort((a, b) => a.v - b.v);
       const W = ws.reduce((s, p) => s + p.w, 0), W2 = ws.reduce((s, p) => s + p.w * p.w, 0);
@@ -164,6 +204,7 @@ function curves(rows, b) {
       const pct = (q) => { let acc = 0; for (const p of ws) { acc += p.w; if (acc >= q * W) return p.v; } return ws[ws.length - 1].v; };
       grid.push({ ct: +Math.exp(lx).toFixed(3), q: [0.1, 0.25, 0.5, 0.75, 0.9].map(pct), neff: Math.round(neff) });
     }
+    grid.sort((x, y) => x.ct - y.ct);
     // bigger never cheaper: make each percentile non-decreasing in carat
     for (let k = 0; k < 5; k++) for (let i = 1; i < grid.length; i++) grid[i].q[k] = Math.max(grid[i].q[k], grid[i - 1].q[k]);
     // keep percentiles ordered
@@ -229,7 +270,7 @@ const cutMixOf = (b, list) => Object.fromEntries(SHAPES.map((sh) => {
 // ── honest accuracy test: hold out every 7th stone, predicted the way the calculator does (no cut grade given) ──
 const train = stones.filter((_, i) => i % 7 !== 3), test = stones.filter((_, i) => i % 7 === 3);
 const bT = fit(train), cT = curves(train, bT), crT = corrections(train, bT, cT), cmT = cutMixOf(bT, train);
-let inside = 0, n = 0; const err = []; const byShape = {};
+let inside = 0, n = 0; const err = []; const byShape = {}, byCut = {}, byBig = {};
 for (const s of test) {
   const g = cT[s.shape]; if (!g || s.ct < g[0].ct || s.ct > g[g.length - 1].ct) continue;
   const q = bandAt(g, s.ct).q.map((v) => v + gradeAdj(bT, { ...s, cut: REF.cut }) + cmT[s.shape] + corrAt(crT, s));
@@ -237,9 +278,16 @@ for (const s of test) {
   if (y >= q[0] && y <= q[4]) inside++;
   err.push(Math.abs(Math.exp(y - q[2]) - 1));
   (byShape[s.shape] ||= []).push([Math.abs(Math.exp(y - q[2]) - 1), y >= q[0] && y <= q[4]]);
+  (byCut[`${s.shape}|${s.cut}`] ||= []).push(y - q[2]);
+  if (s.ct >= 3) (byBig[`${s.shape} ${s.ct < 5 ? "3-5" : s.ct < 7 ? "5-7" : "7+"}ct`] ||= []).push(y - q[2]);
 }
+// big stones, held out: typical miss and bias by size band (bias < 0: estimates run low)
+for (const [k, v] of Object.entries(byBig).sort()) console.log(`  BIG ${k}: n=${v.length} miss ${(quant(v.map((e) => Math.abs(Math.exp(e) - 1)), 0.5) * 100).toFixed(1)}% bias ${(-(Math.exp(quant(v, 0.5)) - 1) * 100).toFixed(1)}%`);
+// cut check: median gap between held-out prices and the no-cut estimate, per shape and cut grade.
+// The gap between two cut grades here is what the cut choice in the calculator should add or take off.
+for (const [k, v] of Object.entries(byCut).sort()) if (v.length >= 30) console.log(`  CUT ${k}: n=${v.length} held-out vs no-cut estimate ${((Math.exp(quant(v, 0.5)) - 1) * 100).toFixed(1)}%`);
 for (const [sh, v] of Object.entries(byShape)) console.log(`  ${sh}: n=${v.length} median error ${(quant(v.map((x) => x[0]), 0.5) * 100).toFixed(1)}%, within 20% ${(v.filter((x) => x[0] <= 0.2).length / v.length * 100).toFixed(0)}%, band coverage ${(v.filter((x) => x[1]).length / v.length * 100).toFixed(0)}%`);
-if (process.env.DIAG) { const B = [0.3, 0.5, 0.7, 0.9, 1, 1.2, 1.5, 2, 3, 6]; const D = {};
+if (process.env.DIAG) { const B = [0.3, 0.5, 0.7, 0.9, 1, 1.2, 1.5, 2, 3, 5, 7, 11]; const D = {};
   for (const s of test) { const g = cT[s.shape]; if (!g || s.ct < g[0].ct || s.ct > g[g.length - 1].ct) continue; if (process.env.DIAG !== "all" && s.shape !== process.env.DIAG) continue;
     const q = bandAt(g, s.ct).q.map((v) => v + gradeAdj(bT, { ...s, cut: REF.cut }) + cmT[s.shape] + corrAt(crT, s)); const k = B.findIndex((x, i) => s.ct >= x && s.ct < B[i + 1]);
     (D[B[k]] ||= []).push([Math.log(s.price) - q[2], Math.log(s.price) >= q[0] && Math.log(s.price) <= q[4]]); }
@@ -263,11 +311,13 @@ const effects = {
   shapeCut: Object.fromEntries(SHAPES.map((sh) => {
     const o = Object.fromEntries(CUTS.filter((c) => c !== "-").map((c) => [c, eff("cut", c) + eff("sc", `${sh}:${c}`)]));
     const order = ["Good", "Very Good", "Ideal"].filter((c) => o[c] !== undefined);
-    let blocks = order.map((c) => ({ cs: [c], v: o[c] }));
+    // pooled grades are averaged by how many stones of this shape carry each grade (571 Good rounds must not
+    // count as much as 10,161 Very Good ones)
+    let blocks = order.map((c) => ({ cs: [c], v: o[c], n: Math.max(1, SC_N[`${sh}:${c}`] || 0) }));
     for (let i = 0; i < blocks.length - 1;) {
       if (blocks[i].v > blocks[i + 1].v) {
-        const n = blocks[i].cs.length + blocks[i + 1].cs.length;
-        blocks.splice(i, 2, { cs: [...blocks[i].cs, ...blocks[i + 1].cs], v: (blocks[i].v * blocks[i].cs.length + blocks[i + 1].v * blocks[i + 1].cs.length) / n });
+        const n = blocks[i].n + blocks[i + 1].n;
+        blocks.splice(i, 2, { cs: [...blocks[i].cs, ...blocks[i + 1].cs], v: (blocks[i].v * blocks[i].n + blocks[i + 1].v * blocks[i + 1].n) / n, n });
         i = Math.max(0, i - 1);
       } else i++;
     }
@@ -291,7 +341,7 @@ const model = {
   accuracy: { tested: n, coverageP10P90: +coverage.toFixed(3), medianError: +medErr.toFixed(3),
     byShape: Object.fromEntries(Object.entries(byShape).map(([sh, v]) => [sh, { tested: v.length, medianError: +quant(v.map((x) => x[0]), 0.5).toFixed(3), within20: +(v.filter((x) => x[0] <= 0.2).length / v.length).toFixed(3), coverageP10P90: +(v.filter((x) => x[1]).length / v.length).toFixed(3) }])) },
   medianSaleToList: +quant(disc, 0.5).toFixed(3),
-  minPrice: Math.min(...stones.map((s) => s.price)), maxPrice: Math.max(...stones.map((s) => s.price)),
+  minPrice: stones.reduce((m, s) => Math.min(m, s.price), Infinity), maxPrice: stones.reduce((m, s) => Math.max(m, s.price), 0),
 };
 // ── facts for the page: real example stones, picked here so the page never loads every stone ──
 const S = (x) => [x.id, x.shape, x.ct, x.color, x.clarity, x.lab, x.price, x.was ?? 0];
@@ -337,6 +387,7 @@ for (const sh of process.env.DRY ? [] : SHAPES) {
   fs.writeFileSync(path.join(ROOT, `${STONES_PREFIX}${sh}.json`), JSON.stringify(rows));
 }
 // compact all-stones file for the page's facts (server only)
+console.log("tail size slope", JSON.stringify(TAIL_SLOPE));
 console.log("effects", JSON.stringify(effects));
 console.log("counts", JSON.stringify(counts));
 console.log("ranges", Object.fromEntries(Object.entries(curve).map(([s, g]) => [s, [g[0].ct, g[g.length - 1].ct, g.length]])));

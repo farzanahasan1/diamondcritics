@@ -20,14 +20,10 @@ const SHAPE_CALC: Record<string, { href: string; noun: string }> = {
   radiant: { href: "/radiant-cut-diamond-price-calculator", noun: "radiant cut diamond" },
   asscher: { href: "/asscher-cut-diamond-price-calculator", noun: "asscher cut diamond" },
   marquise: { href: "/marquise-diamond-price-calculator", noun: "marquise diamond" },
+  round: { href: "/round-diamond-price-calculator", noun: "round diamond" },
 };
-const SHAPE_CATEGORY: Record<string, string> = { "cushion-cut-diamond": "cushion", "oval-cut-diamond": "oval", "emerald-cut-diamond": "emerald", "pear-cut-diamond": "pear", "princess-cut-diamond": "princess", "radiant-cut-diamond": "radiant", "asscher-cut-diamond": "asscher", "marquise-cut-diamond": "marquise" };
-const SHAPE_SLUG: [string, RegExp][] = [["cushion", /cushion/], ["oval", /(?:^|-)oval(?:-|$)/], ["emerald", /emerald-cut/], ["pear", /(?:^|-)pear(?:-|$)/], ["heart", /(?:^|-)heart-(?:shaped?|cut)(?:-|$)/], ["princess", /princess/], ["radiant", /radiant/], ["asscher", /asscher/], ["marquise", /marquise/]];
-// shapes the main Diamond Price Calculator covers (no page of their own yet)
-const OTHER_SHAPE_CATEGORY: Record<string, string> = {
-  "round-cut-diamond": "round",
-};
-const OTHER_SHAPE_SLUG: [string, RegExp][] = [["round", /(?:^|-)round(?:-|$)/]];
+const SHAPE_CATEGORY: Record<string, string> = { "cushion-cut-diamond": "cushion", "oval-cut-diamond": "oval", "emerald-cut-diamond": "emerald", "pear-cut-diamond": "pear", "princess-cut-diamond": "princess", "radiant-cut-diamond": "radiant", "asscher-cut-diamond": "asscher", "marquise-cut-diamond": "marquise", "round-cut-diamond": "round" };
+const SHAPE_SLUG: [string, RegExp][] = [["cushion", /cushion/], ["oval", /(?:^|-)oval(?:-|$)/], ["emerald", /emerald-cut/], ["pear", /(?:^|-)pear(?:-|$)/], ["heart", /(?:^|-)heart-(?:shaped?|cut)(?:-|$)/], ["princess", /princess/], ["radiant", /radiant/], ["asscher", /asscher/], ["marquise", /marquise/], ["round", /(?:^|-)round(?:-|$)/]];
 // jewelry pieces and non-diamond stones: no loose-diamond calculator fits
 const NO_CALC = /moissanite|gemstone|bracelet|necklace|pendant|chain|bangle|cuff|signet|infinity|anniversary|wedding-band|bands-review/;
 const GENERAL_CATEGORIES = new Set(["diamond-clarity", "diamond-buying-guides", "market-value-price-trends", "diamond-retailer-reviews"]);
@@ -56,16 +52,16 @@ export function calcForPost(slug: string, category?: string): PostCalc | null {
   if (/(?:^|-)black-/.test(slug)) return null;
   // 3. selling a diamond
   if (/(?:^|-)(resale|resell|sell)(?:-|$)/.test(slug)) return withCount("/diamond-resale-value-calculator", "see what a diamond would resell for with our");
-  // 4. shapes with their own calculator (natural and lab): by category, then the shape named first in the slug
+  // 4. shapes with their own calculator (natural and lab): by category, then the shape named first in the slug.
+  // General guides filed under the round category ("2 carat diamond engagement ring", GIA reports) cover every shape.
+  const generalInRound = category === "round-cut-diamond" && !/(?:^|-)round(?:-|$)|hearts-and-arrows/.test(slug);
+  if (generalInRound) return withCount("/diamond-price-calculator", "see what any natural or lab diamond should cost with our");
   const shape = SHAPE_CATEGORY[category ?? ""] ?? earliest(slug, SHAPE_SLUG);
   if (shape) return withCount(SHAPE_CALC[shape].href, `see what any natural or lab ${SHAPE_CALC[shape].noun} should cost with our`);
   // 5. lab vs natural comparisons → the main calculator (it prices both); lab-grown posts → the lab calculator
   if (/lab-vs-natural|natural-vs-lab|lab-grown-vs-natural/.test(slug)) return withCount("/diamond-price-calculator", "see what any natural or lab diamond should cost with our");
   if (/(?:^|-)lab(?:-grown|-created)?-/.test(slug)) return withCount("/lab-diamond-price-calculator", "see what any lab-grown diamond should cost with our");
-  // 6. other shapes → the main diamond price calculator
-  const other = OTHER_SHAPE_CATEGORY[category ?? ""] ?? earliest(slug, OTHER_SHAPE_SLUG);
-  if (other) return withCount("/diamond-price-calculator", `see what any natural or lab ${other} diamond should cost with our`);
-  // 7. general diamond guides, and men's rings sized by carat
+  // 6. general diamond guides, and men's rings sized by carat
   if (GENERAL_CATEGORIES.has(category ?? "") || (category === "mens-diamond-rings" && /\d-carat/.test(slug))) return withCount("/diamond-price-calculator", "see what any natural or lab diamond should cost with our");
   return null; // e.g. men's rings: no loose-stone calculator fits
 }

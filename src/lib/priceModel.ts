@@ -33,7 +33,7 @@ export interface EstimateInput {
   carat: number;
   color: string;
   clarity: string;
-  cut?: string; // optional minimum cut grade (natural step cuts): "Good" | "Very Good" | "Ideal"
+  cut?: string; // optional minimum cut grade (natural): "Good" | "Very Good" | "Ideal" | "Excellent" (round)
 }
 
 export interface Estimate {
@@ -139,8 +139,9 @@ const COLOR_ORDER = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 const CLARITY_WORST_TO_BEST = ["I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF", "FL"];
 
 /** Blue Nile's Cut filter for a minimum cut grade ("and better"); no grade = every cut. */
+// Round: the store's "Ideal" filter value returns the Excellent-cut rounds (checked live 2026-12-21: 32 of 32 Excellent).
 export function cutParam(cut?: string): string {
-  return cut === "Ideal" ? "Ideal" : cut === "Very Good" ? "Very+Good,Ideal" : "Good,Very+Good,Ideal";
+  return cut === "Ideal" || cut === "Excellent" ? "Ideal" : cut === "Very Good" ? "Very+Good,Ideal" : "Good,Very+Good,Ideal";
 }
 
 /** Blue Nile search for this spec, in Blue Nile's own URL format (same as their filter links):

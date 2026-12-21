@@ -78,23 +78,10 @@ const nav: NavItem[] = [
           links: [
             { label: "Diamond Prices", href: "/diamond-prices" },
             { label: "Lab vs Natural", href: "/lab-grown-vs-natural-diamond-price" },
-            { label: "Price Calculator", href: "/diamond-price-calculator" },
-            { label: "Resale Calculator", href: "/diamond-resale-value-calculator" },
+            { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
-            { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
-            { label: "Cushion Cut Diamond Price Calculator", href: "/cushion-cut-diamond-price-calculator" },
-            { label: "Pear Diamond Price Calculator", href: "/pear-diamond-price-calculator" },
-            { label: "Heart Diamond Price Calculator", href: "/heart-diamond-price-calculator" },
-            { label: "Princess Cut Diamond Price Calculator", href: "/princess-cut-diamond-price-calculator" },
-            { label: "Radiant Cut Diamond Price Calculator", href: "/radiant-cut-diamond-price-calculator" },
-            { label: "Asscher Cut Diamond Price Calculator", href: "/asscher-cut-diamond-price-calculator" },
-            { label: "Marquise Diamond Price Calculator", href: "/marquise-diamond-price-calculator" },
-            { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
-            { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
-            { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
-            { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
-            { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
-            { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
+            { label: "Resale Value Calculator", href: "/diamond-resale-value-calculator" },
+            { label: "All Calculators", href: "/calculators" },
           ],
         },
       ],
@@ -147,6 +134,7 @@ const nav: NavItem[] = [
         {
           heading: "Round Diamond Deep Dive",
           links: [
+            { label: "Round Price Calculator", href: "/round-diamond-price-calculator" },
             { label: "1ct Price Audit", href: "/1-carat-round-diamond-price" },
             { label: "Round vs Oval", href: "/round-diamond-vs-oval-diamond" },
             { label: "Hearts & Arrows", href: "/hearts-and-arrows-diamond" },
@@ -427,46 +415,38 @@ const nav: NavItem[] = [
   {
     label: "Calculators",
     mega: {
-      featured: [],
+      featured: [
+        { src: "emerald-cut-diamond-price-calculator.jpg", alt: "Emerald cut diamond prices by carat, color, clarity and cut, natural and lab", href: "/emerald-cut-diamond-price-calculator", label: "Emerald Cut Diamond Price Calculator" },
+        { src: "oval-diamond-price-calculator.jpg", alt: "Oval diamond prices by carat, color, clarity and cut, natural and lab", href: "/oval-diamond-price-calculator", label: "Oval Diamond Price Calculator" },
+        { src: "cushion-cut-diamond-price-calculator.jpg", alt: "Cushion cut diamond prices for modified and brilliant cushions, natural and lab", href: "/cushion-cut-diamond-price-calculator", label: "Cushion Cut Diamond Price Calculator" },
+      ],
       sections: [
         {
-          heading: "Diamond Calculators",
+          heading: "Main Calculators",
           links: [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
-            { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
-            { label: "Oval Diamond Price Calculator", href: "/oval-diamond-price-calculator" },
-            { label: "Cushion Cut Diamond Price Calculator", href: "/cushion-cut-diamond-price-calculator" },
-            { label: "Pear Diamond Price Calculator", href: "/pear-diamond-price-calculator" },
-            { label: "Heart Diamond Price Calculator", href: "/heart-diamond-price-calculator" },
-            { label: "Princess Cut Diamond Price Calculator", href: "/princess-cut-diamond-price-calculator" },
-            { label: "Radiant Cut Diamond Price Calculator", href: "/radiant-cut-diamond-price-calculator" },
-            { label: "Asscher Cut Diamond Price Calculator", href: "/asscher-cut-diamond-price-calculator" },
-            { label: "Marquise Diamond Price Calculator", href: "/marquise-diamond-price-calculator" },
-            { label: "Emerald Cut Diamond Price Calculator", href: "/emerald-cut-diamond-price-calculator" },
+            { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
-          ],
-        },
-        {
-          heading: "Colored Diamond Calculators",
-          links: [
-            { label: "Pink Diamond Price Calculator", href: "/pink-diamond-price-calculator" },
-            { label: "Red Diamond Price Calculator", href: "/red-diamond-price-calculator" },
-            { label: "Blue Diamond Price Calculator", href: "/blue-diamond-price-calculator" },
-            { label: "Yellow Diamond Price Calculator", href: "/yellow-diamond-price-calculator" },
-            { label: "Green Diamond Price Calculator", href: "/green-diamond-price-calculator" },
-            { label: "Purple Diamond Price Calculator", href: "/purple-diamond-price-calculator" },
-            { label: "Orange Diamond Price Calculator", href: "/orange-diamond-price-calculator" },
-            { label: "Brown Diamond Price Calculator", href: "/brown-diamond-price-calculator" },
-          ],
-        },
-        {
-          heading: "Gemstone Calculators",
-          links: [
             { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
             { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
             { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
             { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
+          ],
+        },
+        {
+          heading: "Price by Shape",
+          links: [
+            { label: "Round", href: "/round-diamond-price-calculator" },
+            { label: "Oval", href: "/oval-diamond-price-calculator" },
+            { label: "Cushion", href: "/cushion-cut-diamond-price-calculator" },
+            { label: "Pear", href: "/pear-diamond-price-calculator" },
+            { label: "Princess", href: "/princess-cut-diamond-price-calculator" },
+            { label: "Emerald Cut", href: "/emerald-cut-diamond-price-calculator" },
+            { label: "Radiant", href: "/radiant-cut-diamond-price-calculator" },
+            { label: "Asscher", href: "/asscher-cut-diamond-price-calculator" },
+            { label: "Marquise", href: "/marquise-diamond-price-calculator" },
+            { label: "Heart", href: "/heart-diamond-price-calculator" },
           ],
         },
       ],
@@ -650,7 +630,7 @@ export default function Header() {
           }}
         >
           <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "2rem 2rem 2.25rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: activeMega.featured.length > 0 ? "2fr 1px 1fr" : "1fr", gap: "0 2.5rem" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: activeMega.featured.length > 0 ? "2fr 1px 1fr" : "1fr", gap: "0 2.5rem" }}>
 
               {/* Left — featured image cards (hidden when empty) */}
               {activeMega.featured.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1.5rem" }}>
@@ -793,6 +773,17 @@ export default function Header() {
                   {/* Accordion content */}
                   {mobileExpanded === item.label && (
                     <div style={{ background: "#fafafa", paddingBottom: "8px" }}>
+                      {/* featured images: a swipeable row, same pictures as the desktop menu */}
+                      {item.mega.featured.length > 0 && (
+                        <div className="m-feat-row" style={{ display: "flex", gap: "12px", overflowX: "auto", padding: "14px 20px 6px 32px", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
+                          {item.mega.featured.map((img) => (
+                            <Link key={img.href} href={img.href} className="m-feat-card" style={{ flex: "0 0 62%", maxWidth: "240px", scrollSnapAlign: "start", textDecoration: "none" }} onClick={() => { setMobileOpen(false); setMobileExpanded(null); }}>
+                              <img src={`/images/${img.src}`} alt={img.alt} loading="lazy" decoding="async" style={{ width: "100%", aspectRatio: "3/2", objectFit: "cover", display: "block" }} />
+                              <span style={{ display: "block", fontFamily: "var(--body)", fontSize: "0.76rem", fontWeight: 600, color: "#111", lineHeight: 1.3, marginTop: "6px" }}>{img.label}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                       {item.mega.sections.map((section) => (
                         <div key={section.heading}>
                           <p style={{
@@ -803,13 +794,15 @@ export default function Header() {
                           }}>
                             {section.heading}
                           </p>
+                          {/* short labels (shapes, colors) sit two per row */}
+                          <div style={section.links.every((l) => l.label.length <= 14) ? { display: "grid", gridTemplateColumns: "1fr 1fr" } : undefined}>
                           {section.links.map((link) => (
                             <Link
                               key={link.href}
                               href={link.href}
                               style={{
-                                display: "block", padding: "8px 20px 8px 32px",
-                                fontFamily: "var(--body)", fontSize: "0.85rem",
+                                display: "block", padding: "11px 20px 11px 32px",
+                                fontFamily: "var(--body)", fontSize: "0.88rem",
                                 color: "#444", textDecoration: "none",
                               }}
                               onClick={() => { setMobileOpen(false); setMobileExpanded(null); }}
@@ -817,6 +810,7 @@ export default function Header() {
                               {link.label}
                             </Link>
                           ))}
+                          </div>
                         </div>
                       ))}
                       {item.mega.viewAll && (

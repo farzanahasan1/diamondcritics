@@ -56,13 +56,19 @@ const STEP_CUTS = ["emerald", "asscher"];
 const CUSHION_TYPES = [{ key: "cushion", label: "Modified brilliant" }, { key: "cushion-brilliant", label: "Brilliant" }];
 // Shapes where the cut grade moves the price enough to ask for it: step cuts show every flaw in the cut,
 // and a well-cut oval, pear or marquise has less bow-tie (in our data an Ideal sells for about 13% (oval), 7% (pear) and 8% (marquise) more than a Good).
-const CUT_SHAPES = [...STEP_CUTS, "oval", "pear", "marquise"];
-// How much more an Ideal costs than a Good on this shape, from the natural model
-const idealOverGood = (shape: string) => {
-  const sc = (NM.effects as { shapeCut?: Record<string, Record<string, number>> }).shapeCut?.[shape];
-  return sc && sc.Ideal !== undefined && sc.Good !== undefined ? Math.round((Math.exp(sc.Ideal - sc.Good) - 1) * 100) : null;
+// Rounds carry the grading lab's own cut grade, topped by Excellent: a Very Good round sells for about 11% less at the same grades.
+const CUT_SHAPES = [...STEP_CUTS, "oval", "pear", "marquise", "round"];
+// The best cut grade a shape is sold with: GIA grades round cuts up to Excellent; fancy shapes are listed up to Ideal
+const topCut = (shape: string) => (shape === "round" ? "Excellent" : "Ideal");
+// How much more the best cut costs than the next grade down that prices differently, from the natural model
+const topCutPremium = (shape: string): { pct: number; vs: string } | null => {
+  const sc = (NM.effects as { shapeCut?: Record<string, Record<string, number>> }).shapeCut?.[shape], top = topCut(shape);
+  if (!sc || sc[top] === undefined) return null;
+  const vs = shape === "round" ? "Very Good" : "Good";
+  return sc[vs] === undefined ? null : { pct: Math.round((Math.exp(sc[top] - sc[vs]) - 1) * 100), vs };
 };
-const CUT_CHOICES = [{ key: "", label: "Any" }, { key: "Good", label: "Good" }, { key: "Very Good", label: "Very Good" }, { key: "Ideal", label: "Ideal" }];
+const cutChoices = (shape: string) => [{ key: "", label: "Any" }, { key: "Good", label: "Good" }, { key: "Very Good", label: "Very Good" }, { key: topCut(shape), label: topCut(shape) }];
+const CUT_KEYS = ["Good", "Very Good", "Ideal", "Excellent"];
 const MIN_CT = 0.3, MAX_CT = 10;
 const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 const CONF: Record<Estimate["confidence"], { label: string; note: string }> = {
@@ -84,6 +90,8 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const [copied, setCopied] = useState(false);
   // Natural step cuts, ovals, pears and marquises get a cut grade choice (see CUT_SHAPES).
   const showCut = origin === "natural" && CUT_SHAPES.includes(shape);
+  // a cut grade the shape isn't sold with (Excellent after switching from round to oval) counts as "Any"
+  const cutOk = !cut || cutChoices(shape).some((c) => c.key === cut);
   const setCt = (v: number) => { const c = Math.min(MAX_CT, Math.max(MIN_CT, Math.round(v * 100) / 100)); setCarat(c); setCaratText(c.toFixed(2)); };
 
   // Read a shared link once (?origin=natural&shape=oval&ct=1.5&color=G&clarity=VS1&cut=Ideal).
@@ -95,10 +103,10 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
     const c = parseFloat(q.get("ct") || ""); if (c > 0) setCt(c);
     const co = q.get("color"); if (co && COLORS.includes(co)) setColor(co);
     const cl = q.get("clarity"); if (cl && CLARITIES.includes(cl)) setClarity(cl);
-    const cu = q.get("cut"); if (cu && CUT_CHOICES.some((x) => x.key === cu)) setCut(cu);
+    const cu = q.get("cut"); if (cu && CUT_KEYS.includes(cu)) setCut(cu);
   }, [fixedShape]);
 
-  const input = useMemo(() => ({ origin, shape, carat, color, clarity, ...(showCut && cut ? { cut } : {}) }), [origin, shape, carat, color, clarity, showCut, cut]);
+  const input = useMemo(() => ({ origin, shape, carat, color, clarity, ...(showCut && cut && cutOk ? { cut } : {}) }), [origin, shape, carat, color, clarity, showCut, cut, cutOk]);
   const i = useDeferredValue(input); // slider drags stay smooth; prices follow a beat later
   useEffect(() => {
     const q = new URLSearchParams({ origin: i.origin, ...(fixedShape ? (i.shape !== fixedShape ? { type: "brilliant" } : {}) : { shape: i.shape }), ct: i.carat.toFixed(2), color: i.color, clarity: i.clarity, ...(i.cut ? { cut: i.cut } : {}) });
@@ -289,13 +297,13 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
           {showCut && (<>
             <span style={{ ...label, marginTop: "1.35rem" }}>{num()}. Cut</span>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: "6px" }}>
-              {CUT_CHOICES.map((c) => (
-                <button key={c.key} type="button" aria-pressed={cut === c.key} onClick={() => setCut(c.key)} className="dcu-btn" style={{ padding: "10px 0", whiteSpace: "nowrap", fontSize: "clamp(0.72rem, 3.2vw, 0.8rem)" }}>{c.label}</button>
+              {cutChoices(shape).map((c) => (
+                <button key={c.key} type="button" aria-pressed={(cutOk ? cut : "") === c.key} onClick={() => setCut(c.key)} className="dcu-btn" style={{ padding: "10px 0", whiteSpace: "nowrap", fontSize: "clamp(0.72rem, 3.2vw, 0.8rem)" }}>{c.label}</button>
               ))}
             </div>
             <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "0.6rem", marginBottom: 0 }}>
-              {STEP_CUTS.includes(shape) ? "A step cut can\u2019t hide a poor cut." : "A better cut means more sparkle and less bow-tie."}
-              {(idealOverGood(shape) ?? 0) > 0 ? ` Ideal costs about ${idealOverGood(shape)}% more than Good.` : ""}{" \u201cAny\u201d prices the usual mix."}
+              {STEP_CUTS.includes(shape) ? "A step cut can\u2019t hide a poor cut." : shape === "round" ? "Cut decides how much a round sparkles." : "A better cut means more sparkle and less bow-tie."}
+              {(topCutPremium(shape)?.pct ?? 0) > 0 ? ` ${topCut(shape)} costs about ${topCutPremium(shape)!.pct}% more than ${topCutPremium(shape)!.vs}.` : ""}{" \u201cAny\u201d prices the usual mix."}
             </p>
           </>)}
 

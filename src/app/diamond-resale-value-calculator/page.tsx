@@ -278,6 +278,7 @@ export default function DiamondResaleCalculatorPage() {
             {[
               ["/diamond-price-calculator", "Diamond Price Calculator"],
               ["/lab-diamond-price-calculator", "Lab Diamond Price Calculator"],
+              ["/round-diamond-price-calculator", "Round Diamond Price Calculator"],
               ["/oval-diamond-price-calculator", "Oval Diamond Price Calculator"],
               ["/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator"],
               ["/pear-diamond-price-calculator", "Pear Diamond Price Calculator"],

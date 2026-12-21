@@ -167,7 +167,7 @@ export type LinkPlan = { caratFrom: string; caratTo: string; color: string; clar
 
 /** Cut grades a "this cut and better" filter lets through, as names in the model's cut list. */
 export function cutsAtLeast(cut?: string | null): string[] | null {
-  return cut === "Ideal" ? ["Ideal"] : cut === "Very Good" ? ["Ideal", "Excellent", "Very Good"] : null;
+  return cut === "Ideal" ? ["Ideal"] : cut === "Excellent" ? ["Ideal", "Excellent"] : cut === "Very Good" ? ["Ideal", "Excellent", "Very Good"] : null;
 }
 
 /** How many of our real stones a link would show (size range, this color/clarity or better, price window, optional lab). */
@@ -205,5 +205,11 @@ function linkPlanCore(m: LabModel, rows: LabRow[], i: { carat: number; color: st
   const p = { ...exact, ...range(i.carat, 0.2) };
   for (let q = m.clarities.indexOf(i.clarity) + 1; q < m.clarities.length; q++) { p.clarity = m.clarities[q]; if (rowsInLink(m, rows, p, 0, Infinity, lab) > 0) return { ...p, win: null }; }
   for (let c = m.colors.indexOf(i.color) + 1; c < m.colors.length; c++) { p.color = m.colors[c]; if (rowsInLink(m, rows, p, 0, Infinity, lab) > 0) return { ...p, win: null }; }
+  // 4) still nothing (a size gap in our data, e.g. lab rounds between 0.34 and 0.55 ct): widen the size window,
+  //    exact grades first, then any grade
+  for (const spread of [0.35, 0.5, 0.75]) {
+    const w = { ...exact, ...range(i.carat, spread) }; if (rowsInLink(m, rows, w, 0, Infinity, lab) > 0) return { ...w, win: null };
+    const any = { ...w, color: p.color, clarity: p.clarity }; if (rowsInLink(m, rows, any, 0, Infinity, lab) > 0) return { ...any, win: null };
+  }
   return { ...exact, win: null };
 }

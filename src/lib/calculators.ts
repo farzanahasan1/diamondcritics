@@ -19,6 +19,7 @@ const diamondN = natN + labN;
 const coloredN = (cModel as { total: number }).total;
 const emeraldCutN = (nModel as { counts: Record<string, number> }).counts.emerald + (lModel as { counts: Record<string, number> }).counts.emerald;
 const ovalN = (nModel as { counts: Record<string, number> }).counts.oval + (lModel as { counts: Record<string, number> }).counts.oval;
+const roundN = (nModel as { counts: Record<string, number> }).counts.round + (lModel as { counts: Record<string, number> }).counts.round;
 const marquiseN = (nModel as { counts: Record<string, number> }).counts.marquise + (lModel as { counts: Record<string, number> }).counts.marquise;
 const asscherN = (nModel as { counts: Record<string, number> }).counts.asscher + (lModel as { counts: Record<string, number> }).counts.asscher;
 const radiantN = (nModel as { counts: Record<string, number> }).counts.radiant + (lModel as { counts: Record<string, number> }).counts.radiant;
@@ -45,6 +46,8 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "Price a lab-grown diamond by shape, carat, color, clarity and grading lab, with resale and natural side by side." },
   { href: "/emerald-cut-diamond-price-calculator", name: "Emerald Cut Diamond Price Calculator", image: "/images/emerald-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: emeraldCutN,
     blurb: "Price a natural or lab-grown emerald cut diamond by carat, color and clarity." },
+  { href: "/round-diamond-price-calculator", name: "Round Diamond Price Calculator", image: "/images/round-diamond-price-calculator.jpg", kind: "Diamond", listings: roundN,
+    blurb: "Price a natural or lab-grown round diamond by carat, color, clarity and cut, with a price chart by carat." },
   { href: "/oval-diamond-price-calculator", name: "Oval Diamond Price Calculator", image: "/images/oval-diamond-price-calculator.jpg", kind: "Diamond", listings: ovalN,
     blurb: "Price a natural or lab-grown oval diamond by carat, color, clarity and cut." },
   { href: "/cushion-cut-diamond-price-calculator", name: "Cushion Cut Diamond Price Calculator", image: "/images/cushion-cut-diamond-price-calculator.jpg", kind: "Diamond", listings: cushionN,

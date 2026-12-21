@@ -314,7 +314,7 @@ export default function LabDiamondPriceCalculatorPage() {
 
           <h2 style={h2Style}>Lab Diamond Price by Shape</h2>
           <p style={pStyle}>
-            {LAB_SHAPE_LABEL[cheapestShape[0]]} is the cheapest lab shape per carat in our data. That&apos;s the opposite of natural diamonds, where round is among the priciest shapes. Our <Link href="/oval-diamond-price-calculator" style={gold}>oval</Link>, <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion</Link>, <Link href="/pear-diamond-price-calculator" style={gold}>pear</Link>, <Link href="/heart-diamond-price-calculator" style={gold}>heart</Link>, <Link href="/princess-cut-diamond-price-calculator" style={gold}>princess</Link>, <Link href="/radiant-cut-diamond-price-calculator" style={gold}>radiant</Link>, <Link href="/asscher-cut-diamond-price-calculator" style={gold}>asscher</Link>, <Link href="/marquise-diamond-price-calculator" style={gold}>marquise</Link> and <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut</Link> calculators price each shape in more detail.
+            {LAB_SHAPE_LABEL[cheapestShape[0]]} is the cheapest lab shape per carat in our data. That&apos;s the opposite of natural diamonds, where round is among the priciest shapes. Our <Link href="/round-diamond-price-calculator" style={gold}>round</Link>, <Link href="/oval-diamond-price-calculator" style={gold}>oval</Link>, <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion</Link>, <Link href="/pear-diamond-price-calculator" style={gold}>pear</Link>, <Link href="/heart-diamond-price-calculator" style={gold}>heart</Link>, <Link href="/princess-cut-diamond-price-calculator" style={gold}>princess</Link>, <Link href="/radiant-cut-diamond-price-calculator" style={gold}>radiant</Link>, <Link href="/asscher-cut-diamond-price-calculator" style={gold}>asscher</Link>, <Link href="/marquise-diamond-price-calculator" style={gold}>marquise</Link> and <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut</Link> calculators price each shape in more detail.
           </p>
           <Table
             head={["Shape (2 ct, G-VS1, IGI)", "Middle price", "Real lab example", "What this means"]}
@@ -488,6 +488,7 @@ export default function LabDiamondPriceCalculatorPage() {
               ["/calculators", "All Calculators"],
               ["/diamond-price-calculator", "Diamond Price Calculator"],
               ["/diamond-resale-value-calculator", "Diamond Resale Calculator"],
+              ["/round-diamond-price-calculator", "Round Diamond Price Calculator"],
               ["/oval-diamond-price-calculator", "Oval Diamond Price Calculator"],
               ["/cushion-cut-diamond-price-calculator", "Cushion Cut Diamond Price Calculator"],
               ["/pear-diamond-price-calculator", "Pear Diamond Price Calculator"],
