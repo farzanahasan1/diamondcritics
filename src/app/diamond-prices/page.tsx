@@ -6,7 +6,6 @@ import { AnswerBox, Ext, FaqList, Go, H2, Hero, P, Para, Quote, Table, Verdict, 
 import { LAB_PRICE_SHAPES, LAB_PRICE_NAME, type LabPriceShape } from "@/lib/labPricePages";
 import { sectionPath } from "@/lib/priceSection";
 // the hub links down to its 20 shape price pages
-const labGuidePath = (sh: LabPriceShape) => sectionPath("lab-grown", sh);
 const guideText = (sh: LabPriceShape) => `Lab grown ${LAB_PRICE_NAME[sh].toLowerCase()} diamond prices`;
 
 // /diamond-prices — the price-chart hub. It also carries the text of the retired "Diamond Prices" post (March 2026 market
@@ -62,8 +61,7 @@ const COLOR_NOTE: Record<string, string> = {
   J: "Warm tint. Pick a yellow-gold setting.", K: "Clearly warm. Cheapest here.",
 };
 
-const YEAR = new Date().getFullYear();
-const TITLE = `Diamond Prices Today (${YEAR}): Price Chart, News & Per Carat`;
+const TITLE = "Diamond Prices Today (Updated): Price Chart, News & Per Carat";
 const DESC = `Diamond prices today from ${ROUNDED} real listings: price per carat, charts by shape and color, diamond price news, and what $10k buys.`;
 export const metadata: Metadata = {
   title: { absolute: TITLE }, description: DESC, alternates: { canonical: URL },
@@ -116,23 +114,25 @@ function Stat({ big, label, href }: { big: number; label: string; href: string }
     </div>
   );
 }
-/** lab-grown photo cards: photo + 1 ct lab price → the stones; name → that shape's lab-grown price page */
-function LabCards() {
+/** photo cards: photo + 1 ct price → the stones; name → that shape's price page */
+function ShapeCards({ origin }: { origin: "natural" | "lab-grown" }) {
+  const lab = origin === "lab-grown";
   return (
     <div style={{ ...GRID, gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))" }}>
       {LAB_PRICE_SHAPES.map((sh) => {
-        const k = K[sh], l = k.lab(1), store = k.labUrl(1), name = LAB_PRICE_NAME[sh];
+        const k = K[sh], name = LAB_PRICE_NAME[sh];
+        const v = lab ? k.lab(1).typical : k.nat(1).typical, store = lab ? k.labUrl(1) : k.natUrl(1);
         return (
           <div key={sh} style={{ ...CARD, display: "flex", flexDirection: "column" }}>
-            <a href={store} target="_blank" rel="sponsored noopener noreferrer" aria-label={`See lab-grown ${name.toLowerCase()} diamonds`}>
+            <a href={store} target="_blank" rel="sponsored noopener noreferrer" aria-label={`See ${lab ? "lab-grown" : "natural"} ${name.toLowerCase()} diamonds`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/images/shapes/${IMG[sh]}-diamond.jpg`} alt={`${name} diamond, top view`} width={400} height={400} loading="lazy" style={{ width: "100%", height: "auto", aspectRatio: "1 / 1", display: "block" }} />
             </a>
             <div style={{ padding: "0.75rem 0.85rem 0.85rem", display: "flex", flexDirection: "column", gap: "0.2rem", flex: 1 }}>
               <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", fontWeight: 700, color: "#111", margin: 0 }}>{name}</p>
-              <p style={{ fontFamily: "var(--heading)", fontSize: "1.3rem", fontWeight: 300, margin: 0 }}><P v={l.typical} href={store} /></p>
-              <p style={small}>1 ct lab · {pct1((l.typical / k.nat(1).typical) * 100)}% of natural</p>
-              <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", margin: "auto 0 0", paddingTop: "0.35rem" }}><Go href={labGuidePath(sh)}>{guideText(sh)}</Go></p>
+              <p style={{ fontFamily: "var(--heading)", fontSize: "1.3rem", fontWeight: 300, margin: 0 }}><P v={v} href={store} /></p>
+              <p style={small}>{lab ? `1 ct lab · ${pct1((v / k.nat(1).typical) * 100)}% of natural` : `1 ct natural · G-VS1`}</p>
+              <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", margin: "auto 0 0", paddingTop: "0.35rem" }}><Go href={sectionPath(origin, sh)}>{lab ? guideText(sh) : `Natural ${name.toLowerCase()} diamond prices`}</Go></p>
             </div>
           </div>
         );
@@ -174,7 +174,8 @@ export default function DiamondPricesPage() {
           <Verdict>A natural 2 carat costs about {(n2.typical / n1.typical).toFixed(1)} times a 1 carat, not twice as much. Size is the steepest price driver, so pick your carat first.</Verdict>
 
           <H2>Diamond Price Chart by Carat and Shape</H2>
-          <Para>Here is every popular shape at five sizes, natural, G color, VS1 clarity. Read across to see how fast price climbs with weight. Read down to compare shapes at one size.</Para>
+          <Para>Here is every popular shape at five sizes, natural, G color, VS1 clarity. Read across to see how fast price climbs with weight. Read down to compare shapes at one size. Tap a shape name for its full natural price guide.</Para>
+          <ShapeCards origin="natural" />
           <Table head={["Shape", "0.5 ct", "1 ct", "1.5 ct", "2 ct", "3 ct", "What this means"]}
             rows={LAB_PRICE_SHAPES.map((sh) => {
               const k = K[sh], one = k.nat(1).typical;
@@ -206,11 +207,11 @@ export default function DiamondPricesPage() {
 
           <H2>Lab Grown Diamond Prices by Shape</H2>
           <Para>Lab-grown diamonds are real diamonds, made above ground. They cost {pct1(SHARE_LO)}% to {pct1(SHARE_HI)}% of natural at 1 carat, depending on shape. Tap a photo to see real stones. Each shape name opens its lab-grown guide with live prices.</Para>
-          <LabCards />
+          <ShapeCards origin="lab-grown" />
           <Table head={["Shape", "1 ct", "1.5 ct", "2 ct", "3 ct", "What this means"]}
             rows={LAB_PRICE_SHAPES.map((sh) => {
               const k = K[sh], share = (k.lab(1).typical / k.nat(1).typical) * 100;
-              return [<Go key="s" href={labGuidePath(sh)}>{LAB_PRICE_NAME[sh]}</Go>, ...[1, 1.5, 2, 3].map((ct) => (k.hasLab(ct) ? <P key={ct} v={k.lab(ct).typical} href={k.labUrl(ct)} /> : "—")),
+              return [<Go key="s" href={sectionPath("lab-grown", sh)}>{LAB_PRICE_NAME[sh]}</Go>, ...[1, 1.5, 2, 3].map((ct) => (k.hasLab(ct) ? <P key={ct} v={k.lab(ct).typical} href={k.labUrl(ct)} /> : "—")),
                 `${pct1(share)}% of natural at 1 ct. ${share < 9 ? "The biggest lab saving." : share > 12 ? "A smaller saving, still huge." : "Typical lab saving."}`];
             })} />
           <Verdict>Lab prices bunch close together across shapes, unlike natural. Shape barely moves a lab price, so pick the shape you love. Lab prices date from {LAB_UPDATED} and fall fast, so check the live listing.</Verdict>
@@ -240,8 +241,8 @@ export default function DiamondPricesPage() {
           <Verdict>Buy natural for rarity and better resale. Buy lab-grown for size per dollar, knowing its price will likely keep dropping. Our <Go href="/lab-grown-vs-natural-diamond-price">lab-grown vs natural price guide</Go> covers the trade-off.</Verdict>
           <Quote>I tell clients the same thing every time. A lab-grown stone is a great ring, not an investment. If resale matters to you, buy natural and buy it well.</Quote>
 
-          <H2>{`Diamond Price News: ${monthYear(REPORT_DATE)} Market Report`}</H2>
-          <Para>This is our market report from {monthYear(REPORT_DATE)}. Its figures are from that month, not today; the tables above show current prices.</Para>
+          <H2>Diamond Price News: Latest Market Report</H2>
+          <Para>Our latest market report was published in {monthYear(REPORT_DATE)}. Its figures are from that month. The tables above show current prices.</Para>
           <div className="prose-article" dangerouslySetInnerHTML={{ __html: REPORT_HTML }} />
 
           <H2>How We Track Diamond Prices</H2>
