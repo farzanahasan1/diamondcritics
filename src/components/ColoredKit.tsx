@@ -2,6 +2,7 @@
 import Link from "next/link";
 import ColoredDiamondCalculator from "@/components/ColoredDiamondCalculator";
 import cModel from "@/data/colored-model.json";
+import { fullFacts } from "@/lib/coloredFacts";
 import {
   coloredBand, coloredSearchUrl, coloredStoneUrl, hasEstimate, caratRange, modifiersFor,
   COLOR_LABEL, COLORED_PAGES, type ColoredModel, type ColoredStone, type ColorKey, type Kind, type KindFacts,
@@ -20,7 +21,7 @@ type Opt = { intensity?: string; clarity?: string; shape?: string; modifier?: st
 
 /** Everything a color page needs: reference grades (the most common in our data), bands, links, real stones. */
 export function kit(color: ColorKey) {
-  const facts = (k: Kind): KindFacts => CM.facts[color][k === "lab" ? "Lab" : "Natural"];
+  const facts = (k: Kind): KindFacts => fullFacts(CM, color, k === "lab" ? "Lab" : "Natural");
   const top = (l?: [string, number][]) => (l ?? [])[0]?.[0] ?? "";
   const ref = (k: Kind) => {
     const f = facts(k);

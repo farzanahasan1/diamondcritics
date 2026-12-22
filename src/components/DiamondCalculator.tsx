@@ -11,17 +11,18 @@ import { M, LM, NM, COLORS, CLARITIES, monthYear, freshNat, freshLab, priceAny }
 import { CALC_CSS, COLOR_HELP, CLARITY_HELP, PriceMeter, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
 import MoreDetails, { EMPTY_DET, hasRatio, parseNum, vs, type DetText } from "@/components/MoreDetails";
 import { FLUORS, FINISH, GROUPS, detailEffect, detailParams, loadDetailModel, loadDetailRows, planWithDetails, type DetailFilter, type DetailModel, type Details, type DetRow, type Group } from "@/lib/detailModel";
+import { loadData } from "@/lib/packedData";
 
 const labRowsCache: Record<string, LabRow[]> = {};
 const natRowsCache: Record<string, LabRow[]> = {};
 async function loadNatRows(shape: string): Promise<LabRow[]> {
   if (natRowsCache[shape]) return natRowsCache[shape];
-  try { natRowsCache[shape] = await (await fetch(`/data/natural-stones-${shape}.json`)).json(); } catch { natRowsCache[shape] = []; }
+  try { natRowsCache[shape] = await loadData(`natural-stones-${shape}`); } catch { natRowsCache[shape] = []; }
   return natRowsCache[shape];
 }
 async function loadLabRows(shape: string): Promise<LabRow[]> {
   if (labRowsCache[shape]) return labRowsCache[shape];
-  try { labRowsCache[shape] = await (await fetch(`/data/lab-stones-${shape}.json`)).json(); } catch { labRowsCache[shape] = []; }
+  try { labRowsCache[shape] = await loadData(`lab-stones-${shape}`); } catch { labRowsCache[shape] = []; }
   return labRowsCache[shape];
 }
 // A result link for a pick outside the fresh price model (e.g. a 0.5 ct lab or 8 ct natural): planned on our real
@@ -47,7 +48,7 @@ const andList = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).
 let stonesCache: StoneRow[] | null = null;
 async function loadStones(): Promise<StoneRow[]> {
   if (stonesCache) return stonesCache;
-  try { stonesCache = (await (await fetch("/data/calc-stones.json")).json()).stones as StoneRow[]; } catch { stonesCache = []; }
+  try { stonesCache = (await loadData("calc-stones")).stones as StoneRow[]; } catch { stonesCache = []; }
   return stonesCache;
 }
 

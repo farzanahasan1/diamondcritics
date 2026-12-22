@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import lModel from "@/data/lab-model.json";
 import cModel from "@/data/colored-model.json";
-import blueRows from "../../../public/data/colored-stones-blue.json";
+import blueRows from "../../../data-private/colored-stones-blue.json";
 import { labBand, labSearchUrl, type LabModel } from "@/lib/labModel";
 import sModel from "@/data/sapphire-model.json";
 import { sapphireBand, type SapphireModel } from "@/lib/sapphireModel";

@@ -2,8 +2,8 @@
 // length-to-width ratio, on top of the main natural model (src/data/natural-model.json).
 //   node scripts/build-detail-model.mjs            (DRY=1: test only, no files written)
 // Reads  ../diamondcritics-data/dc-detail-diamonds-2026-12-21.csv (43,812 natural stones with full specs)
-// Writes public/data/natural-detail-model.json   (loaded by the calculators only when "More details" is used)
-//        public/data/natural-details-<shape>.json (per stone: id + details, so result links can be checked)
+// Writes data-private/natural-detail-model.json   (loaded by the calculators only when "More details" is used)
+//        data-private/natural-details-<shape>.json (per stone: id + details, so result links can be checked)
 //
 // Method:
 //  1. For every stone, the main model's price for its shape, size, color, clarity and lab (the "Any" price).
@@ -359,12 +359,12 @@ const out = {
     byShape: Object.fromEntries(Object.entries(rep).map(([k, r]) => [k, [r.n, +med(r.base).toFixed(4), +med(r.B).toFixed(4)]])) },
 };
 if (!process.env.DRY) {
-  fs.writeFileSync(path.join(ROOT, "public/data/natural-detail-model.json"), JSON.stringify(out));
+  fs.writeFileSync(path.join(ROOT, "data-private/natural-detail-model.json"), JSON.stringify(out));
   for (const sh of SHAPES) {
     const rows = stones.filter((s) => s.shape === sh).map((s) => [s.id, FLUORS.indexOf(s.fluor), FINISH.indexOf(s.polish), FINISH.indexOf(s.sym), s.depth, s.table, s.ratio]);
-    fs.writeFileSync(path.join(ROOT, `public/data/natural-details-${sh}.json`), JSON.stringify(rows));
+    fs.writeFileSync(path.join(ROOT, `data-private/natural-details-${sh}.json`), JSON.stringify(rows));
   }
-  console.log("wrote public/data/natural-detail-model.json", (fs.statSync(path.join(ROOT, "public/data/natural-detail-model.json")).size / 1024).toFixed(0) + " KB");
+  console.log("wrote data-private/natural-detail-model.json", (fs.statSync(path.join(ROOT, "data-private/natural-detail-model.json")).size / 1024).toFixed(0) + " KB");
 }
 if (process.env.DIAG) {
   const sh = process.env.DIAG;

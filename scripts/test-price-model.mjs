@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import { estimatePrice, blueNileSearchUrl, findMatches, buyingTips } from "../src/lib/priceModel.ts";
 const model = JSON.parse(fs.readFileSync(new URL("../src/data/price-model.json", import.meta.url)));
-const { stones } = JSON.parse(fs.readFileSync(new URL("../public/data/calc-stones.json", import.meta.url)));
+const { stones } = JSON.parse(fs.readFileSync(new URL("../data-private/calc-stones.json", import.meta.url)));
 let fail = 0;
 const C = model.colors.slice(0, 8), Q = model.clarities.slice(0, 8), CT = [0.3, 0.5, 0.75, 0.9, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 7, 10];
 // 1. monotonic: better color/clarity never cheaper; bigger never cheaper

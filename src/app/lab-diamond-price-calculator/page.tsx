@@ -4,12 +4,13 @@ import LabPriceCalculator from "@/components/LabPriceCalculator";
 import lModel from "@/data/lab-model.json";
 import dModel from "@/data/price-model.json";
 import { labBand, labStoneUrl, labSearchUrl, LAB_SHAPE_LABEL, type LabModel, type LabStone } from "@/lib/labModel";
+import { factsFor } from "@/lib/shapePageKit";
 import { estimatePrice, blueNileSearchUrl, type PriceModel } from "@/lib/priceModel";
 import { SOURCES, LAB } from "@/lib/resale";
 
 const M = lModel as unknown as LabModel;
 const D = dModel as unknown as PriceModel;
-const F = M.facts;
+const F = factsFor("lab");
 const URL = "https://diamondcritics.com/lab-diamond-price-calculator";
 const FEATURE = "https://diamondcritics.com/images/lab-diamond-price-calculator.jpg";
 const OG = "https://diamondcritics.com/images/og/lab-diamond-price-calculator.jpg";

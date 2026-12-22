@@ -2,7 +2,7 @@
 // plus size-dependent color/clarity premiums: in natural diamonds the gap between grades grows with carat).
 //   node scripts/build-natural-model.mjs
 // Reads  ../diamondcritics-data/blue-nile-natural-diamonds-with-affiliate.md  (only rows with the newest Price date)
-// Writes src/data/natural-model.json and public/data/natural-stones-<shape>.json
+// Writes src/data/natural-model.json and data-private/natural-stones-<shape>.json
 //
 // Method (two steps, both checked on stones held out of the fit):
 //  1. Grade effects: robust ridge regression on ln(price) with a per-shape cubic in ln(carat)
@@ -20,7 +20,7 @@ const SRC = path.resolve(ROOT, "../diamondcritics-data/blue-nile-natural-diamond
 // ONLY=emerald fits one shape on its own (used by the emerald cut calculator); MODEL_OUT / STONES_PREFIX pick the output files
 export const SHAPES = process.env.ONLY ? process.env.ONLY.split(",") : ["round", "oval", "cushion", "cushion-brilliant", "emerald", "pear", "radiant", "princess", "marquise", "asscher", "heart"];
 const MODEL_OUT = process.env.MODEL_OUT || "src/data/natural-model.json";
-const STONES_PREFIX = process.env.STONES_PREFIX || "public/data/natural-stones-";
+const STONES_PREFIX = process.env.STONES_PREFIX || "data-private/natural-stones-";
 export const COLORS = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 export const CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2", "I1"];
 export let CUTS = ["Ideal", "Excellent", "Very Good", "Good", "-"]; // natural: GIA cut grade, "-" = no cut grade (most fancy shapes)
@@ -175,9 +175,15 @@ function curves(rows, b) {
     const lo = Math.log(quant(ps.map((p) => Math.exp(p.lx)), 0.01)), hi = Math.log(quant(ps.map((p) => Math.exp(p.lx)), 0.995));
     // grid: regular steps plus both sides of every magic size. Each point only averages stones on its own side
     // of the magic sizes, so the big jump at 1 ct (and 1.5, 2, 3...) is not smeared into 0.90–0.99 ct.
-    const lxs = [];
+    const lxs = [], exact = [];
     for (let lx = lo; lx <= hi + 1e-9; lx += 0.03) lxs.push(lx);
-    for (const t of SEGMENTS) for (const c of [t - 0.01, t]) if (Math.log(c) > lo && Math.log(c) < hi) lxs.push(Math.log(c));
+    for (const t of SEGMENTS) for (const c of [t - 0.01, t]) if (Math.log(c) > lo && Math.log(c) < hi) exact.push(Math.log(c));
+    // Drop a regular step that saves to the same carat as a magic-size point. Carats are saved to 3 decimals, so a step at
+    // 0.49995 ct (averaged from below-half stones) was saved as "0.5" next to the real 0.50 point, and the calculator's
+    // lookup took it first: every exact 0.50 ct round was priced like a 0.49 (29% low).
+    const ct3 = (lx) => +Math.exp(lx).toFixed(3), exactCts = new Set(exact.map(ct3));
+    for (let i = lxs.length - 1; i >= 0; i--) if (exactCts.has(ct3(lxs[i]))) lxs.splice(i, 1);
+    lxs.push(...exact);
     // tail: on past the 99.5% point to the biggest real stone of this shape
     const top = Math.log(Math.min(TAIL_MAX_CT, Math.max(...ps.map((p) => Math.exp(p.lx)))));
     for (let lx = hi + 0.03; lx <= top + 1e-9; lx += 0.03) lxs.push(lx);
@@ -209,6 +215,8 @@ function curves(rows, b) {
     for (let k = 0; k < 5; k++) for (let i = 1; i < grid.length; i++) grid[i].q[k] = Math.max(grid[i].q[k], grid[i - 1].q[k]);
     // keep percentiles ordered
     for (const g of grid) for (let k = 1; k < 5; k++) g.q[k] = Math.max(g.q[k], g.q[k - 1]);
+    // every carat must appear once, in order: a repeated carat means the lookup could read the wrong side of a price jump
+    for (let i = 1; i < grid.length; i++) if (!(grid[i].ct > grid[i - 1].ct)) throw new Error(`${sh} size curve: carat ${grid[i].ct} repeats or is out of order`);
     out[sh] = grid;
   }
   return out;
@@ -293,6 +301,18 @@ if (process.env.DIAG) { const B = [0.3, 0.5, 0.7, 0.9, 1, 1.2, 1.5, 2, 3, 5, 7, 
     (D[B[k]] ||= []).push([Math.log(s.price) - q[2], Math.log(s.price) >= q[0] && Math.log(s.price) <= q[4]]); }
   for (const [k, v] of Object.entries(D)) console.log(`  DIAG ${k}ct n=${v.length} bias ${(-quant(v.map((x) => x[0]), 0.5) * 100).toFixed(1)}% medAbs ${(quant(v.map((x) => Math.abs(Math.exp(x[0]) - 1)), 0.5) * 100).toFixed(1)}% cover ${(v.filter((x) => x[1]).length / v.length * 100).toFixed(0)}%`); }
 const coverage = inside / n, medErr = quant(err, 0.5);
+// EXPORT=<file>: every stone with its split and, for held-out stones, this model's prediction (ln price, cut "Any"),
+// so other methods can be compared on exactly the same stones
+if (process.env.EXPORT) {
+  const testIds = new Set(test.map((s) => s.id)), out = [];
+  for (const s of stones) {
+    const g = cT[s.shape], inRange = g && s.ct >= g[0].ct && s.ct <= g[g.length - 1].ct;
+    const pred = testIds.has(s.id) && inRange ? bandAt(g, s.ct).q.map((v) => v + gradeAdj(bT, { ...s, cut: REF.cut }) + cmT[s.shape] + corrAt(crT, s)) : null;
+    out.push([s.id, s.shape, s.ct, s.color, s.clarity, s.lab, s.cut, s.price, testIds.has(s.id) ? 1 : 0, pred ? +pred[2].toFixed(5) : null, pred ? +pred[0].toFixed(5) : null, pred ? +pred[4].toFixed(5) : null]);
+  }
+  fs.writeFileSync(process.env.EXPORT, JSON.stringify(out));
+  console.log("exported", out.length, "stones to", process.env.EXPORT);
+}
 console.log(`held-out ${n}: p10–p90 coverage ${(coverage * 100).toFixed(1)}%, median error ${(medErr * 100).toFixed(1)}%, within 20%: ${(err.filter((e) => e <= 0.2).length / n * 100).toFixed(0)}%`);
 
 // ── final fit on everything ──
@@ -371,7 +391,8 @@ for (const lab of []) {
   const med = best[Math.floor(best.length / 2)];
   if (med) pairs.push({ lab, n: best.length, medianRatio: +med[2].toFixed(3), a: S(med[0]), b: S(med[1]) });
 }
-model.facts = {
+// example stones for the pages: server only (data-private), so they never ship in the calculators' code
+const facts = {
   examples, pairs,
   cheapest: S([...stones].sort((a, b) => a.price - b.price)[0]),
   priciest: S(priciest),
@@ -381,7 +402,8 @@ model.facts = {
   perShapeAt: Object.fromEntries([1, 2, 3].map((ct) => [ct, Object.fromEntries(SHAPES.map((sh) => [sh, refBand(sh, ct)]).filter(([, v]) => v != null).map(([k, v]) => [k, +Math.exp(v).toFixed(0)]))])),
 };
 if (!process.env.DRY) fs.writeFileSync(path.join(ROOT, MODEL_OUT), JSON.stringify(model));
-fs.mkdirSync(path.join(ROOT, "public/data"), { recursive: true });
+fs.mkdirSync(path.join(ROOT, "data-private"), { recursive: true });
+if (!process.env.DRY) fs.writeFileSync(path.join(ROOT, process.env.FACTS_OUT || "data-private/natural-facts.json"), JSON.stringify(facts));
 for (const sh of process.env.DRY ? [] : SHAPES) {
   const rows = stones.filter((s) => s.shape === sh).map((s) => [s.id, s.ct, COLORS.indexOf(s.color), CLARITIES.indexOf(s.clarity), CUTS.indexOf(s.cut), LABS.indexOf(s.lab), s.price, s.was ?? 0, s.modified ? 1 : 0]);
   fs.writeFileSync(path.join(ROOT, `${STONES_PREFIX}${sh}.json`), JSON.stringify(rows));

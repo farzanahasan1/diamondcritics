@@ -3,16 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/pack-data.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/generate-og-jpegs.mjs",
+    "prebuild": "node scripts/generate-og-jpegs.mjs && node scripts/pack-data.mjs",
     "build": "next build",
     "postbuild": "node scripts/indexnow.mjs",
     "start": "next start",
     "lint": "eslint",
     "deploy": "rm -rf .open-next && npx opennextjs-cloudflare build && npx wrangler deploy",
+    "pretest": "node scripts/pack-data.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "pack-data": "node scripts/pack-data.mjs"
   },
   "dependencies": {
     "@keystatic/core": "^0.5.50",

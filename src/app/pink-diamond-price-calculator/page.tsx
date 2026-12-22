@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ColoredDiamondCalculator from "@/components/ColoredDiamondCalculator";
 import cModel from "@/data/colored-model.json";
+import { fullFacts } from "@/lib/coloredFacts";
 import dModel from "@/data/price-model.json";
 import { coloredBand, coloredSearchUrl, coloredStoneUrl, COLOR_LABEL, type ColoredModel, type ColoredStone, type ColorKey } from "@/lib/coloredModel";
 import { estimatePrice, blueNileSearchUrl, type PriceModel } from "@/lib/priceModel";
@@ -9,7 +10,7 @@ import { prose, h2Style, h3Style, pStyle, gold, aff, Ext, Quote, Table, chunks, 
 
 const M = cModel as unknown as ColoredModel;
 const D = dModel as unknown as PriceModel;
-const NAT = M.facts.pink.Natural, LAB = M.facts.pink.Lab;
+const NAT = fullFacts(M, "pink", "Natural"), LAB = fullFacts(M, "pink", "Lab");
 const URL = "https://diamondcritics.com/pink-diamond-price-calculator";
 const HUB = "/colored-diamond-price-calculator";
 const FEATURE = "https://diamondcritics.com/images/pink-diamond-price-calculator.jpg";

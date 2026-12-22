@@ -143,7 +143,7 @@ export function coloredSearchUrl(color: ColorKey, kind: Kind, band?: { p10: numb
   return `https://www.bluenile.com/diamonds/fancy-color-diamonds?${q.join("&")}&${AFFILIATE}`;
 }
 
-// ── Real stones (public/data/colored-stones-<color>.json) ──
+// ── Real stones (data-private/colored-stones-<color>.json) ──
 /** [id, isLab, ct, intensityIdx, hue, clarity, shape, lab, price, was, path] */
 export type ColoredRow = [number, number, number, number, string, string, string, string, number, number, string];
 export interface ColoredMatch { id: number; ct: number; intensity: string; hue: string; clarity: string; shape: string; price: number; was: number; url: string; vsEstimate: number }

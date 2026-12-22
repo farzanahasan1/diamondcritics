@@ -2,7 +2,7 @@
 //   node scripts/build-pearl-model.mjs
 // Reads  ../diamondcritics-data/blue-nile-pearls-with-affiliate.md
 // Writes src/data/pearl-model.json (coefficients + summary tables + all pieces)
-//        public/data/pearl-pieces.json (pieces only, for the browser)
+//        data-private/pearl-pieces.json (pieces only, for the browser)
 //
 // Model: ridge regression on ln(sale price) with
 //   pearl type, jewelry style, ln(pearl size), pearl type × ln(size) (shrunk hard),
@@ -166,8 +166,8 @@ const out = pieces.map((p) => [p.id, p.type ? TYPES.indexOf(p.type) : -1, STYLES
 
 fs.writeFileSync(path.join(ROOT, "src/data/pearl-model.json"), JSON.stringify(model, null, 1));
 fs.writeFileSync(path.join(ROOT, "src/data/pearl-pieces.json"), JSON.stringify(out));
-fs.mkdirSync(path.join(ROOT, "public/data"), { recursive: true });
-fs.writeFileSync(path.join(ROOT, "public/data/pearl-pieces.json"), JSON.stringify(out));
+fs.mkdirSync(path.join(ROOT, "data-private"), { recursive: true });
+fs.writeFileSync(path.join(ROOT, "data-private/pearl-pieces.json"), JSON.stringify(out));
 
 console.log(`pieces ${pieces.length}, fit ${fitSet.length}`);
 NAMES.forEach((n, i) => console.log(n.padEnd(14), (beta[i] >= 0 ? "+" : "") + beta[i].toFixed(3), "×" + Math.exp(beta[i]).toFixed(2)));

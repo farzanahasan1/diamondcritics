@@ -8,6 +8,7 @@ import dModel from "@/data/price-model.json";
 import { sapphireBand, confidenceOf, type SapphireModel, type Tier } from "@/lib/sapphireModel";
 import { rubyBand, rubyCurve, rubyMatches, rubyNearby, rubySearchUrl, rubyTips, RUBY_SHAPES, RUBY_TIERS, type RubyRow, type RubyMatch } from "@/lib/rubyModel";
 import { estimatePrice, type PriceModel } from "@/lib/priceModel";
+import { loadData } from "@/lib/packedData";
 
 const M = rModel as unknown as SapphireModel;
 const S = sModel as unknown as SapphireModel;
@@ -39,7 +40,7 @@ export default function RubyCalculator() {
     if (ct > 0) setCarat(Math.round(ct * 100) / 100);
     const t = q.get("tier") as Tier | null;
     if (t && RUBY_TIERS.some((x) => x.key === t)) setTier(t);
-    fetch("/data/ruby-stones.json").then((r) => r.json()).then(setRows).catch(() => setRows([]));
+    loadData("ruby-stones").then(setRows).catch(() => setRows([]));
   }, []);
 
   const ct = Math.min(cm.maxCt, Math.max(cm.minCt, carat));

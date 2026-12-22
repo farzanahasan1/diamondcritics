@@ -10,6 +10,7 @@ import { sapphireBand, confidenceOf, type SapphireModel, type Tier } from "@/lib
 import { emeraldBand, emeraldCurve, emeraldMatches, emeraldNearby, emeraldSearchUrl, emeraldTips, EMERALD_SHAPES, EMERALD_TIERS, type EmeraldRow, type EmeraldMatch } from "@/lib/emeraldModel";
 import { rubyBand } from "@/lib/rubyModel";
 import { estimatePrice, type PriceModel } from "@/lib/priceModel";
+import { loadData } from "@/lib/packedData";
 
 const M = eModel as unknown as SapphireModel;
 const RM = rModel as unknown as SapphireModel;
@@ -42,7 +43,7 @@ export default function EmeraldCalculator() {
     if (ct > 0) setCarat(Math.round(ct * 100) / 100);
     const t = q.get("tier") as Tier | null;
     if (t && EMERALD_TIERS.some((x) => x.key === t)) setTier(t);
-    fetch("/data/emerald-stones.json").then((r) => r.json()).then(setRows).catch(() => setRows([]));
+    loadData("emerald-stones").then(setRows).catch(() => setRows([]));
   }, []);
 
   const ct = Math.min(cm.maxCt, Math.max(cm.minCt, carat));

@@ -1,9 +1,10 @@
 name = "diamondcritics"
-main = ".open-next/worker.js"
+main = "worker.ts" # wraps .open-next/worker.js; guards /d/* (packed calculator data)
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 
-assets = { directory = ".open-next/assets", binding = "ASSETS" }
+# /d/* (packed calculator data) runs worker.ts first. OpenNext then requires files to be served only at their exact path.
+assets = { directory = ".open-next/assets", binding = "ASSETS", run_worker_first = ["/d/*"], html_handling = "none", not_found_handling = "none" }
 
 routes = [
   { pattern = "diamondcritics.com/*", zone_name = "diamondcritics.com" },

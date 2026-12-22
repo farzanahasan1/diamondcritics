@@ -8,6 +8,7 @@ import { linkPlan, type LabRow, type LinkPlan } from "@/lib/labModel";
 import { NATURAL, LAB, SOURCES } from "@/lib/resale";
 import { LM, NM, COLORS, CLARITIES, monthYear, freshNat, freshLab, priceAny } from "@/lib/diamondPrice";
 import { CALC_CSS, COLOR_HELP, CLARITY_HELP, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
+import { loadData } from "@/lib/packedData";
 
 const SHAPES: { key: string; label: string }[] = [
   { key: "round", label: "Round" }, { key: "oval", label: "Oval" }, { key: "cushion", label: "Cushion" },
@@ -22,7 +23,7 @@ const rowsCache: Record<string, LabRow[]> = {};
 async function loadRows(kind: "natural" | "lab", shape: string): Promise<LabRow[]> {
   const k = `${kind}-${shape}`;
   if (rowsCache[k]) return rowsCache[k];
-  try { rowsCache[k] = await (await fetch(`/data/${kind}-stones-${shape}.json`)).json(); } catch { rowsCache[k] = []; }
+  try { rowsCache[k] = await loadData(`${kind}-stones-${shape}`); } catch { rowsCache[k] = []; }
   return rowsCache[k];
 }
 

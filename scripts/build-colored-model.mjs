@@ -135,8 +135,17 @@ for (const c of COLORS) {
   }
   // public stones file for the calculator's "closest real stones"
   const rows = stones.filter((s) => s.cf === c).map((s) => [s.id, s.kind === "Lab" ? 1 : 0, s.ct, INTENSITIES.indexOf(s.inten), s.hue, s.cla, s.shape, s.lab, s.price, s.was ?? 0, s.path]);
-  fs.writeFileSync(path.join(ROOT, `public/data/colored-stones-${c}.json`), JSON.stringify(rows));
+  fs.writeFileSync(path.join(ROOT, `data-private/colored-stones-${c}.json`), JSON.stringify(rows));
 }
+// the stone lists (cheapest, priciest, examples) are for the pages only: server only (data-private), so they never
+// ship in the calculators' code. The counts stay in the model (the calculator uses them for its menus).
+const lists = {};
+for (const [c, kinds] of Object.entries(model.facts)) for (const [kind, f] of Object.entries(kinds)) {
+  if (!f.examples && !f.cheapest && !f.priciest) continue;
+  (lists[c] ||= {})[kind] = { cheapest: f.cheapest, priciest: f.priciest, examples: f.examples };
+  delete f.cheapest; delete f.priciest; delete f.examples;
+}
+fs.writeFileSync(path.join(ROOT, "data-private/colored-facts.json"), JSON.stringify(lists));
 fs.writeFileSync(path.join(ROOT, "src/data/colored-model.json"), JSON.stringify(model));
 for (const k of ["natural", "lab"]) {
   const a = model[k].accuracy;

@@ -1,7 +1,7 @@
 // Builds the lab-grown diamond price model from the fresh lab snapshot.
 //   node scripts/build-lab-model.mjs
 // Reads  ../diamondcritics-data/blue-nile-lab-diamonds-with-affiliate.md  (only rows with the newest Price date)
-// Writes src/data/lab-model.json and public/data/lab-stones-<shape>.json
+// Writes src/data/lab-model.json and data-private/lab-stones-<shape>.json
 //
 // Method (two steps, both checked on stones held out of the fit):
 //  1. Grade effects: robust ridge regression on ln(price) with a per-shape cubic in ln(carat)
@@ -205,7 +205,8 @@ for (const lab of ["GIA", "GCAL"]) {
   const med = best[Math.floor(best.length / 2)];
   if (med) pairs.push({ lab, n: best.length, medianRatio: +med[2].toFixed(3), a: S(med[0]), b: S(med[1]) });
 }
-model.facts = {
+// example stones for the pages: server only (data-private), so they never ship in the calculators' code
+const facts = {
   examples, pairs,
   cheapest: S([...stones].sort((a, b) => a.price - b.price)[0]),
   priciest: S(priciest),
@@ -215,10 +216,11 @@ model.facts = {
   perShapeAt: Object.fromEntries([1, 2, 3].map((ct) => [ct, Object.fromEntries(SHAPES.map((sh) => [sh, refBand(sh, ct)]).filter(([, v]) => v != null).map(([k, v]) => [k, +Math.exp(v).toFixed(0)]))])),
 };
 fs.writeFileSync(path.join(ROOT, "src/data/lab-model.json"), JSON.stringify(model));
-fs.mkdirSync(path.join(ROOT, "public/data"), { recursive: true });
+fs.mkdirSync(path.join(ROOT, "data-private"), { recursive: true });
+fs.writeFileSync(path.join(ROOT, "data-private/lab-facts.json"), JSON.stringify(facts));
 for (const sh of SHAPES) {
   const rows = stones.filter((s) => s.shape === sh).map((s) => [s.id, s.ct, COLORS.indexOf(s.color), CLARITIES.indexOf(s.clarity), CUTS.indexOf(s.cut), LABS.indexOf(s.lab), s.price, s.was ?? 0, s.modified ? 1 : 0]);
-  fs.writeFileSync(path.join(ROOT, `public/data/lab-stones-${sh}.json`), JSON.stringify(rows));
+  fs.writeFileSync(path.join(ROOT, `data-private/lab-stones-${sh}.json`), JSON.stringify(rows));
 }
 // compact all-stones file for the page's facts (server only)
 console.log("effects", JSON.stringify(effects));

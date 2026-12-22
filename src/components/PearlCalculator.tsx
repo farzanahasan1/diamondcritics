@@ -7,6 +7,7 @@ import {
   PEARL_TYPES, PEARL_STYLES, PEARL_METALS, PEARL_TIERS, STRAND_LENGTHS, BRACELET_LENGTHS,
   type PearlModel, type PearlType, type PearlStyle, type PearlMetal, type PearlTier, type PearlPiece, type PearlInput,
 } from "@/lib/pearlModel";
+import { loadData } from "@/lib/packedData";
 
 const M = pModel as unknown as PearlModel;
 const INK = "#8a6d3b";
@@ -42,7 +43,7 @@ export default function PearlCalculator() {
     if (isMetal(mt)) setMetal(mt);
     if (q.get("dia") === "1") setDiamonds(true);
     if (tr && PEARL_TIERS.some((x) => x.key === tr)) setTier(tr);
-    fetch("/data/pearl-pieces.json").then((r) => r.json()).then(setPieces).catch(() => setPieces([]));
+    loadData("pearl-pieces").then(setPieces).catch(() => setPieces([]));
   }, []);
 
   // Keep the item valid for the pearl type, and the size inside our data.

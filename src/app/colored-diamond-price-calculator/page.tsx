@@ -4,7 +4,7 @@ import ColoredDiamondCalculator from "@/components/ColoredDiamondCalculator";
 import { kit, CM, fmt, UPDATED, metaFor, h2Style, h3Style, pStyle, gold, Quote, Table, Ext, Summary, type FAQ } from "@/components/ColoredKit";
 import { prose, chunks, Hero, AUTHOR, PUBLISHER } from "@/components/CalcPageParts";
 import { coloredSearchUrl, coloredStoneUrl, COLORED_PAGES, type ColorKey, type ColoredRow } from "@/lib/coloredModel";
-import grayRows from "../../../public/data/colored-stones-gray.json";
+import grayRows from "../../../data-private/colored-stones-gray.json";
 
 const SLUG = "colored-diamond-price-calculator";
 const URL = `https://diamondcritics.com/${SLUG}`;

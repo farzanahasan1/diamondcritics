@@ -10,6 +10,7 @@ import { blueNileSearchUrl } from "@/lib/priceModel";
 import { priceAny, freshNat, NM } from "@/lib/diamondPrice";
 import { LAB } from "@/lib/resale";
 import { CALC_CSS, COLOR_HELP, CLARITY_HELP, PriceMeter, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
+import { loadData } from "@/lib/packedData";
 
 const M = lModel as unknown as LabModel;
 const INK = "#2f6f8f";
@@ -40,7 +41,7 @@ export default function LabPriceCalculator() {
   useEffect(() => {
     let live = true; // ignore a slower answer for a shape the visitor already left
     setRows(null);
-    fetch(`/data/lab-stones-${shape}.json`).then((r) => r.json()).then((d) => live && setRows(d)).catch(() => live && setRows([]));
+    loadData(`lab-stones-${shape}`).then((d) => live && setRows(d)).catch(() => live && setRows([]));
     return () => { live = false; };
   }, [shape]);
 
@@ -73,7 +74,7 @@ export default function LabPriceCalculator() {
   useEffect(() => {
     let live = true;
     setNatRows(null);
-    fetch(`/data/natural-stones-${shape}.json`).then((r) => r.json()).then((d) => live && setNatRows(d)).catch(() => live && setNatRows([]));
+    loadData(`natural-stones-${shape}`).then((d) => live && setNatRows(d)).catch(() => live && setNatRows([]));
     return () => { live = false; };
   }, [shape]);
   const natIn = { origin: "natural" as const, shape, carat: ct, color, clarity };

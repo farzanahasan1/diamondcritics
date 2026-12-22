@@ -5,7 +5,7 @@
 //
 // Outputs:
 //   src/data/price-model.json   — regression coefficients + accuracy stats (bundled with the page)
-//   public/data/calc-stones.json — compact list of real stones for "matching stones" (fetched on demand)
+//   data-private/calc-stones.json — compact list of real stones for "matching stones" (fetched on demand)
 //
 // Re-run this whenever the dataset gets new prices, then commit both files.
 // No dependencies: plain Node, weighted ridge regression on log(price).
@@ -247,8 +247,8 @@ const shapeIdx = (s) => SHAPES.indexOf(s);
 const compact = all
   .sort((a, b) => a.shape.localeCompare(b.shape) || a.ct - b.ct)
   .map((s) => [s.id, shapeIdx(s.shape), s.lab ? 1 : 0, s.ct, COLORS.indexOf(s.color), CLARITIES.indexOf(s.clarity), s.price, s.date || "", s.cm ? 1 : 0]);
-fs.mkdirSync(path.join(ROOT, "public/data"), { recursive: true });
-fs.writeFileSync(path.join(ROOT, "public/data/calc-stones.json"), JSON.stringify({ newest, fields: "id,shape,lab,ct,color,clarity,price,date,cushionModified", stones: compact }));
+fs.mkdirSync(path.join(ROOT, "data-private"), { recursive: true });
+fs.writeFileSync(path.join(ROOT, "data-private/calc-stones.json"), JSON.stringify({ newest, fields: "id,shape,lab,ct,color,clarity,price,date,cushionModified", stones: compact }));
 
 for (const o of ["natural", "lab"]) {
   const m = models[o];

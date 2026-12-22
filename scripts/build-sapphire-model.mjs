@@ -6,7 +6,7 @@
 //
 // Outputs (sapphire / ruby):
 //   src/data/{sapphire,ruby}-model.json      — price bands by color and carat (bundled with the page)
-//   public/data/{sapphire,ruby}-stones.json  — compact list of real stones for "matching stones"
+//   data-private/{sapphire,ruby}-stones.json  — compact list of real stones for "matching stones"
 //
 // How it works (no dependencies):
 //   1. A shared shape effect is fitted with least squares on log(price), with a smooth
@@ -175,9 +175,9 @@ const out = {
 };
 fs.mkdirSync(path.join(ROOT, "src/data"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, `src/data/${GEM}-model.json`), JSON.stringify(out));
-fs.mkdirSync(path.join(ROOT, "public/data"), { recursive: true });
+fs.mkdirSync(path.join(ROOT, "data-private"), { recursive: true });
 fs.writeFileSync(
-  path.join(ROOT, `public/data/${GEM}-stones.json`),
+  path.join(ROOT, `data-private/${GEM}-stones.json`),
   JSON.stringify(stones.map((s) => [s.id, COLORS.indexOf(s.color), SHAPES.indexOf(s.shape), s.ct, s.price])),
 );
 

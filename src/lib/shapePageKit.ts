@@ -4,17 +4,24 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NM, LM, priceAny, monthYear, freshNat, freshLab, type In } from "@/lib/diamondPrice";
-import { labCaratRange, linkPlan, type LabRow, type LabStone } from "@/lib/labModel";
+import { labCaratRange, linkPlan, type LabRow, type LabStone, type ModelFacts } from "@/lib/labModel";
 import { blueNileSearchUrl } from "@/lib/priceModel";
+import natFacts from "../../data-private/natural-facts.json";
+import labFacts from "../../data-private/lab-facts.json";
 import { setDetailModel, getDetailModel, detailParams, planWithDetails, type DetailModel, type Details, type DetRow } from "@/lib/detailModel";
 
-const dataFile = (f: string) => path.join(/*turbopackIgnore: true*/ process.cwd(), "public/data", f);
+const dataFile = (f: string) => path.join(/*turbopackIgnore: true*/ process.cwd(), "data-private", f);
 const cache: Record<string, unknown> = {};
 function readJson<T>(f: string, empty: T): T {
   if (!(f in cache)) { try { cache[f] = JSON.parse(fs.readFileSync(dataFile(f), "utf8")); } catch { cache[f] = empty; } }
   return cache[f] as T;
 }
 export const rowsFor = (kind: "natural" | "lab", shape: string) => readJson<LabRow[]>(`${kind}-stones-${shape}.json`, []);
+/** The model builders' example stones (server only). Imported, not read from disk: the Cloudflare worker has no
+ *  data-private folder at request time, and a missing file fails the build instead of dropping the examples. */
+export function factsFor(kind: "natural" | "lab"): ModelFacts {
+  return (kind === "natural" ? natFacts : labFacts) as unknown as ModelFacts;
+}
 // the detail model, so pages can price a ratio, depth or fluorescence exactly as the calculator does
 if (!getDetailModel()) { const m = readJson<DetailModel | null>("natural-detail-model.json", null); if (m) setDetailModel(m); }
 export const DM = getDetailModel()!;
@@ -82,8 +89,8 @@ export function shapeKit(shape: string) {
   /** price just under a round size vs at it; thin = few real stones on either side */
   const jump = (a: number, b: number, color = "G", clarity = "VS1") => ({ a, b, pa: nat(a, color, clarity).typical, pb: nat(b, color, clarity).typical, thin: nearCount(a * 0.97, b) < 20 || nearCount(b, b * 1.03) < 20 });
   /** real listings near the model's middle price, kept only if inside the calculator's range for their own grades */
-  const natEx = (NM.facts as unknown as { examples: Record<string, LabStone> }).examples;
-  const labEx = (LM.facts as unknown as { examples: Record<string, LabStone> }).examples;
+  const natEx = factsFor("natural").examples;
+  const labEx = factsFor("lab").examples;
   const example = (origin: "natural" | "lab", size: string): LabStone | null => {
     const s = (origin === "natural" ? natEx : labEx)[`${shape}:${size}`]; if (!s) return null;
     const e = priceAny({ origin, shape, carat: s[2], color: s[3], clarity: s[4] });

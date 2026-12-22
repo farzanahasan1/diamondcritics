@@ -19,13 +19,16 @@ export interface LabModel {
   accuracy: { tested: number; coverageP10P90: number; medianError: number };
   medianSaleToList: number;
   minPrice: number; maxPrice: number;
-  facts: {
-    examples: Record<string, LabStone>;
-    pairs: { lab: string; n: number; medianRatio: number; a: LabStone; b: LabStone }[];
-    cheapest: LabStone; priciest: LabStone; cheapestDFL1ct: LabStone | null; cheapestDFL: LabStone | null;
-    dvvs2_2ct: LabStone[];
-    perShapeAt: Record<string, Record<string, number>>;
-  };
+}
+
+/** Example stones for the pages, written by the model builders to data-private/{natural,lab}-facts.json.
+ *  Server only: kept out of the model files so they never ship in the calculators' code. */
+export interface ModelFacts {
+  examples: Record<string, LabStone>;
+  pairs: { lab: string; n: number; medianRatio: number; a: LabStone; b: LabStone }[];
+  cheapest: LabStone; priciest: LabStone; cheapestDFL1ct: LabStone | null; cheapestDFL: LabStone | null;
+  dvvs2_2ct: LabStone[];
+  perShapeAt: Record<string, Record<string, number>>;
 }
 
 /** [id, shape, carat, color, clarity, lab, price, listPrice(0 = none)] */
@@ -128,7 +131,7 @@ export function labSearchUrl(i?: Partial<LabInput>, plan?: LinkPlan): string {
   return `https://www.bluenile.com/diamonds/lab-grown-diamonds?${q.join("&")}${q.length ? "&" : ""}${AFFILIATE}`;
 }
 
-/** Rows in public/data/lab-stones-<shape>.json: [id, ct, colorIdx, clarityIdx, cutIdx, labIdx, price, list, modified] */
+/** Rows in data-private/lab-stones-<shape>.json: [id, ct, colorIdx, clarityIdx, cutIdx, labIdx, price, list, modified] */
 export type LabRow = [number, number, number, number, number, number, number, number, number];
 export interface LabMatch { id: number; ct: number; color: string; clarity: string; lab: string; price: number; list: number; url: string }
 

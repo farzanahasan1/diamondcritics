@@ -10,6 +10,7 @@ import {
   type SapphireModel, type SapphireColor, type Tier, type SapphireRow, type SapphireMatch,
 } from "@/lib/sapphireModel";
 import { estimatePrice, type PriceModel } from "@/lib/priceModel";
+import { loadData } from "@/lib/packedData";
 
 const M = sModel as unknown as SapphireModel;
 const D = dModel as unknown as PriceModel;
@@ -47,7 +48,7 @@ export default function SapphireCalculator() {
     if (ct > 0) setCarat(Math.round(ct * 100) / 100);
     const t = q.get("tier") as Tier | null;
     if (t && TIERS.some((x) => x.key === t)) setTier(t);
-    fetch("/data/sapphire-stones.json").then((r) => r.json()).then(setRows).catch(() => setRows([]));
+    loadData("sapphire-stones").then(setRows).catch(() => setRows([]));
   }, []);
 
   const cm = M.colors[color];

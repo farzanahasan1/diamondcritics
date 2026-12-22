@@ -8,6 +8,7 @@ import {
   COLOR_LABEL, INTENSITIES, type ColoredModel, type ColorKey, type Kind, type ColoredRow, type ColoredInput, type ColoredMatch,
 } from "@/lib/coloredModel";
 import { QuoteCheck } from "@/components/CalcExtras";
+import { loadData } from "@/lib/packedData";
 
 const M = cModel as unknown as ColoredModel;
 const ALL: ColorKey[] = ["pink", "yellow", "red", "blue", "green", "purple", "orange", "brown", "gray"];
@@ -49,7 +50,7 @@ export default function ColoredDiamondCalculator({ fixedColor, defaultKind = "na
 
   useEffect(() => {
     setRows(null);
-    fetch(`/data/colored-stones-${color}.json`).then((r) => r.json()).then(setRows).catch(() => setRows([]));
+    loadData(`colored-stones-${color}`).then(setRows).catch(() => setRows([]));
   }, [color]);
 
   // Keep every choice valid for this color and type.
