@@ -5,6 +5,8 @@ import { marked } from "marked";
 
 const postsDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "content/posts");
 const pagesDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "content/pages");
+// retired posts whose text now lives inside an app page (e.g. diamond-prices → /diamond-prices); not listed as posts
+const archiveDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "content/archive");
 
 // Configure marked for clean, safe output
 marked.use({
@@ -152,6 +154,11 @@ function readFile(
     return { data, contentHtml };
   }
   return null;
+}
+
+/** A retired post's frontmatter and rendered HTML (same pipeline as posts), for an app page that carries its text. */
+export function getArchivedPost(slug: string): { data: Record<string, unknown>; contentHtml: string } | null {
+  return readFile(archiveDir, slug);
 }
 
 export function getPostBySlug(slug: string): Post | null {

@@ -138,7 +138,8 @@ export default function AsscherCutDiamondPriceCalculatorPage() {
             rows={["1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
           <Verdict>Verify every report at <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext>, or <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown. Buying loose? Read <Go href="/loose-asscher-cut-diamond">loose asscher cut diamonds</Go>.</Verdict>
 
-          <H2>Lab Grown Asscher Cut Diamond Price</H2>
+          <H2>Lab-Grown vs Natural Asscher: What You Save</H2>
+          <Para>Every size and grade: <Go href="/diamond-prices/lab-grown/asscher">lab grown asscher cut diamond prices</Go>.</Para>
           <Table head={["Carat", "Lab-grown", "Natural", "Lab costs"]}
             rows={[1, 1.5, 2, 3].filter(hasLab).map((ct) => [`${ct} ct`, <P key="l" v={lab(ct).typical} href={labUrl(ct)} />, <P key="n" v={nat(ct).typical} href={natUrl(ct)} />, `${Math.round((lab(ct).typical / nat(ct).typical) * 1000) / 10}% of natural`])} />
           <Verdict>A lab-grown 2 carat asscher lists near <P v={l2.typical} href={labUrl(2)} />. A big lab asscher looks striking in a <Go href="/vintage-asscher-cut-engagement-ring">vintage setting</Go>.</Verdict>

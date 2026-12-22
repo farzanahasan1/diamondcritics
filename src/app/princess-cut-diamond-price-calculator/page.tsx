@@ -139,7 +139,8 @@ export default function PrincessCutDiamondPriceCalculatorPage() {
             rows={["0.5", "1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
           <Verdict>Verify every report at <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext>, or <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown. See <Go href="/princess-cut-diamond-gia-vs-igi">GIA vs IGI princess cuts</Go>.</Verdict>
 
-          <H2>Lab Grown Princess Cut Diamond Price</H2>
+          <H2>Lab-Grown vs Natural Princess Cut: What You Save</H2>
+          <Para>Every size and grade: <Go href="/diamond-prices/lab-grown/princess">lab grown princess cut diamond prices</Go>.</Para>
           <Table head={["Carat", "Lab-grown", "Natural", "Lab costs"]}
             rows={[1, 1.5, 2, 3].filter(hasLab).map((ct) => [`${ct} ct`, <P key="l" v={lab(ct).typical} href={labUrl(ct)} />, <P key="n" v={nat(ct).typical} href={natUrl(ct)} />, `${Math.round((lab(ct).typical / nat(ct).typical) * 1000) / 10}% of natural`])} />
           <Verdict>Lab-grown 2 carat princess cuts sell near <P v={l2.typical} href={labUrl(2)} />. Prices for lab stones are from {LAB_UPDATED}. Read <Go href="/princess-cut-diamond-natural-vs-lab">natural vs lab princess cuts</Go> before you decide.</Verdict>

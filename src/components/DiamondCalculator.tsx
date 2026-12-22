@@ -86,8 +86,8 @@ const CONF: Record<Estimate["confidence"], { label: string; note: string }> = {
 };
 
 // fixedShape: a one-shape page (e.g. the emerald cut calculator) hides the shape choice and keeps everything else.
-export default function DiamondCalculator({ fixedShape }: { fixedShape?: string } = {}) {
-  const [origin, setOrigin] = useState<Origin>("natural");
+export default function DiamondCalculator({ fixedShape, initialOrigin = "natural" }: { fixedShape?: string; initialOrigin?: Origin } = {}) {
+  const [origin, setOrigin] = useState<Origin>(initialOrigin);
   const [shape, setShape] = useState(fixedShape ?? "round");
   const [carat, setCarat] = useState(1);
   const [caratText, setCaratText] = useState("1.00");

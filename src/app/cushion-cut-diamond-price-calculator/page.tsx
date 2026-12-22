@@ -169,7 +169,8 @@ export default function CushionCutDiamondPriceCalculatorPage() {
             rows={["1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
           <Verdict>Verify any report at <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext>, or at <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown. Shopping loose? Read <Go href="/loose-cushion-cut-diamond">loose cushion cut diamonds</Go>.</Verdict>
 
-          <H2>Lab Grown Cushion Cut Diamond Price vs Natural</H2>
+          <H2>Lab-Grown vs Natural Cushion: What You Save</H2>
+          <Para>Every size and grade: <Go href="/diamond-prices/lab-grown/cushion">lab grown cushion cut diamond prices</Go>.</Para>
           <Table head={["Carat", "Lab-grown", "Natural", "Lab costs"]}
             rows={[1, 1.5, 2, 3].filter(hasLab).map((ct) => [`${ct} ct`, <P key="l" v={lab(ct).typical} href={labUrl(ct)} />, <P key="n" v={nat(ct).typical} href={natUrl(ct)} />, `${Math.round((lab(ct).typical / nat(ct).typical) * 1000) / 10}% of natural`])} />
           <Verdict>These lab prices, from {LAB_UPDATED}, keep sliding. A long lab cushion is an easy way to get a big look. See our <Go href="/elongated-cushion-cut-lab-grown-diamond">elongated lab cushion guide</Go>.</Verdict>

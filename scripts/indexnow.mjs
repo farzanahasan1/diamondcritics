@@ -36,9 +36,15 @@ const SKIP_APP = new Set(["api", "keystatic", "blog", "category", "contact", "ab
 function appSlugsFromDir() {
   const dir = path.join(root, "src/app");
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !/[[(_.]/.test(d.name) && !SKIP_APP.has(d.name) && existsSync(path.join(dir, d.name, "page.tsx")))
-    .map((d) => d.name);
+  const ok = (d) => d.isDirectory() && !/[[(_.]/.test(d.name) && !SKIP_APP.has(d.name);
+  const out = [];
+  for (const d of readdirSync(dir, { withFileTypes: true }).filter(ok)) {
+    if (existsSync(path.join(dir, d.name, "page.tsx"))) out.push(d.name);
+    // one level down too, e.g. diamond-prices/lab-grown-oval-diamond-price
+    for (const s of readdirSync(path.join(dir, d.name), { withFileTypes: true }).filter(ok))
+      if (existsSync(path.join(dir, d.name, s.name, "page.tsx"))) out.push(`${d.name}/${s.name}`);
+  }
+  return out;
 }
 
 // ── Detect only new content files via git diff ────────────────────────────────
@@ -67,7 +73,7 @@ if (prevSha) {
         .map((f) => path.basename(f).replace(/\.(mdoc|mdx|md)$/, ""));
       const appNow = new Set(appSlugsFromDir());
       newAppSlugs = newFiles
-        .map((f) => f.match(/^src\/app\/([^/]+)\/page\.tsx$/)?.[1])
+        .map((f) => f.match(/^src\/app\/([^/]+(?:\/[^/]+)?)\/page\.tsx$/)?.[1])
         .filter((x) => x && appNow.has(x));
     }
 

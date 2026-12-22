@@ -146,7 +146,8 @@ export default function RoundDiamondPriceCalculatorPage() {
             rows={["0.5", "1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
           <Verdict>Each listing sits inside the calculator&apos;s range for its grades. Verify any report at <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext>, or at <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown. Which report to trust? Read <Go href="/round-diamond-gia-vs-igi">GIA vs IGI for rounds</Go>.</Verdict>
 
-          <H2>Lab Grown Round Diamond Price</H2>
+          <H2>Lab-Grown vs Natural Round: What You Save</H2>
+          <Para>Every size and grade: <Go href="/diamond-prices/lab-grown/round">lab grown round diamond prices</Go>.</Para>
           <Para>A lab-grown round costs a small fraction of a natural one. Same grades below: G color, VS1 clarity. Our lab prices date from {LAB_UPDATED}.</Para>
           <Table head={["Carat", "Lab-grown", "Natural", "Lab costs"]}
             rows={[0.5, 1, 1.5, 2, 3].filter(hasLab).map((ct) => [`${ct} ct`, <P key="l" v={lab(ct).typical} href={labUrl(ct)} />, <P key="n" v={nat(ct).typical} href={natUrl(ct)} />, `${Math.round((lab(ct).typical / nat(ct).typical) * 1000) / 10}% of natural`])} />

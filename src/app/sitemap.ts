@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllPostsMeta } from "@/lib/content";
+import { ALL_PRICE_PAGES } from "@/lib/labPricePages";
 
 const BASE = "https://diamondcritics.com";
 // Google rejects anything but a W3C date (YYYY-MM-DD, optionally with time); a bad value falls back to the next one
@@ -40,6 +41,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/marquise-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/lab-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/colored-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
+    // lab-grown price pages for shapes with no lab post (heart)
+    ...ALL_PRICE_PAGES.map((p) => ({ url: `${BASE}${p}`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.8 })),
     ...["pink", "red", "blue", "yellow", "green", "purple", "orange", "brown"].map((c) => ({
       url: `${BASE}/${c}-diamond-price-calculator`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.8,
     })),

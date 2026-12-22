@@ -133,7 +133,8 @@ export default function EmeraldCutDiamondPriceCalculatorPage() {
             rows={["1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
           <Verdict>Check every report at <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext>, or <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown. Which lab to trust? See <Go href="/emerald-cut-diamond-gia-vs-igi">emerald cut GIA vs IGI</Go>.</Verdict>
 
-          <H2>Lab Grown Emerald Cut Diamond Price</H2>
+          <H2>Lab-Grown vs Natural Emerald Cut: What You Save</H2>
+          <Para>Every size and grade: <Go href="/diamond-prices/lab-grown/emerald">lab grown emerald cut diamond prices</Go>.</Para>
           <Table head={["Carat", "Lab-grown", "Natural", "Lab costs"]}
             rows={[1, 1.5, 2, 3].filter(hasLab).map((ct) => [`${ct} ct`, <P key="l" v={lab(ct).typical} href={labUrl(ct)} />, <P key="n" v={nat(ct).typical} href={natUrl(ct)} />, `${Math.round((lab(ct).typical / nat(ct).typical) * 1000) / 10}% of natural`])} />
           <Verdict>Grown in a lab, a 3 carat emerald cut is about <P v={l3.typical} href={labUrl(3)} />. Those lab figures date from {LAB_UPDATED}. See our <Go href="/lab-grown-emerald-cut-diamond">lab grown emerald cut guide</Go>.</Verdict>

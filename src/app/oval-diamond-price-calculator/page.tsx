@@ -165,7 +165,8 @@ export default function OvalDiamondPriceCalculatorPage() {
             rows={JUMPS.map((j) => [<span key="b">{j.b} ct (<P v={j.pb} href={natUrl(j.b)} />)</span>, <>{j.a.toFixed(2)} ct at <P key="a" v={j.pa} href={natUrl(j.a)} /></>, `${pctLess(j.pa, j.pb)}%`, j.thin ? "Few listings here. Treat it as a rough guide." : `About ${(100 * (1 - Math.cbrt(j.a / j.b))).toFixed(1)}% smaller across.`])} />
           <Verdict>The {BEST_JUMP.a.toFixed(2)} carat saves the most: {pctLess(BEST_JUMP.pa, BEST_JUMP.pb)}% off the {BEST_JUMP.b} carat price. With $5,000 you get about {ctTxt(B5)} natural. With $10,000, about {ctTxt(B10)}. See real picks in our <Go href="/oval-diamond-under-5000">oval diamonds under $5,000</Go> guide.</Verdict>
 
-          <H2>Natural Oval Diamond Price vs Lab-Grown</H2>
+          <H2>Oval Diamond Price: Natural vs Lab-Grown</H2>
+          <Para>Every size and grade: <Go href="/diamond-prices/natural/oval">natural oval diamond prices</Go>.</Para>
           <Para>Natural ovals hold far more value. Lab-grown ovals cost a small fraction and keep getting cheaper. Same grades below: G color, VS1 clarity.</Para>
           <Table head={["Carat", "Natural", "Lab-grown", "Lab costs", "What this means"]}
             rows={[1, 1.5, 2, 3, 4].filter(hasLab).map((ct) => { const n = nat(ct).typical, l = lab(ct).typical; return [`${ct} ct`, <P key="n" v={n} href={natUrl(ct)} />, <P key="l" v={l} href={labUrl(ct)} />, `${Math.round((l / n) * 1000) / 10}% of natural`,

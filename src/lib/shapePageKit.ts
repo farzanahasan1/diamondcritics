@@ -99,7 +99,10 @@ export function shapeKit(shape: string) {
   /** how many of our natural stones carry each cut grade */
   const cutCount = (c: string) => rowsFor("natural", shape).filter((r) => (NM.cuts as string[])[r[4] as number] === c).length;
   /** our detail stones' typical ranges for this shape: [p10, p50, p90, p1, p99] */
-  const ranges = DM.ranges[shape];
+  // never crash at request time (the Cloudflare worker has no data-private; it serves these pages from the build);
+  // a missing detail model fails the build instead
+  if (!DM && process.env.NEXT_PHASE === "phase-production-build") throw new Error("natural-detail-model.json missing");
+  const ranges = (DM?.ranges[shape] ?? {}) as NonNullable<typeof DM>["ranges"][string];
   /** share of detail stones with each value of a detail (counts from the detail data) */
   const detailCount = (pred: (r: DetRow) => boolean) => { let n = 0; for (const r of detailRows(shape).values()) if (pred(r)) n++; return n; };
   return { shape, nat, lab, natUrl, labUrl, hasLab, biggest, jump, example, cutCount, nearCount, ranges, detailCount, NAT_N, LAB_N, ALL_N: NAT_N + LAB_N, ACC, LAB_LO, LAB_HI, NAT_LO, NAT_HI };

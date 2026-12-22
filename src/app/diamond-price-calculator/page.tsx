@@ -260,7 +260,7 @@ export default function DiamondPriceCalculatorPage() {
           <H2>Which Diamond Shape Is Cheapest?</H2>
           <Para>Every shape wastes a different amount of rough when it&apos;s cut, and demand differs too. Here is each shape at 1 carat, G-VS1, natural, cheapest first. Tap a photo to see real stones.</Para>
           <ShapeCards />
-          <Verdict>{SHAPE_NAME[cheap[0]]} gives the most carat for the money; {SHAPE_NAME[dear[0]].toLowerCase()} the least. For one shape in full detail, open its own calculator above. Or try the <Go href="/lab-diamond-price-calculator">lab</Go> or <Go href="/colored-diamond-price-calculator">colored diamond price calculator</Go>.</Verdict>
+          <Verdict>{SHAPE_NAME[cheap[0]]} gives the most carat for the money; {SHAPE_NAME[dear[0]].toLowerCase()} the least. For every shape at five sizes, see the <Go href="/diamond-prices">diamond price chart</Go>. Or try the <Go href="/lab-diamond-price-calculator">lab</Go> or <Go href="/colored-diamond-price-calculator">colored diamond price calculator</Go>.</Verdict>
 
           <H2>Natural vs Lab-Grown Diamond Prices</H2>
           <Para>Natural and lab-grown are two separate markets. Natural prices rest on mined scarcity; lab prices follow production cost and keep falling. Same grades below: G color, VS1 clarity, round.</Para>
@@ -319,6 +319,7 @@ export default function DiamondPriceCalculatorPage() {
 
           <H2>See Also</H2>
           <ul style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "#333", lineHeight: 1.8, paddingLeft: "1.25rem", columns: 2 }}>
+            <li><Go href="/diamond-prices">Diamond prices today</Go></li>
             <li><Go href="/diamond-resale-value-calculator">Diamond resale value calculator</Go></li>
             <li><Go href="/lab-diamond-price-calculator">Lab diamond price calculator</Go></li>
             <li><Go href="/colored-diamond-price-calculator">Colored diamond price calculator</Go></li>

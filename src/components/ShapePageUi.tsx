@@ -66,12 +66,12 @@ export function AnswerBox({ title, children }: { title: string; children: React.
   );
 }
 /** dark header: breadcrumbs, H1, kicker, intro, author */
-export function Hero({ crumb, kicker, h1, sub, children }: { crumb: string; kicker: string; h1: string; sub: string; children: React.ReactNode }) {
+export function Hero({ crumb, kicker, h1, sub, children, parent = { href: "/calculators", label: "Calculators" } }: { crumb: string; kicker: string; h1: string; sub: string; children: React.ReactNode; parent?: { href: string; label: string } | null }) {
   return (
     <div style={{ background: "#141414", padding: "4rem 0 3.25rem" }}>
       <div style={{ maxWidth: "1180px", margin: "0 auto", padding: "0 2rem" }}>
         <nav aria-label="Breadcrumb" style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", marginBottom: "1.25rem" }}>
-          <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / <Link href="/calculators" style={{ color: "rgba(255,255,255,0.4)" }}>Calculators</Link> / {crumb}
+          <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / {parent && <><Link href={parent.href} style={{ color: "rgba(255,255,255,0.4)" }}>{parent.label}</Link> / </>}{crumb}
         </nav>
         <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1rem" }}>{kicker}</p>
         <h1 style={{ fontFamily: "var(--heading)", fontWeight: 300, color: "#fff", fontSize: "clamp(2.2rem, 5vw, 4rem)", lineHeight: 1.05, letterSpacing: "-0.025em", maxWidth: "760px", marginBottom: "1.25rem" }}>
@@ -102,8 +102,10 @@ export function FaqList({ faqs }: { faqs: Faq[] }) {
 
 /** the schema graph every calculator page carries (WebPage, Article, WebApplication, Dataset, FAQPage, HowTo, BreadcrumbList) */
 export function pageSchema(o: { url: string; title: string; desc: string; feature: string; published: string; modified: string; about: string[];
-  tool: { name: string; alternateName: string[]; description: string; featureList: string[] }; dataset: { name: string; description: string; variables: string[] };
-  faqs: Faq[]; howTo: { name: string; steps: { name: string; text: string }[] }; crumb: string }) {
+  tool?: { name: string; alternateName: string[]; description: string; featureList: string[] }; dataset: { name: string; description: string; variables: string[] };
+  faqs: Faq[]; howTo?: { name: string; steps: { name: string; text: string }[] }; crumb: string; parent?: { name: string; url: string } | null }) {
+  const parent = o.parent === undefined ? { name: "Calculators", url: "https://diamondcritics.com/calculators" } : o.parent;
+  const tool = o.tool, howTo = o.howTo;
   const author = { "@type": "Person", "@id": "https://diamondcritics.com/about-farzana#person", name: "Farzana Hasan", url: "https://diamondcritics.com/about-farzana", jobTitle: "Diamond Expert" };
   const publisher = { "@type": "Organization", "@id": "https://diamondcritics.com#org", name: "Diamond Critics", url: "https://diamondcritics.com", logo: { "@type": "ImageObject", url: "https://diamondcritics.com/favicon.ico" } };
   const by = { author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] } };
@@ -112,19 +114,19 @@ export function pageSchema(o: { url: string; title: string; desc: string; featur
     "@graph": [
       publisher, author,
       { "@type": "WebPage", "@id": `${o.url}#page`, url: o.url, name: o.title, description: o.desc, isPartOf: { "@type": "WebSite", name: "Diamond Critics", url: "https://diamondcritics.com" },
-        primaryImageOfPage: { "@type": "ImageObject", url: o.feature, width: 1500, height: 1000 }, ...by, datePublished: o.published, dateModified: o.modified, inLanguage: "en-US", mainEntity: { "@id": `${o.url}#tool` } },
+        primaryImageOfPage: { "@type": "ImageObject", url: o.feature, width: 1500, height: 1000 }, ...by, datePublished: o.published, dateModified: o.modified, inLanguage: "en-US", mainEntity: { "@id": tool ? `${o.url}#tool` : `${o.url}#article` } },
       { "@type": "Article", "@id": `${o.url}#article`, headline: o.title, description: o.desc, image: o.feature, ...by, datePublished: o.published, dateModified: o.modified, mainEntityOfPage: { "@id": `${o.url}#page` }, about: o.about },
-      { "@type": "WebApplication", "@id": `${o.url}#tool`, name: o.tool.name, alternateName: o.tool.alternateName, url: o.url, description: o.tool.description,
+      ...(tool ? [{ "@type": "WebApplication", "@id": `${o.url}#tool`, name: tool.name, alternateName: tool.alternateName, url: o.url, description: tool.description,
         applicationCategory: "FinanceApplication", operatingSystem: "Web Browser", browserRequirements: "Requires JavaScript", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        featureList: o.tool.featureList, ...by, image: o.feature, datePublished: o.published, dateModified: o.modified },
+        featureList: tool.featureList, ...by, image: o.feature, datePublished: o.published, dateModified: o.modified }] : []),
       { "@type": "Dataset", "@id": `${o.url}#data`, name: o.dataset.name, description: o.dataset.description, creator: { "@id": publisher["@id"] }, url: o.url, temporalCoverage: o.modified,
         isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/", variableMeasured: o.dataset.variables },
       { "@type": "FAQPage", "@id": `${o.url}#faq`, mainEntity: o.faqs.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
-      { "@type": "HowTo", "@id": `${o.url}#howto`, name: o.howTo.name, totalTime: "PT1M", step: o.howTo.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text, url: `${o.url}#calculator` })) },
+      ...(howTo ? [{ "@type": "HowTo", "@id": `${o.url}#howto`, name: howTo.name, totalTime: "PT1M", step: howTo.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text, url: `${o.url}#calculator` })) }] : []),
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: "https://diamondcritics.com" },
-        { "@type": "ListItem", position: 2, name: "Calculators", item: "https://diamondcritics.com/calculators" },
-        { "@type": "ListItem", position: 3, name: o.crumb, item: o.url },
+        ...(parent ? [{ "@type": "ListItem", position: 2, name: parent.name, item: parent.url }] : []),
+        { "@type": "ListItem", position: parent ? 3 : 2, name: o.crumb, item: o.url },
       ] },
     ],
   };
