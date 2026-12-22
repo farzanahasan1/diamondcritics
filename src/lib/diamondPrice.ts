@@ -5,6 +5,7 @@ import lModel from "@/data/lab-model.json";
 import nModel from "@/data/natural-model.json";
 import { labBand, labCaratRange, labConfidence, LAB_COLORS, LAB_CLARITIES, type LabModel } from "@/lib/labModel";
 import { estimatePrice, type PriceModel, type Origin, type Estimate } from "@/lib/priceModel";
+import { detailEffect, detailKey, getDetailModel, hasDetails, type Details } from "@/lib/detailModel";
 
 export const M = model as unknown as PriceModel;
 export const LM = lModel as unknown as LabModel;
@@ -16,7 +17,8 @@ export const monthYear = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleS
 
 // Lab-grown prices come from the fresh one-day lab snapshot (same as the Lab Diamond Price Calculator)
 // whenever we have enough fresh stones for that grade, shape and size. Otherwise: the older blended model.
-export type In = { origin: Origin; shape: string; carat: number; color: string; clarity: string; cut?: string }; // cut: natural only, optional minimum grade
+// det: natural only, optional "More details" (fluorescence, polish, symmetry, depth, table, ratio); ignored until the detail model has loaded
+export type In = { origin: Origin; shape: string; carat: number; color: string; clarity: string; cut?: string; det?: Details }; // cut: natural only, optional minimum grade
 // Fresh lab data covers this shape and size (any grade).
 export function freshLabSize(i: In): boolean {
   if (i.origin !== "lab" || !LM.curves[i.shape]) return false;
@@ -36,6 +38,13 @@ export function freshNat(i: In): boolean {
   return i.carat >= lo && i.carat <= hi && NM.colors.includes(i.color) && NM.clarities.includes(i.clarity);
 }
 const natRaw = (shape: string, carat: number, color: string, clarity: string, cut?: string) => labBand(NM, { shape, carat, color, clarity, lab: "GIA", cut });
+// the details' price effect along the grid, per color group (fluorescence depends on color), memoized
+const detKey = (det?: Details) => (getDetailModel() && hasDetails(det) ? detailKey(det) : "");
+const detGrid = (shape: string, cut: string, color: string, det: Details) => cached(`dg|${shape}|${cut}|${"DEF".includes(color) ? 0 : "GH".includes(color) ? 1 : 2}|${detailKey(det)}`, () => {
+  const [k0, k1] = natGrid(shape), out: number[] = [];
+  for (let k = k0; k <= k1; k++) out.push(detailEffect(shape, k * GRID, color, cut || undefined, det)?.ln ?? 0);
+  return out;
+});
 // Safety rules on top of the model: a better grade never costs less, and a bigger stone never costs less.
 // Exact by construction: prices are read on a fixed 0.01 ct grid (grading reports give two decimals), and each grid
 // price is the highest price of any smaller grid size — so a bigger stone can never show a lower price.
@@ -44,7 +53,7 @@ const gridIdx = (ct: number) => Math.floor(ct / GRID + 1e-6);
 const memo = new Map<string, number[]>();
 function cached(key: string, make: () => number[]): number[] {
   let v = memo.get(key);
-  if (!v) { v = make(); memo.set(key, v); }
+  if (!v) { if (memo.size > 3000) memo.clear(); v = make(); memo.set(key, v); } // typed detail values add keys
   return v;
 }
 const prefixMax = (a: number[]) => { for (let k = 1; k < a.length; k++) a[k] = Math.max(a[k], a[k - 1]); return a; };
@@ -53,25 +62,29 @@ function natGrid(shape: string): [number, number] {
   return [Math.ceil(lo / GRID - 1e-6), gridIdx(hi)];
 }
 // model middle price of one grade along the grid
-const natRawGrid = (shape: string, cut: string, color: string, clarity: string) => cached(`nr|${shape}|${cut}|${color}|${clarity}`, () => {
+const natRawGrid = (shape: string, cut: string, color: string, clarity: string, det?: Details) => cached(`nr|${shape}|${cut}|${color}|${clarity}|${detKey(det)}`, () => {
   const [k0, k1] = natGrid(shape), out: number[] = [];
-  for (let k = k0; k <= k1; k++) out.push(natRaw(shape, k * GRID, color, clarity, cut || undefined).p50);
+  const dg = detKey(det) ? detGrid(shape, cut, color, det!) : null;
+  for (let k = k0; k <= k1; k++) out.push(natRaw(shape, k * GRID, color, clarity, cut || undefined).p50 * (dg ? Math.exp(dg[k - k0]) : 1));
   return out;
 });
 // capped at every better-or-equal grade, then never below a smaller size
-const natSafeGrid = (shape: string, cut: string, ci: number, qi: number) => cached(`ns|${shape}|${cut}|${ci}|${qi}`, () => {
+const natSafeGrid = (shape: string, cut: string, ci: number, qi: number, det?: Details) => cached(`ns|${shape}|${cut}|${ci}|${qi}|${detKey(det)}`, () => {
   const [k0, k1] = natGrid(shape), out: number[] = [];
   const better: number[][] = [];
-  for (let c = 0; c <= ci; c++) for (let q = 0; q <= qi; q++) better.push(natRawGrid(shape, cut, COLORS[c], CLARITIES[q]));
+  for (let c = 0; c <= ci; c++) for (let q = 0; q <= qi; q++) better.push(natRawGrid(shape, cut, COLORS[c], CLARITIES[q], det));
   for (let k = 0; k <= k1 - k0; k++) { let m = Infinity; for (const g of better) m = Math.min(m, g[k]); out.push(m); }
   return prefixMax(out);
 });
 function natSafe(i: In): { p10: number; p50: number; p90: number; neff: number } {
   const [k0, k1] = natGrid(i.shape);
   const k = Math.min(k1, Math.max(k0, gridIdx(i.carat)));
-  const p50 = natSafeGrid(i.shape, i.cut ?? "", COLORS.indexOf(i.color), CLARITIES.indexOf(i.clarity))[k - k0];
+  const p50 = natSafeGrid(i.shape, i.cut ?? "", COLORS.indexOf(i.color), CLARITIES.indexOf(i.clarity), i.det)[k - k0];
   const raw = natRaw(i.shape, i.carat, i.color, i.clarity, i.cut), f = p50 / raw.p50;
-  return { p10: raw.p10 * f, p50, p90: raw.p90 * f, neff: raw.neff };
+  // given details narrow the range: real prices spread less once they're known (factor measured on held-out stones)
+  const band = detKey(i.det) ? detailEffect(i.shape, i.carat, i.color, i.cut, i.det)?.band ?? 1 : 1;
+  const narrow = (v: number) => p50 * (v * f / p50) ** band;
+  return { p10: narrow(raw.p10), p50, p90: narrow(raw.p90), neff: raw.neff };
 }
 function natPrice(i: In): Estimate {
   const b = natSafe(i);

@@ -9,6 +9,8 @@ import { labMatches, labStoneUrl, linkPlan, rowsInLink, type LabRow, type LinkPl
 import { blueNileSearchUrl, findMatches, buyingTips, type Origin, type Estimate, type Match, type StoneRow } from "@/lib/priceModel";
 import { M, LM, NM, COLORS, CLARITIES, monthYear, freshNat, freshLab, priceAny } from "@/lib/diamondPrice";
 import { CALC_CSS, COLOR_HELP, CLARITY_HELP, PriceMeter, StickyPriceBar, useStickyIfFits } from "@/components/CalcUi";
+import MoreDetails, { EMPTY_DET, hasRatio, parseNum, vs, type DetText } from "@/components/MoreDetails";
+import { FLUORS, FINISH, GROUPS, detailEffect, detailParams, loadDetailModel, loadDetailRows, planWithDetails, type DetailFilter, type DetailModel, type Details, type DetRow, type Group } from "@/lib/detailModel";
 
 const labRowsCache: Record<string, LabRow[]> = {};
 const natRowsCache: Record<string, LabRow[]> = {};
@@ -37,6 +39,11 @@ async function checkedOutside(i: { origin: Origin; shape: string; carat: number;
   const p = linkPlan(m, rows, { carat: Math.min(hi, Math.max(lo, i.carat)), color, clarity, cut: lab ? undefined : i.cut }, low, high, lab ? 0.6 : 0.85, gl);
   return rowsInLink(m, rows, p, p.win?.from ?? 0, p.win?.to ?? Infinity, gl) > 0 ? p : null;
 }
+const FILTER_TEXT: Record<Group, (f: DetailFilter) => string> = {
+  fluor: (f) => (f.fluor === "None" ? "no fluorescence" : `${f.fluor!.toLowerCase()} fluorescence`), polish: (f) => `${f.polish} polish or better`, sym: (f) => `${f.sym} symmetry or better`,
+  depth: (f) => `depth ${f.depth![0]}–${f.depth![1]}%`, table: (f) => `table ${f.table![0]}–${f.table![1]}%`, ratio: (f) => `ratio ${f.ratio![0].toFixed(2)}–${f.ratio![1].toFixed(2)}`,
+};
+const andList = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 let stonesCache: StoneRow[] | null = null;
 async function loadStones(): Promise<StoneRow[]> {
   if (stonesCache) return stonesCache;
@@ -87,6 +94,9 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const [clarity, setClarity] = useState("VS1");
   const [cut, setCut] = useState(""); // "" = any cut (the shape's usual mix)
   const [quote, setQuote] = useState("");
+  const [detText, setDetText] = useState<DetText>(EMPTY_DET); // "More details" as typed
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [dm, setDm] = useState<DetailModel | null>(null); // detail model, loaded when the panel is first used
   const [copied, setCopied] = useState(false);
   // Natural step cuts, ovals, pears and marquises get a cut grade choice (see CUT_SHAPES).
   const showCut = origin === "natural" && CUT_SHAPES.includes(shape);
@@ -104,17 +114,37 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
     const co = q.get("color"); if (co && COLORS.includes(co)) setColor(co);
     const cl = q.get("clarity"); if (cl && CLARITIES.includes(cl)) setClarity(cl);
     const cu = q.get("cut"); if (cu && CUT_KEYS.includes(cu)) setCut(cu);
+    const dt = { ...EMPTY_DET };
+    const fl = q.get("fluor"); if (fl && (FLUORS as readonly string[]).includes(fl)) dt.fluor = fl;
+    for (const [k, g] of [["polish", "polish"], ["sym", "sym"]] as const) { const v = q.get(k); if (v && (FINISH as readonly string[]).includes(v)) dt[g] = v; }
+    for (const g of ["depth", "table", "ratio"] as const) { const v = q.get(g); if (v && parseNum(g, v) !== undefined) dt[g] = v; }
+    if (GROUPS.some((g) => dt[g] !== "")) { setDetText(dt); setMoreOpen(true); }
   }, [fixedShape]);
+  // the detail model loads the first time the panel opens (or a shared link carries details)
+  useEffect(() => { if (moreOpen && !dm) loadDetailModel().then((m) => m && setDm(m)); }, [moreOpen, dm]);
+  // details apply to natural diamonds only (they're measured on natural stones); "Any" leaves them out
+  const det = useMemo<Details | undefined>(() => {
+    if (origin !== "natural" || !dm) return undefined;
+    const d: Details = {};
+    if (detText.fluor) d.fluor = detText.fluor;
+    if (detText.polish) d.polish = detText.polish;
+    if (detText.sym) d.sym = detText.sym;
+    for (const g of ["depth", "table", "ratio"] as const) { if (g === "ratio" && !hasRatio(shape)) continue; const v = parseNum(g, detText[g]); if (v !== undefined) d[g] = v; }
+    return Object.keys(d).length ? d : undefined;
+  }, [origin, dm, detText, shape]);
 
-  const input = useMemo(() => ({ origin, shape, carat, color, clarity, ...(showCut && cut && cutOk ? { cut } : {}) }), [origin, shape, carat, color, clarity, showCut, cut, cutOk]);
+  const input = useMemo(() => ({ origin, shape, carat, color, clarity, ...(showCut && cut && cutOk ? { cut } : {}), ...(det ? { det } : {}) }), [origin, shape, carat, color, clarity, showCut, cut, cutOk, det]);
   const i = useDeferredValue(input); // slider drags stay smooth; prices follow a beat later
   useEffect(() => {
-    const q = new URLSearchParams({ origin: i.origin, ...(fixedShape ? (i.shape !== fixedShape ? { type: "brilliant" } : {}) : { shape: i.shape }), ct: i.carat.toFixed(2), color: i.color, clarity: i.clarity, ...(i.cut ? { cut: i.cut } : {}) });
+    const q = new URLSearchParams({ origin: i.origin, ...(fixedShape ? (i.shape !== fixedShape ? { type: "brilliant" } : {}) : { shape: i.shape }), ct: i.carat.toFixed(2), color: i.color, clarity: i.clarity, ...(i.cut ? { cut: i.cut } : {}),
+      ...(i.det ? Object.fromEntries(GROUPS.filter((g) => i.det![g] !== undefined).map((g) => [g, String(i.det![g])])) : {}) });
     window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}#calculator`);
   }, [i, fixedShape]);
 
   const est = useMemo(() => priceAny(i), [i]);
-  const other = useMemo(() => priceAny({ ...i, origin: i.origin === "lab" ? "natural" : "lab", cut: undefined }), [i]);
+  // what the details do to this pick (null: none given, or lab-grown)
+  const effect = useMemo(() => (i.det ? detailEffect(i.shape, i.carat, i.color, i.cut, i.det) : null), [i]);
+  const other = useMemo(() => priceAny({ ...i, origin: i.origin === "lab" ? "natural" : "lab", cut: undefined, det: undefined }), [i]);
   // cushion page: how the two cushion types compare at the current size and grades
   const cushionHelp = useMemo(() => {
     if (fixedShape !== "cushion") return "";
@@ -127,7 +157,9 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   }, [i, fixedShape]);
 
   // Real stones near this pick, and a result link checked against them (loads after the price).
-  const [live, setLive] = useState<{ key: typeof i; link: string; plan: LinkPlan | null; matches: Match[]; otherLink: string; fresh: boolean; nearestOnly: boolean } | null>(null);
+  // detF: the detail filters the link uses (null: none asked for, or none fit our data); specs: details of listed stones
+  const [live, setLive] = useState<{ key: typeof i; link: string; plan: LinkPlan | null; matches: Match[]; otherLink: string; fresh: boolean; nearestOnly: boolean;
+    detF: DetailFilter | null; specs: Record<string, string> } | null>(null);
   useEffect(() => {
     let on = true;
     (async () => {
@@ -136,10 +168,12 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
       let nearestOnly = false; // the list shows the closest size we hold, not this size
       let matches: Match[] = fresh ? [] : findMatches(M, await loadStones(), i); // older price checks only when the fresh data doesn't cover this pick
       let link = blueNileSearchUrl(i), plan: LinkPlan | null = null;
+      let detF: DetailFilter | null = null, detRows: LabRow[] | null = null, detMap: Map<number, DetRow> | null = null;
       if (freshNat(i)) {
         const rows = await loadNatRows(i.shape);
-        plan = linkPlan(NM, rows, i, est.low, est.high, 0.85, "GIA");
-        link = blueNileSearchUrl(i, plan);
+        const dp = i.det ? planWithDetails(NM, rows, await loadDetailRows(i.shape), i, est.low, est.high) : null;
+        if (dp) { plan = dp.plan; detF = dp.f; detRows = dp.rows; detMap = dp.map; link = blueNileSearchUrl(i, plan, detailParams(dp.f)); }
+        else { plan = linkPlan(NM, rows, i, est.low, est.high, 0.85, "GIA"); link = blueNileSearchUrl(i, plan); }
       } else if (freshLab(i)) {
         const rows = await loadLabRows(i.shape);
         plan = linkPlan(LM, rows, i, est.low, est.high, 0.6);
@@ -155,7 +189,9 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
       {
         const isLab = i.origin === "lab", m = isLab ? LM : NM;
         if (m.curves[i.shape]) {
-          const rows = isLab ? await loadLabRows(i.shape) : await loadNatRows(i.shape);
+          const all = isLab ? await loadLabRows(i.shape) : await loadNatRows(i.shape);
+          // with details: stones that match them too, when we have some near this size
+          const rows = detRows && detRows.some((r) => Math.abs(Math.log(r[1] / i.carat)) < 0.1) ? detRows : all;
           const pick = (ct: number) => labMatches(m, rows, { shape: i.shape, carat: ct, color: i.color, clarity: i.clarity, lab: isLab ? "IGI" : "GIA", cut: isLab ? undefined : i.cut }, est.typical, 3)
             .map((x) => ({ id: String(x.id), carat: x.ct, color: x.color, clarity: x.clarity, price: x.price, date: m.newestPriceDate, url: labStoneUrl(x.id) }));
           let near = pick(i.carat);
@@ -174,7 +210,13 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
       if (freshNat(o)) otherLink = blueNileSearchUrl(o, linkPlan(NM, await loadNatRows(o.shape), o, other.low, other.high, 0.85, "GIA"));
       else if (freshLab(o)) otherLink = blueNileSearchUrl(o, linkPlan(LM, await loadLabRows(o.shape), o, other.low, other.high, 0.6));
       else { const r = await checkedOutside(o, other.low, other.high); if (r) otherLink = blueNileSearchUrl(o, r); }
-      if (on) setLive({ key: i, link, plan, matches, otherLink, fresh: listFresh, nearestOnly });
+      // each listed natural stone's details, when we hold them (only loaded once details are in use)
+      const specs: Record<string, string> = {};
+      if (i.det && i.origin === "natural") {
+        const map = detMap ?? await loadDetailRows(i.shape);
+        for (const x of matches) { const r = map.get(+x.id); if (r) specs[x.id] = `${FLUORS[r[1]]} fluor. · depth ${r[4]}% · table ${r[5]}%${hasRatio(i.shape) ? ` · ratio ${r[6].toFixed(2)}` : ""}`; }
+      }
+      if (on) setLive({ key: i, link, plan, matches, otherLink, fresh: listFresh, nearestOnly, detF, specs });
     })();
     return () => { on = false; };
   }, [i, est, other]);
@@ -198,6 +240,19 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
     const under = underRaw && underRaw.save > 0 ? underRaw : null;
     return { colorRows, clarityRows, under };
   }, [i, est]);
+  // Farzana's notes on the given details, only where the data shows a clear price effect
+  const detailTips = (() => {
+    const t: string[] = [], p = effect?.parts, pc = (v: number) => Math.round(Math.abs(v) * 100);
+    if (!p || !i.det) return t;
+    const sh = (i.shape === "cushion-brilliant" ? "cushion" : shapeLabel(i.shape)).toLowerCase();
+    if (i.det.fluor && i.det.fluor !== "None" && p.fluor != null && p.fluor <= -0.03)
+      t.push(`${i.det.fluor} fluorescence takes about ${pc(p.fluor)}% off here. Most look the same in daylight, but check the video for haze.`);
+    if (i.det.fluor === "None" && p.fluor != null && p.fluor >= 0.02)
+      t.push(`No fluorescence adds about ${pc(p.fluor)}% here. Faint fluorescence costs a little less and looks the same.`);
+    if (p.depth != null && p.depth <= -0.04) t.push(`This depth prices about ${pc(p.depth)}% below typical. A deep ${sh} looks smaller face-up for its weight.`);
+    if (p.ratio != null && Math.abs(p.ratio) >= 0.04) t.push(`This ratio moves the price about ${pc(p.ratio)}%. ${p.ratio > 0 ? `Longer ${sh}s sell for more right now.` : `Squarer ${sh}s sell for less right now.`}`);
+    return t;
+  })();
   const resale = i.origin === "natural"
     ? { text: `${fmt(est.typical * NATURAL.likelyLow)}–${fmt(est.typical * NATURAL.likelyHigh)}`, note: "Most diamonds resell for 30% to 50% of retail, per published resale data." }
     : { text: `~${fmt(est.typical * LAB.roughShare)} or less`, note: "Lab diamonds often lose up to 90% of what you paid, and many shops won't take them." };
@@ -218,7 +273,13 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
   const linkNote = (() => {
     const p = plan, cutName = p ? p.cut : i.cut;
     const from = p ? p.caratFrom : Math.max(0.2, i.carat * 0.95).toFixed(2), to = p ? p.caratTo : (i.carat * 1.05).toFixed(2);
-    return `Opens ${linkShapeLabel(i.shape)} ${i.origin === "lab" ? "lab diamonds" : "diamonds"} from ${from} to ${to} ct, ${p ? p.color : i.color} or better, ${p ? p.clarity : i.clarity} or better${cutName ? `, ${cutName} cut or better` : ""}${p?.win ? `, ${fmt(p.win.from)}–${fmt(p.win.to)}` : ""}.`;
+    const f = ready?.detF;
+    const asked = i.det ? GROUPS.filter((g) => i.det![g] !== undefined) : [];
+    const used = f ? GROUPS.filter((g) => f[g] !== undefined) : [];
+    const left = asked.filter((g) => !used.includes(g));
+    const names: Record<Group, string> = { fluor: "fluorescence", polish: "polish", sym: "symmetry", depth: "depth", table: "table", ratio: "ratio" };
+    const skip = ready && left.length ? ` We found no stones with your ${andList(left.map((g) => names[g]))} near this size, so the link leaves ${left.length > 1 ? "those" : "that"} out.` : "";
+    return `Opens ${linkShapeLabel(i.shape)} ${i.origin === "lab" ? "lab diamonds" : "diamonds"} from ${from} to ${to} ct, ${p ? p.color : i.color} or better, ${p ? p.clarity : i.clarity} or better${cutName ? `, ${cutName} cut or better` : ""}${f ? used.map((g) => `, ${FILTER_TEXT[g](f)}`).join("") : ""}${p?.win ? `, ${fmt(p.win.from)}–${fmt(p.win.to)}` : ""}.${skip}`;
   })();
 
   const label: React.CSSProperties = { display: "block", fontFamily: "var(--body)", fontSize: "0.68rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.14em", color: "#888", marginBottom: "0.85rem" };
@@ -307,6 +368,11 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
             </p>
           </>)}
 
+          {origin === "natural" && (
+            <MoreDetails shape={shape} shapeName={shape === "cushion-brilliant" ? "Cushion brilliant" : shapeLabel(shape)} text={detText} setText={setDetText}
+              open={moreOpen} setOpen={setMoreOpen} model={dm} effect={effect} />
+          )}
+
           <p style={{ fontSize: "0.7rem", color: "#999", lineHeight: 1.5, marginTop: "1.1rem", marginBottom: 0 }}>
             {fixedShape
               ? <>Built on {(i.origin === "lab" ? LM : NM).counts[i.shape]?.toLocaleString("en-US")} real {i.origin === "lab" ? "lab-grown" : "natural"} {i.shape === fixedShape && fixedShape !== "cushion" ? `${shapeLabel(fixedShape).toLowerCase()} cut` : headLabel(i.shape).toLowerCase()} diamonds, prices checked {monthYear((i.origin === "lab" ? LM : NM).newestPriceDate)}.</>
@@ -318,7 +384,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
         <div id="calc-result">
           <div id="dc-price-panel" style={{ background: "#141414", color: "#fff", padding: "2rem 1.75rem", ...stickyPanel }}>
             <p style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>
-              {i.carat.toFixed(2)} ct {headLabel(i.shape)} · {i.color}-{i.clarity}{i.cut ? ` · ${i.cut} cut` : ""} · {i.origin === "lab" ? "Lab-grown" : "Natural"}
+              {i.carat.toFixed(2)} ct {headLabel(i.shape)} · {i.color}-{i.clarity}{i.cut ? ` · ${i.cut} cut` : ""}{i.det ? ` · ${Object.keys(i.det).length} detail${Object.keys(i.det).length > 1 ? "s" : ""}` : ""} · {i.origin === "lab" ? "Lab-grown" : "Natural"}
             </p>
             <p aria-live="polite" aria-atomic="true" style={{ fontFamily: "var(--heading)", fontSize: "clamp(2.8rem, 7vw, 4.4rem)", fontWeight: 300, lineHeight: 1, margin: "0.25rem 0 0.75rem" }}>{fmt(est.typical)}</p>
             <p style={{ fontSize: "0.92rem", color: "rgba(255,255,255,0.7)", marginBottom: "0.5rem" }}>
@@ -326,6 +392,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
                 ? <>Most diamonds like this sell for about {fmt(est.typical)}.</>
                 : <>Most diamonds like this sell for {fmt(est.low)}–{fmt(est.high)}.</>}
             </p>
+            {effect && <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.7)", marginBottom: "0.35rem" }}>Your details: {vs(Math.exp(effect.ln) - 1, "a typical stone with these 4Cs").replace(/^About/, "about")}.</p>}
             <p style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginBottom: 0 }}>Loose stone only, no setting.</p>
             <PriceMeter low={est.low} mid={est.typical} high={est.high} quote={q > 0 ? q : undefined} />
 
@@ -359,7 +426,8 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
                 {ready.matches.map((m) => (
                   <a key={m.id} href={m.url} target="_blank" rel="sponsored noopener noreferrer"
                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "10px 12px", border: "1px solid #eee", textDecoration: "none", color: "#222" }}>
-                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {headLabel(i.shape)} · {m.color}-{m.clarity}</span>
+                    <span style={{ fontSize: "0.86rem" }}>{m.carat.toFixed(2)} ct {headLabel(i.shape)} · {m.color}-{m.clarity}
+                      {ready.specs[m.id] && <span style={{ display: "block", fontSize: "0.72rem", color: "#888", marginTop: "2px" }}>{ready.specs[m.id]}</span>}</span>
                     <span style={{ fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap" }}>{fmt(m.price)} →</span>
                   </a>
                 ))}
@@ -434,7 +502,7 @@ export default function DiamondCalculator({ fixedShape }: { fixedShape?: string 
           <div style={card}>
             <p style={smallCap}>Farzana&apos;s notes for this diamond</p>
             <ul style={{ fontSize: "0.88rem", color: "#333", lineHeight: 1.65, paddingLeft: "1.1rem", margin: 0 }}>
-              {buyingTips(i).map((t) => <li key={t} style={{ marginBottom: "0.35rem" }}>{t}</li>)}
+              {[...buyingTips(i), ...detailTips].map((t) => <li key={t} style={{ marginBottom: "0.35rem" }}>{t}</li>)}
             </ul>
           </div>
       </div>

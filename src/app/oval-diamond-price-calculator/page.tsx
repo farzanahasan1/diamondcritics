@@ -1,524 +1,259 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Metadata } from "next";
-import Link from "next/link";
 import DiamondCalculator from "@/components/DiamondCalculator";
-import { NM, LM, priceAny, monthYear, freshNat, freshLab } from "@/lib/diamondPrice";
-import { labCaratRange, labStoneUrl, linkPlan, type LabStone, type LabRow } from "@/lib/labModel";
-import { blueNileSearchUrl } from "@/lib/priceModel";
+import { NM } from "@/lib/diamondPrice";
+import { shapeKit, shapesAt, fmt, pctLess, pctMore, vsWord, signed, ctTxt, SHAPE_NAME, UPDATED, LAB_UPDATED } from "@/lib/shapePageKit";
+import { AnswerBox, Ext, FaqList, Go, H2, H3, Hero, P, Para, Quote, Stone, Table, Verdict, pageSchema, prose, type Faq } from "@/components/ShapePageUi";
 
-// Built once at deploy time: the price links below are checked against our real stones (read from public/data).
+// Oval page. Its own story, from the oval data: ovals no longer cost less than rounds, cut grade and depth move the
+// price, ratio barely does. Every number comes from the models and updates on each rebuild; sentences that compare
+// two prices are worded from the numbers, so they stay true.
 export const dynamic = "force-static";
-const rowsCache: Record<string, LabRow[]> = {};
-const rowsFor = (kind: "natural" | "lab", shape: string): LabRow[] => {
-  const f = `${kind}-stones-${shape}.json`;
-  if (!rowsCache[f]) {
-    try { rowsCache[f] = JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public/data", f), "utf8")); } catch { rowsCache[f] = []; }
-  }
-  return rowsCache[f];
-};
-
-// Every number on this page comes from the natural and lab models (oval stones), so it updates on each rebuild.
-// Sentences that compare two prices are worded from the numbers too, so they stay true after a rebuild.
+const K = shapeKit("oval");
+const { nat, lab, natUrl, labUrl, hasLab } = K;
 const URL = "https://diamondcritics.com/oval-diamond-price-calculator";
 const FEATURE = "https://diamondcritics.com/images/oval-diamond-price-calculator.jpg";
 const OG = "https://diamondcritics.com/images/og/oval-diamond-price-calculator.jpg";
-const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
-const NAT_N = NM.counts.oval, LAB_N = LM.counts.oval, ALL_N = NAT_N + LAB_N;
-const ROUNDED = `${(Math.floor(ALL_N / 1000) * 1000).toLocaleString("en-US")}+`;
-const UPDATED = monthYear(NM.newestPriceDate);
-const ACC = (NM.accuracy as unknown as { byShape: Record<string, { tested: number; medianError: number; within20: number; coverageP10P90: number }> }).byShape.oval;
+const ROUNDED = `${(Math.floor(K.ALL_N / 1000) * 1000).toLocaleString("en-US")}+`;
 
-// ── prices ──
-type Cut = "Good" | "Very Good" | "Ideal";
-const nat = (ct: number, color = "G", clarity = "VS1", shape = "oval", cut?: Cut) => priceAny({ origin: "natural", shape, carat: ct, color, clarity, ...(cut ? { cut } : {}) });
-const lab = (ct: number, color = "G", clarity = "VS1") => priceAny({ origin: "lab", shape: "oval", carat: ct, color, clarity });
-const [LAB_LO, LAB_HI] = labCaratRange(LM, "oval");
-const [, NAT_HI] = labCaratRange(NM, "oval");
-const hasLab = (ct: number) => ct >= Math.max(0.7, LAB_LO) && ct <= LAB_HI;
-// Same link logic as the calculator's main button: a price window when enough real stones fit it, and never an empty page.
-const natUrl = (ct: number, color = "G", clarity = "VS1", shape = "oval", cut?: Cut) => {
-  const i = { origin: "natural" as const, shape, carat: ct, color, clarity, ...(cut ? { cut } : {}) };
-  if (!freshNat(i)) return blueNileSearchUrl(i);
-  const e = priceAny(i);
-  return blueNileSearchUrl(i, linkPlan(NM, rowsFor("natural", shape), i, e.low, e.high, 0.85, "GIA"));
-};
-const labUrl = (ct: number, color = "G", clarity = "VS1") => {
-  const i = { origin: "lab" as const, shape: "oval", carat: ct, color, clarity };
-  if (!freshLab(i)) return blueNileSearchUrl(i);
-  const e = priceAny(i);
-  return blueNileSearchUrl(i, linkPlan(LM, rowsFor("lab", "oval"), i, e.low, e.high, 0.6));
-};
-const pctLess = (a: number, b: number) => Math.round((1 - a / b) * 100);
-const pctMore = (a: number, b: number) => Math.round((a / b - 1) * 100);
-// "about the same as" / "12% less than" / "8% more than", from two prices
-const vsWord = (a: number, b: number) => {
-  const d = a / b - 1;
-  return Math.abs(d) < 0.05 ? "about the same as" : d < 0 ? `${Math.round(-d * 100)}% less than` : `${Math.round(d * 100)}% more than`;
-};
+// ── the numbers this page is built on ──
+const n1 = nat(1), n15 = nat(1.5), n2 = nat(2), n25 = nat(2.5), n3 = nat(3);
+const l1 = lab(1), l2 = lab(2), l3 = lab(3);
+const r1 = nat(1, "G", "VS1", "round"), r2 = nat(2, "G", "VS1", "round"), r3 = nat(3, "G", "VS1", "round");
+const OVR = [n1.typical / r1.typical, n2.typical / r2.typical, n3.typical / r3.typical].map((x) => x - 1);
+const OVAL_CHEAPER = OVR.every((d) => d < -0.1), NEAR_ROUND = OVR.every((d) => Math.abs(d) < 0.1);
+const RANK1 = shapesAt(1).findIndex(([s]) => s === "oval") + 1;
+const cheap1 = shapesAt(1)[0];
+const ORD = ["", "", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"]; // index 1 = priciest, worded below
 
-const n09 = nat(0.9), n1 = nat(1), n15 = nat(1.5), n2 = nat(2), n25 = nat(2.5), n3 = nat(3), n5 = nat(5);
-const l1 = lab(1), l15 = lab(1.5), l2 = lab(2), l25 = lab(2.5), l3 = lab(3), l5 = lab(5);
-const r1 = nat(1, "G", "VS1", "round"), r2 = nat(2, "G", "VS1", "round");
-const e1 = nat(1, "G", "VS1", "emerald");
-const SAVE_09 = pctLess(n09.typical, n1.typical);
-// oval vs round at 1 carat, worded from the data (the common belief is that ovals cost far less)
-const OVR = n1.typical / r1.typical - 1;
-// the FAQ answer gives 1 and 2 carat prices, so its first words must hold at both sizes
-const OVR2 = n2.typical / r2.typical - 1;
-const side = (d: number) => (Math.abs(d) < 0.05 ? 0 : Math.sign(d));
-const OVR_LEAD = side(OVR) !== side(OVR2) ? "It depends on the size, in the inventory we checked."
-  : side(OVR) < 0 ? (Math.max(OVR, OVR2) < -0.1 ? "Yes." : "Yes, a little.")
-  : side(OVR) === 0 ? "Not really, in the inventory we checked." : "No. In the inventory we checked, ovals cost more.";
-const OVR_INTRO = OVR < -0.1 ? "Ovals cost less than rounds in the inventory we checked." : "Many guides say ovals cost far less than rounds. The inventory we checked tells a different story.";
-const vs2 = nat(1, "G", "VS2"), si1 = nat(1, "G", "SI1"), h1 = nat(1, "H", "VS1"), hvs2 = nat(1, "H", "VS2"), d1 = nat(1, "D", "VS1"), dfl1 = nat(1, "D", "FL");
-const labShare1 = Math.round((l1.typical / n1.typical) * 1000) / 10;
-const cutG1 = nat(1, "G", "VS1", "oval", "Good"), cutV1 = nat(1, "G", "VS1", "oval", "Very Good"), cutI1 = nat(1, "G", "VS1", "oval", "Ideal");
+// cut
+const cutG = nat(1.5, "G", "VS1", "oval", "Good"), cutV = nat(1.5, "G", "VS1", "oval", "Very Good"), cutI = nat(1.5, "G", "VS1", "oval", "Ideal");
+const IDEAL_N = K.cutCount("Ideal"), VG_N = K.cutCount("Very Good"), GOOD_N = K.cutCount("Good");
+// depth and ratio, priced exactly as the calculator's "More details" does (1.5 ct G-VS1)
+const R = K.ranges;
+const DEPTHS = [58, 60, 62, 63.5, 65, 66.5, 68];
+const dep = (v: number) => nat(1.5, "G", "VS1", "oval", undefined, { depth: v });
+const deep = dep(66.5), mid = dep(62);
+const RATIOS = [1.3, 1.35, 1.4, 1.45, 1.5, 1.55, 1.6];
+const rat = (v: number) => nat(1.5, "G", "VS1", "oval", undefined, { ratio: v });
+const ratioSpread = Math.max(...RATIOS.map((v) => rat(v).typical)) / Math.min(...RATIOS.map((v) => rat(v).typical)) - 1;
+// fluorescence at 1.5 ct, three colors
+const flu = (c: string, f: string) => nat(1.5, c, "VS1", "oval", undefined, { fluor: f });
+const strongG = flu("G", "Strong"), noneG = flu("G", "None");
+// grades
+const vs2 = nat(1, "G", "VS2"), si1 = nat(1, "G", "SI1"), h1 = nat(1, "H", "VS1"), hvs2 = nat(1, "H", "VS2"), vvs2 = nat(1, "G", "VVS2"), d1 = nat(1, "D", "VS1");
+// round-size jumps
+const JUMPS = [K.jump(0.9, 1), K.jump(1.4, 1.5), K.jump(1.9, 2)];
+const BEST_JUMP = [...JUMPS].filter((j) => !j.thin).sort((a, b) => a.pa / a.pb - b.pa / b.pb)[0];
+const B5 = K.biggest(5000, "natural"), B10 = K.biggest(10000, "natural"), B5L = K.biggest(5000, "lab");
 
-// biggest G-VS1 oval a budget buys
-function biggest(budget: number, origin: "natural" | "lab"): { ct: number; capped: boolean } {
-  const hi = origin === "lab" ? Math.min(LAB_HI, 10) : Math.min(NAT_HI, 5);
-  let best = 0;
-  for (let c = 0.5; c <= hi + 1e-9; c = Math.round((c + 0.01) * 100) / 100) {
-    const p = (origin === "lab" ? lab(c) : nat(c)).typical;
-    if (p <= budget) best = c;
-  }
-  return { ct: best, capped: best >= hi - 0.01 };
-}
-const BUDGETS = [3000, 5000, 10000, 15000, 20000, 50000].map((b) => ({ b, n: biggest(b, "natural"), l: biggest(b, "lab") }));
-const B5 = BUDGETS.find((x) => x.b === 5000)!, B10 = BUDGETS.find((x) => x.b === 10000)!, B20 = BUDGETS.find((x) => x.b === 20000)!;
-const ctTxt = (x: { ct: number; capped: boolean }) => (x.ct === 0 ? "under 0.5 ct" : x.capped ? `${x.ct.toFixed(1)}+ ct` : `${x.ct.toFixed(2)} ct`);
-// cheapest lab 2 carat G-VS1 oval vs $5,000
-const LAB2_UNDER_5K = l2.typical <= 5000;
-
-// shape comparison (G-VS1 natural)
-const SHAPE_SIZES = [1, 1.5, 2, 3];
-const SHAPE_NAME: Record<string, string> = { round: "Round", oval: "Oval", cushion: "Cushion", emerald: "Emerald", pear: "Pear", radiant: "Radiant", princess: "Princess", marquise: "Marquise", asscher: "Asscher", heart: "Heart" };
-const perShape1 = Object.keys(SHAPE_NAME).map((sh) => [sh, nat(1, "G", "VS1", sh).typical] as [string, number]).sort((a, b) => a[1] - b[1]);
-const cheapestShape1 = perShape1[0], priciestShape1 = perShape1[perShape1.length - 1];
-const ovalRank1 = perShape1.findIndex(([sh]) => sh === "oval") + 1;
-
-// round-number jumps
-// thin = few real stones just under the line (e.g. ~2.9 ct, where prices pass $15,000 and our data is a light sample)
-const nearCount = (lo: number, hi: number) => rowsFor("natural", "oval").filter((r) => r[1] >= lo && r[1] < hi).length;
-const JUMPS = [[0.9, 1], [1.4, 1.5], [1.9, 2], [2.9, 3]].map(([a, b]) => ({ a, b, pa: nat(a).typical, pb: nat(b).typical, thin: nearCount(a * 0.97, b) < 20 || nearCount(b, b * 1.03) < 20 }));
-const BIG_JUMP = [...JUMPS].filter((j) => !j.thin).sort((x, y) => (1 - x.pa / x.pb) - (1 - y.pa / y.pb)).pop()!;
-
-// real listings (closest real stone to the model's middle price at each size)
-const natEx = (NM.facts as unknown as { examples: Record<string, LabStone> }).examples;
-const labEx = (LM.facts as unknown as { examples: Record<string, LabStone> }).examples;
-const EX_SIZES = ["0.5", "1", "1.5", "2", "3", "4", "5"];
-// a real listing is shown only when its price sits inside the calculator's range for its own grades ("close to the typical price")
-const inR = (s: LabStone | undefined, origin: "natural" | "lab", shape: string) => {
-  if (!s) return null;
-  const e = priceAny({ origin, shape, carat: s[2], color: s[3], clarity: s[4] });
-  return s[6] >= e.low && s[6] <= e.high ? s : null;
-};
-
+// title kept as it was: it ranks first on Bing for "oval diamond price calculator"
 const TITLE = `Oval Diamond Price Calculator: ${ROUNDED} Real Oval Cut Prices`;
-const DESC = `Free oval diamond price calculator. Price any natural or lab oval cut diamond by carat, color, clarity and cut from ${ALL_N.toLocaleString("en-US")} real listings.`;
-
+const DESC = `Oval diamond price calculator using ${K.ALL_N.toLocaleString("en-US")} real ovals. Price per carat, 1 to 3 carat prices, and what cut, depth and ratio do.`;
 export const metadata: Metadata = {
-  title: { absolute: TITLE },
-  description: DESC,
-  alternates: { canonical: URL },
-  openGraph: {
-    title: TITLE, description: DESC, url: URL, type: "website", siteName: "Diamond Critics",
-    images: [{ url: OG, width: 1500, height: 1000, alt: "Oval diamond price calculator with real natural and lab-grown oval cut prices" }],
-  },
+  title: { absolute: TITLE }, description: DESC, alternates: { canonical: URL },
+  openGraph: { title: TITLE, description: DESC, url: URL, type: "website", siteName: "Diamond Critics", images: [{ url: OG, width: 1500, height: 1000, alt: "Oval diamond price calculator with real natural and lab-grown oval prices" }] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OG] },
 };
 
-// ── FAQs (from the questions people ask on Google and Bing), shared by the page and the FAQPage schema ──
-// urls: one link per dollar amount in the answer, in order (null = plain text, e.g. a budget)
-const FAQS: { q: string; a: string; urls?: (string | null)[]; more?: { href: string; text: string } }[] = [
-  { q: "How much is a 1 carat oval diamond?", a: `A natural 1 carat oval in G color and VS1 clarity costs about ${fmt(n1.typical)}. Most sell between ${fmt(n1.low)} and ${fmt(n1.high)}. A lab-grown one with the same grades costs about ${fmt(l1.typical)}.`, urls: [natUrl(1), natUrl(1), natUrl(1), labUrl(1)], more: { href: "/1-carat-oval-diamond-price", text: "1 carat oval diamond price guide" } },
-  { q: "How much is a 1.5 carat oval diamond?", a: `About ${fmt(n15.typical)} for a natural G-VS1. Most sell between ${fmt(n15.low)} and ${fmt(n15.high)}. Lab-grown costs about ${fmt(l15.typical)}.`, urls: [natUrl(1.5), natUrl(1.5), natUrl(1.5), labUrl(1.5)], more: { href: "/1-5-carat-oval-diamond-price", text: "1.5 carat oval diamond price guide" } },
-  { q: "How much is a 2 carat oval diamond?", a: `About ${fmt(n2.typical)} for a natural G-VS1. Most sell between ${fmt(n2.low)} and ${fmt(n2.high)}. Lab-grown costs about ${fmt(l2.typical)}.`, urls: [natUrl(2), natUrl(2), natUrl(2), labUrl(2)], more: { href: "/2-carat-oval-diamond-price", text: "2 carat oval diamond price guide" } },
-  { q: "How much does a 2.5 carat oval diamond cost?", a: `About ${fmt(n25.typical)} for a natural G-VS1. Most sell between ${fmt(n25.low)} and ${fmt(n25.high)}. Lab-grown costs about ${fmt(l25.typical)}.`, urls: [natUrl(2.5), natUrl(2.5), natUrl(2.5), labUrl(2.5)], more: { href: "/2-5-carat-oval-diamond-price", text: "2.5 carat oval diamond price guide" } },
-  { q: "How much is a 3 carat oval diamond?", a: `About ${fmt(n3.typical)} for a natural G-VS1. Most sell between ${fmt(n3.low)} and ${fmt(n3.high)}. Lab-grown costs about ${fmt(l3.typical)}.`, urls: [natUrl(3), natUrl(3), natUrl(3), labUrl(3)], more: { href: "/3-carat-oval-diamond-price", text: "3 carat oval diamond price guide" } },
-  { q: "How much is a 5 carat oval diamond?", a: `About ${fmt(n5.typical)} for a natural G-VS1. Most sell between ${fmt(n5.low)} and ${fmt(n5.high)}. A lab-grown 5 carat costs about ${fmt(l5.typical)}.`, urls: [natUrl(5), natUrl(5), natUrl(5), labUrl(5)], more: { href: "/5-carat-oval-diamond-price", text: "5 carat oval diamond price guide" } },
-  { q: "How much is a lab grown oval diamond?", a: `A lab-grown 1 carat G-VS1 oval costs about ${fmt(l1.typical)}. That's about ${labShare1}% of the natural price. A 2 carat lab oval costs about ${fmt(l2.typical)}, and a 3 carat about ${fmt(l3.typical)}.`, urls: [labUrl(1), labUrl(2), labUrl(3)], more: { href: "/lab-grown-oval-diamond", text: "lab grown oval diamond guide" } },
-  { q: "Are oval diamonds cheaper than round?", a: `${OVR_LEAD} A 1 carat G-VS1 oval costs about ${fmt(n1.typical)}, ${vsWord(n1.typical, r1.typical)} a round at ${fmt(r1.typical)}. At 2 carats the oval runs ${vsWord(n2.typical, r2.typical)} the round. Ovals do look bigger from the top for the same weight.`, urls: [natUrl(1), natUrl(1, "G", "VS1", "round")], more: { href: "/round-diamond-vs-oval-diamond", text: "round vs oval diamond guide" } },
-  { q: "Which diamond shape is most affordable?", a: `In our natural data, ${SHAPE_NAME[cheapestShape1[0]].toLowerCase()} is the cheapest at 1 carat G-VS1, at about ${fmt(cheapestShape1[1])}. Oval costs about ${fmt(n1.typical)} and ranks ${ovalRank1} of 10. The priciest is ${SHAPE_NAME[priciestShape1[0]].toLowerCase()}, at about ${fmt(priciestShape1[1])}.`, urls: [natUrl(1, "G", "VS1", cheapestShape1[0]), natUrl(1), natUrl(1, "G", "VS1", priciestShape1[0])] },
-  { q: "How big is a $5,000 oval diamond?", a: `About ${ctTxt(B5.n)} natural, in G color and VS1 clarity. Choose lab-grown and $5,000 buys ${ctTxt(B5.l)}. Dropping to H color or VS2 clarity gets you a little more size.`, urls: [null], more: { href: "/oval-diamond-under-5000", text: "oval diamond rings under $5,000" } },
-  { q: "How many carats is a $10,000 oval diamond?", a: `About ${ctTxt(B10.n)} natural, in G color and VS1 clarity. Lab-grown, $10,000 buys ${ctTxt(B10.l)}.`, urls: [null] },
-  { q: "How big is a $20,000 oval diamond?", a: `About ${ctTxt(B20.n)} natural, in G color and VS1 clarity. Lab-grown, $20,000 buys ${ctTxt(B20.l)}. Most people spend far less on a lab stone and put the rest into the setting.`, urls: [null] },
-  { q: "Can you get a 2 carat oval diamond for $5,000?", a: LAB2_UNDER_5K ? `Yes, if it's lab-grown. A 2 carat G-VS1 lab oval costs about ${fmt(l2.typical)}. A natural one costs about ${fmt(n2.typical)}, so $5,000 buys about ${ctTxt(B5.n)} natural.` : `Not in G-VS1. A 2 carat lab oval costs about ${fmt(l2.typical)} and a natural one about ${fmt(n2.typical)}.`, urls: [labUrl(2), natUrl(2), null] },
-  { q: "Is a 2 carat oval diamond big?", a: "Yes. A 2 carat oval measures about 10 x 7 mm. It covers more of the finger than a 2 carat round. The long shape spreads the weight out. On most hands it reads as a bold center stone.", more: { href: "/oval-diamond-size-chart", text: "oval diamond size chart" } },
-  { q: "What is the oval diamond price per carat?", a: `It climbs with size. A 1 carat G-VS1 oval costs about ${fmt(n1.typical)} per carat. At 2 carats it's about ${fmt(n2.typical / 2)} per carat, and at 3 carats about ${fmt(n3.typical / 3)}.`, urls: [natUrl(1), natUrl(2), natUrl(3)] },
-  { q: "Does cut grade change the price of an oval diamond?", a: `Yes. A 1 carat G-VS1 oval with an Ideal cut costs about ${fmt(cutI1.typical)}. A Good cut costs about ${fmt(cutG1.typical)}, ${pctLess(cutG1.typical, cutI1.typical)}% less. A better cut usually means less bow-tie and more sparkle.`, urls: [natUrl(1, "G", "VS1", "oval", "Ideal"), natUrl(1, "G", "VS1", "oval", "Good")], more: { href: "/oval-diamond-bow-tie", text: "oval bow-tie guide" } },
-  { q: "Is an oval diamond better than a round?", a: "Neither is better. Round has the most sparkle and no bow-tie. Oval looks bigger for its weight and makes fingers look longer. Pick the look you love, then compare prices with the calculator." },
-  { q: "What clarity is best for an oval diamond?", a: `VS2 is our pick. The brilliant facets hide small flaws, so VS2 ovals look clean. A 1 carat G-VS2 costs about ${fmt(vs2.typical)}. SI1 saves more, at ${fmt(si1.typical)}, but check the photo first.`, urls: [natUrl(1, "G", "VS2"), natUrl(1, "G", "SI1")], more: { href: "/vs2-oval-diamond", text: "VS2 oval diamond guide" } },
-  { q: "How accurate is this oval diamond price calculator?", a: `We tested it on ${ACC.tested.toLocaleString("en-US")} natural ovals it never saw. The typical miss was ${(ACC.medianError * 100).toFixed(1)}%, and ${Math.round(ACC.within20 * 100)}% landed within 20% of the real price. That's why it shows a range, not one number.` },
-  { q: "Does the price include the ring setting?", a: "No. Every price here is for the loose diamond only. Add the cost of the setting on top." },
+// ── FAQs: oval questions people type into Bing (related searches and autocomplete, December 2026) ──
+// a size question from Bing, answered from the model (every price links to matching stones)
+const sizeFaq = (q: string, ct: number, tip: string, more?: { href: string; text: string }): Faq => {
+  const n = nat(ct), l = lab(ct);
+  return { q, a: `Expect about ${fmt(n.typical)} for a natural G-VS1 oval. Most land between ${fmt(n.low)} and ${fmt(n.high)}.${hasLab(ct) ? ` Lab-grown: about ${fmt(l.typical)}.` : ""} ${tip}`,
+    urls: [natUrl(ct), natUrl(ct), natUrl(ct), ...(hasLab(ct) ? [labUrl(ct)] : [])], ...(more ? { more } : {}) };
+};
+const FAQS: Faq[] = [
+  { q: "What is the oval diamond price per carat?", a: `About ${fmt(n1.typical)} per carat at 1 carat, for a natural G-VS1. It rises to ${fmt(n2.typical / 2)} per carat at 2 carats and ${fmt(n3.typical / 3)} at 3 carats. Bigger ovals are rarer, so each carat costs more.`, urls: [natUrl(1), natUrl(2), natUrl(3)] },
+  sizeFaq("How much is a 2 carat oval diamond?", 2, "Ask for a video, since the bow-tie grows with size.", { href: "/2-carat-oval-diamond-price", text: "2 carat oval diamond price guide" }),
+  sizeFaq("How much does a 3 carat oval diamond cost?", 3, "Natural ovals this big are rare, so compare several.", { href: "/3-carat-oval-diamond-price", text: "3 carat oval diamond price guide" }),
+  { q: "How much is a natural oval diamond?", a: `A natural 1 carat G-VS1 oval costs about ${fmt(n1.typical)}. Most sell between ${fmt(n1.low)} and ${fmt(n1.high)}. The same oval lab-grown costs about ${fmt(l1.typical)}.`, urls: [natUrl(1), natUrl(1), natUrl(1), labUrl(1)] },
+  { q: "How much is a 2.5 carat oval diamond?", a: `About ${fmt(n25.typical)} natural, in G color and VS1 clarity. Most sell between ${fmt(n25.low)} and ${fmt(n25.high)}.`, urls: [natUrl(2.5), natUrl(2.5), natUrl(2.5)], more: { href: "/2-5-carat-oval-diamond-price", text: "2.5 carat oval diamond price guide" } },
+  { q: "Are oval diamonds cheaper than round diamonds?", a: OVAL_CHEAPER ? `Yes. A 1 carat G-VS1 oval costs about ${fmt(n1.typical)}, ${vsWord(n1.typical, r1.typical)} a round at ${fmt(r1.typical)}.` : `Not by much anymore. A 1 carat G-VS1 oval costs about ${fmt(n1.typical)}, ${vsWord(n1.typical, r1.typical)} a round at ${fmt(r1.typical)}. Ovals are popular now, and prices caught up.`, urls: [natUrl(1), natUrl(1, "G", "VS1", "round")], more: { href: "/round-diamond-vs-oval-diamond", text: "round vs oval diamond guide" } },
+  { q: "Why are oval diamonds so expensive?", a: `Demand. Ovals became one of the most wanted shapes, and prices rose to meet rounds. A 1 carat G-VS1 oval now costs about ${fmt(n1.typical)}, ${vsWord(n1.typical, r1.typical)} a round.`, urls: [natUrl(1)] },
+  { q: "Why does my oval diamond look yellow at the ends?", a: "The tips are the thinnest part of an oval. Light travels farther there, so body color gathers at the ends. In I color and lower, you can see it. G or H keeps the tips white." },
+  { q: "What is the best color for an oval diamond?", a: `G or H in white gold or platinum. H costs about ${fmt(h1.typical)} at 1 carat, ${pctLess(h1.typical, n1.typical)}% less than G. In yellow or rose gold, I or J looks fine and saves more.`, urls: [natUrl(1, "H", "VS1")] },
+  { q: "Why are oval diamonds so popular?", a: "An oval looks bigger than a round of the same weight. Its long shape makes fingers look slimmer. It also hides small flaws well, so a lower clarity still looks clean." },
+  { q: "What ratio is best for an oval diamond?", a: `Most ovals sell between ${R.ratio?.[0]} and ${R.ratio?.[2]}. We like 1.35 to 1.50 for a classic look. Ratio barely moves the price, so pick the outline you love.`, more: { href: "/oval-diamond-ideal-proportions", text: "oval ideal proportions guide" } },
+  { q: "What is the best depth for an oval diamond?", a: `We'd stay under 64%. A 1.5 carat oval at 66.5% depth costs about ${fmt(deep.typical)}, ${vsWord(deep.typical, mid.typical)} one at 62%. Deep ovals hold weight underneath, so they look smaller from the top.`, urls: [natUrl(1.5, "G", "VS1", "oval", undefined, { depth: 66.5 }), natUrl(1.5, "G", "VS1", "oval", undefined, { depth: 62 })] },
+  { q: "Does fluorescence lower the price of an oval diamond?", a: `Yes. A 1.5 carat G-VS1 oval with strong fluorescence costs about ${fmt(strongG.typical)}. With none, it costs about ${fmt(noneG.typical)}. Most strong-glow stones look fine in daylight, but check the video.`, urls: [natUrl(1.5, "G", "VS1", "oval", undefined, { fluor: "Strong" }), natUrl(1.5, "G", "VS1", "oval", undefined, { fluor: "None" })] },
+  { q: "How much is a 3 carat oval lab grown diamond?", a: `About ${fmt(l3.typical)} in G color and VS1 clarity. A natural 3 carat oval costs about ${fmt(n3.typical)}. Lab prices keep falling, so check the live listing.`, urls: [labUrl(3), natUrl(3)] },
+  { q: "How big is a $5,000 oval diamond?", a: `About ${ctTxt(B5)} natural, in G color and VS1 clarity. Lab-grown, $5,000 buys about ${ctTxt(B5L)}.`, urls: [null], more: { href: "/oval-diamond-under-5000", text: "oval diamonds under $5,000" } },
+  { q: "Is VS2 clarity good for an oval diamond?", a: `Yes, it's our pick. VS2 costs about ${fmt(vs2.typical)} at 1 carat, ${pctLess(vs2.typical, n1.typical)}% less than VS1. Most VS2 ovals look clean without a loupe.`, urls: [natUrl(1, "G", "VS2")], more: { href: "/vs2-oval-diamond", text: "VS2 oval diamond guide" } },
+  { q: "How accurate is this oval diamond price calculator?", a: `We tested it on ${K.ACC.tested.toLocaleString("en-US")} natural ovals it never saw. The typical miss was ${(K.ACC.medianError * 100).toFixed(1)}%. Add depth, ratio and fluorescence under "More details" and the range gets tighter.` },
+  { q: "Does the oval diamond price include the setting?", a: "No. Every price here is for the loose oval only. Add the ring setting on top." },
 ];
 
 const STEPS = [
-  { name: "Choose natural or lab-grown", text: "This is the biggest price driver. Lab-grown ovals cost a small fraction of natural ones." },
-  { name: "Set the carat weight", text: "Use the slider or type the weight from the grading report." },
-  { name: "Pick the color", text: "G or H looks white in most settings and costs less than D to F." },
-  { name: "Pick the clarity", text: "Ovals hide small flaws well. VS2 is a smart value pick." },
-  { name: "Pick the cut", text: "Natural ovals only. Ideal costs more and usually shows less bow-tie. Choose Any for the usual mix." },
-  { name: "Check the result", text: "See the typical price and the usual range. Real stones near your pick and a link to every match show too." },
+  { name: "Choose natural or lab-grown", text: "Lab-grown ovals cost a small fraction of natural ones." },
+  { name: "Enter the carat weight", text: "Type the weight from the grading report, or use the slider." },
+  { name: "Set color and clarity", text: "G or H color and VS2 clarity give the best value in an oval." },
+  { name: "Pick the cut grade", text: "Ideal costs more and usually shows a softer bow-tie. Any prices the usual mix." },
+  { name: "Add the report details", text: "Open More details. Enter depth, ratio and fluorescence for a tighter range." },
+  { name: "Compare with real ovals", text: "Check the price and range, then open real ovals that match your pick." },
 ];
+const schema = pageSchema({
+  url: URL, title: TITLE, desc: DESC, feature: FEATURE, published: "2026-12-19", modified: NM.newestPriceDate, crumb: "Oval Diamond Price Calculator",
+  about: ["Oval diamond price", "Oval diamond price per carat", "Natural oval diamond price", "Oval diamond price chart", "Diamond price per carat"],
+  tool: { name: "Oval Diamond Price Calculator", alternateName: ["Oval Cut Diamond Price Calculator", "Oval Diamond Price Per Carat Calculator", "Oval Diamond Value Calculator"],
+    description: `Free calculator that prices natural and lab-grown oval diamonds from ${K.ALL_N.toLocaleString("en-US")} real retail listings, including depth, ratio and fluorescence.`,
+    featureList: ["Oval diamond price per carat", "1 to 5 carat oval prices", "Cut grade, depth, ratio and fluorescence effects", "Natural vs lab-grown oval prices", "Real ovals near your pick"] },
+  dataset: { name: "Oval Diamond Retail Price Snapshot", description: `${K.NAT_N.toLocaleString("en-US")} natural and ${K.LAB_N.toLocaleString("en-US")} lab-grown oval diamond listings with carat, color, clarity, cut, grading lab and price; ${K.ranges.n.toLocaleString("en-US")} natural ovals with depth, table, ratio and fluorescence.`,
+    variables: ["carat weight", "color", "clarity", "cut", "depth %", "table %", "length-to-width ratio", "fluorescence", "price (USD)"] },
+  faqs: FAQS, howTo: { name: "How to Price an Oval Diamond", steps: STEPS },
+});
 
-const author = { "@type": "Person", "@id": "https://diamondcritics.com/about-farzana#person", name: "Farzana Hasan", url: "https://diamondcritics.com/about-farzana", jobTitle: "Diamond Expert" };
-const publisher = { "@type": "Organization", "@id": "https://diamondcritics.com#org", name: "Diamond Critics", url: "https://diamondcritics.com", logo: { "@type": "ImageObject", url: "https://diamondcritics.com/favicon.ico" } };
-const schema = {
-  "@context": "https://schema.org",
-  "@graph": [
-    publisher, author,
-    {
-      "@type": "WebPage", "@id": `${URL}#page`, url: URL, name: TITLE, description: DESC,
-      isPartOf: { "@type": "WebSite", name: "Diamond Critics", url: "https://diamondcritics.com" },
-      primaryImageOfPage: { "@type": "ImageObject", url: FEATURE, width: 1500, height: 1000 }, author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] },
-      datePublished: "2026-12-19", dateModified: NM.newestPriceDate, inLanguage: "en-US", mainEntity: { "@id": `${URL}#tool` },
-    },
-    {
-      "@type": "Article", "@id": `${URL}#article`, headline: TITLE, description: DESC, image: FEATURE,
-      author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] },
-      datePublished: "2026-12-19", dateModified: NM.newestPriceDate, mainEntityOfPage: { "@id": `${URL}#page` },
-      about: ["Oval cut diamond", "Oval diamond price", "Oval cut diamond price", "Lab grown oval diamond price", "Diamond price calculator"],
-    },
-    {
-      "@type": "WebApplication", "@id": `${URL}#tool`, name: "Oval Diamond Price Calculator",
-      alternateName: ["Oval Cut Diamond Price Calculator", "Oval Diamond Value Calculator", "Oval Diamond Cost Calculator"], url: URL,
-      description: `Free calculator that prices natural and lab-grown oval diamonds from ${ALL_N.toLocaleString("en-US")} real retail listings.`,
-      applicationCategory: "FinanceApplication", operatingSystem: "Web Browser", browserRequirements: "Requires JavaScript",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      featureList: ["Oval diamond price by carat, color, clarity and cut", "Natural and lab-grown oval prices", "Oval diamond price per carat", "Price quote checker", "Real oval diamonds near your pick", "Oval diamond price chart"],
-      author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] }, image: FEATURE,
-      datePublished: "2026-12-19", dateModified: NM.newestPriceDate,
-    },
-    {
-      "@type": "Dataset", "@id": `${URL}#data`, name: "Oval Diamond Retail Price Snapshot",
-      description: `${NAT_N.toLocaleString("en-US")} natural and ${LAB_N.toLocaleString("en-US")} lab-grown oval diamond retail listings with carat, color, clarity, cut, grading lab and price.`,
-      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: NM.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
-      variableMeasured: ["carat weight", "color", "clarity", "cut", "grading lab", "price (USD)"],
-    },
-    { "@type": "FAQPage", "@id": `${URL}#faq`, mainEntity: FAQS.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
-    { "@type": "HowTo", "@id": `${URL}#howto`, name: "How to Check an Oval Diamond Price", totalTime: "PT1M", step: STEPS.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text, url: `${URL}#calculator` })) },
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://diamondcritics.com" },
-        { "@type": "ListItem", position: 2, name: "Calculators", item: "https://diamondcritics.com/calculators" },
-        { "@type": "ListItem", position: 3, name: "Oval Diamond Price Calculator", item: URL },
-      ],
-    },
-  ],
-};
-
-// ── Style tokens (match the other calculator pages) ──
-const prose = { maxWidth: "860px", margin: "0 auto", padding: "0 2rem" };
-const h2Style: React.CSSProperties = { fontFamily: "var(--body)", fontSize: "clamp(1.35rem, 2.5vw, 1.65rem)", fontWeight: 700, color: "#111", letterSpacing: "-0.02em", marginBottom: "1rem", marginTop: "3rem" };
-const h3Style: React.CSSProperties = { fontFamily: "var(--body)", fontSize: "1.1rem", fontWeight: 700, color: "#111", marginBottom: "0.6rem", marginTop: "1.75rem" };
-const pStyle: React.CSSProperties = { fontFamily: "var(--body)", fontSize: "1rem", color: "#333", lineHeight: 1.8, marginBottom: "1rem" };
-const quoteStyle: React.CSSProperties = { borderLeft: "3px solid var(--gold)", padding: "1rem 1.5rem", margin: "2rem 0", background: "#fafaf8" };
-const th: React.CSSProperties = { padding: "10px 12px", textAlign: "left", fontWeight: 600, whiteSpace: "nowrap" };
-const td: React.CSSProperties = { padding: "10px 12px", color: "#444", verticalAlign: "top" };
-const gold = { color: "var(--gold)" };
-const aff = { target: "_blank", rel: "sponsored noopener noreferrer", style: gold } as const;
-
-const P = ({ v, href }: { v: number; href: string }) => <a href={href} {...aff}>{fmt(v)}</a>;
-// Links each dollar amount in a FAQ answer to its own search (urls[k] for the k-th amount).
-function Linked({ text, urls }: { text: string; urls?: (string | null)[] }) {
-  if (!urls) return <>{text}</>;
-  let k = 0;
-  return <>{text.split(/(\$\d{1,3}(?:,\d{3})*)/).map((part, i) => { if (!/^\$\d{1,3}(?:,\d{3})*$/.test(part)) return part; const u = urls[k++]; return u ? <a key={i} href={u} {...aff}>{part}</a> : part; })}</>;
-}
-function Stone({ s }: { s?: LabStone | null }) {
-  if (!s) return <>—</>;
-  const [id, , ct, color, clarity, lb, price] = s;
-  return <a href={labStoneUrl(id)} {...aff}>{ct.toFixed(2)} ct {color}-{clarity} ({lb}) — {fmt(price)}</a>;
-}
-function Quote({ children }: { children: React.ReactNode }) {
-  return (
-    <blockquote style={quoteStyle}>
-      <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.7, marginBottom: "0.5rem" }}>&ldquo;{children}&rdquo;</p>
-      <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "var(--gold)", fontWeight: 600, margin: 0 }}>Farzana Hasan, Diamond Expert</p>
-    </blockquote>
-  );
-}
-function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
-  return (
-    <div style={{ overflowX: "auto", marginBottom: "1rem" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--body)", fontSize: "0.88rem" }}>
-        <thead><tr style={{ background: "#111", color: "#fff" }}>{head.map((h, k) => <th key={k} style={th}>{h}</th>)}</tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} style={{ background: i % 2 === 0 ? "#fafaf8" : "#fff", borderBottom: "1px solid #eee" }}>
-              {r.map((cell, j) => <td key={j} style={{ ...td, ...(j === 0 ? { fontWeight: 600, color: "#111", whiteSpace: "nowrap" } : {}) }}>{cell}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-const CHART_SIZES = [0.5, 0.7, 0.9, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5];
-const chartNote = (ct: number) => ({
-  0.5: "Petite and affordable. The long shape makes it look bigger than it is.",
-  0.7: "A sweet spot for a delicate ring on a budget.",
-  0.9: `Looks almost like 1 carat and costs about ${SAVE_09}% less.`,
-  1: "The most searched size. Prices step up right here.",
-  1.2: "A little more presence than 1 carat for a modest step up.",
-  1.5: "Very popular for engagement rings. A clear jump in size on the hand.",
-  2: "Bold look. The bow-tie matters more as the stone gets bigger.",
-  2.5: "Statement size. Check every stone's photo for a dark center band.",
-  3: "Rare and pricey. Lab-grown saves the most here.",
-  4: "Collector size. Each stone is priced almost one by one.",
-  5: "Very rare. Expect a wide range between stones.",
-} as Record<number, string>)[ct];
-
-const COLOR_ROWS = ["D", "E", "F", "G", "H", "I", "J"];
-const COLOR_NOTE: Record<string, string> = {
-  D: "Top color. You pay for a grade you can't see once it's set.", E: "Still colorless. Hard to tell from D.", F: "Last colorless grade. Good in platinum.",
-  G: "Our pick. Looks white in white gold or platinum.", H: "Great value. Most people can't tell it from G.", I: "A faint warmth can gather at the tips. Fine in yellow gold.",
-  J: "Warm tint shows at the ends. Best in yellow or rose gold.",
-};
-const CLARITY_ROWS = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"];
-const CLARITY_NOTE: Record<string, string> = {
-  FL: "Flawless. A rare luxury, not a must.", IF: "Same look as FL to the eye.", VVS1: "Spotless to the eye. Pay for it only if you want the grade.",
-  VVS2: "Clean to the eye, even up close.", VS1: "Clean to the eye in nearly every oval.",
-  VS2: "Our pick for ovals. The sparkle hides tiny flaws.", SI1: "Big saving. Many look clean, so check the photo.", SI2: "Flaws often show. Buy only with a clear photo.",
-};
-// a grade that costs the same as the grade above it gets that fact added to its note
-const tieNote = (v: number, prevV: number | null, prevName: string) => (prevV !== null && Math.round(v) >= Math.round(prevV) ? ` Same price as ${prevName} in our data right now.` : "");
-const CUT_ROWS: Cut[] = ["Good", "Very Good", "Ideal"];
-const CUT_NOTE: Record<Cut, string> = {
-  Good: "Cheapest. More stones show a strong bow-tie, so check the photo.",
-  "Very Good": "The most common grade. A solid pick with a good photo.",
-  Ideal: "Best light return and usually the weakest bow-tie.",
-};
-const LAB_SIZES = [1, 1.5, 2, 2.5, 3, 4, 5];
+const SIZES: { ct: number; slug: string; note: string }[] = [
+  { ct: 1, slug: "/1-carat-oval-diamond-price", note: `A 1 carat oval measures about 7.7 x 5.7 mm. From the top, that matches a 1.1 carat round.` },
+  { ct: 1.5, slug: "/1-5-carat-oval-diamond-price", note: `Ovals are priced in steps. A 1.40 carat costs about ${fmt(nat(1.4).typical)}, so the step to 1.5 adds ${pctMore(n15.typical, nat(1.4).typical)}%.` },
+  { ct: 2, slug: "/2-carat-oval-diamond-price", note: "At 2 carats the bow-tie gets bigger too. Ask for a video before you pay this much." },
+  { ct: 2.5, slug: "/2-5-carat-oval-diamond-price", note: "Few people shop this size, so the spread between stones is wide. Compare at least five." },
+  { ct: 3, slug: "/3-carat-oval-diamond-price", note: `Natural 3 carat ovals are rare. Lab-grown costs about ${fmt(l3.typical)} for the same look.` },
+];
 
 export default function OvalDiamondPriceCalculatorPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-
-      <div style={{ background: "#141414", padding: "4rem 0 3.25rem" }}>
-        <div style={{ maxWidth: "1180px", margin: "0 auto", padding: "0 2rem" }}>
-          <nav aria-label="Breadcrumb" style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", marginBottom: "1.25rem" }}>
-            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / <Link href="/calculators" style={{ color: "rgba(255,255,255,0.4)" }}>Calculators</Link> / Oval Diamond Price Calculator
-          </nav>
-          <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1rem" }}>
-            {ALL_N.toLocaleString("en-US")} real oval listings · Updated {UPDATED}
-          </p>
-          <h1 style={{ fontFamily: "var(--heading)", fontWeight: 300, color: "#fff", fontSize: "clamp(2.2rem, 5vw, 4rem)", lineHeight: 1.05, letterSpacing: "-0.025em", maxWidth: "760px", marginBottom: "1.25rem" }}>
-            Oval Diamond Price Calculator
-            <span style={{ display: "block", fontSize: "0.42em", lineHeight: 1.3, color: "rgba(255,255,255,0.75)", marginTop: "0.6rem", letterSpacing: "0" }}>Oval cut diamond prices, natural and lab-grown</span>
-          </h1>
-          <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.6)", lineHeight: 1.75, maxWidth: "620px", marginBottom: "2rem" }}>
-            Our oval diamond price calculator shows what an oval diamond should cost. Pick natural or lab-grown, then carat, color, clarity and cut. You get the fair price range from {NAT_N.toLocaleString("en-US")} natural and {LAB_N.toLocaleString("en-US")} lab-grown ovals.
-          </p>
-          <div style={{ borderTop: "1px solid #333", paddingTop: "1.5rem", display: "flex", alignItems: "center", gap: "16px" }}>
-            <div style={{ width: "36px", height: "36px", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#fff", flexShrink: 0 }}>F</div>
-            <div>
-              <p style={{ fontFamily: "var(--heading)", fontSize: "0.9rem", fontWeight: 300, color: "#fff", margin: 0 }}><Link href="/about-farzana" style={{ color: "#fff" }}>Farzana Hasan</Link></p>
-              <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", color: "rgba(255,255,255,0.4)", margin: 0 }}>Diamond Expert · DiamondCritics.com</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ background: "#f6f4ef" }}>
-        <DiamondCalculator fixedShape="oval" />
-      </div>
+      <Hero crumb="Oval Diamond Price Calculator" kicker={`${K.ALL_N.toLocaleString("en-US")} real oval listings · Updated ${UPDATED}`} h1="Oval Diamond Price Calculator" sub="Oval diamond price per carat, natural and lab-grown">
+        Price any oval diamond in seconds. Set the carat, color, clarity and cut. Add depth, ratio and fluorescence from the report for a tighter range. Built on {ROUNDED} real ovals.
+      </Hero>
+      <div style={{ background: "#f6f4ef" }}><DiamondCalculator fixedShape="oval" /></div>
 
       <div style={{ background: "#fff", padding: "1rem 0 5rem" }}>
         <div style={prose}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/oval-diamond-price-calculator.jpg" alt="Oval cut diamond price calculator: a loose oval diamond on textured paper" width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block", marginBottom: "2.5rem" }} />
+          <img src="/images/oval-diamond-price-calculator.jpg" alt="Oval diamond price calculator: a loose oval cut diamond on textured paper" width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block", marginBottom: "2.5rem" }} />
 
-          <div style={{ background: "#fafaf8", border: "1px solid #e8e4dc", borderTop: "3px solid var(--gold)", padding: "1.5rem 1.75rem", marginBottom: "2.5rem" }}>
-            <p style={{ fontFamily: "var(--body)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>Quick answer</p>
-            <ul style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.75, paddingLeft: "1.25rem", margin: 0 }}>
-              <li>A natural 1 carat G-VS1 oval costs about <P v={n1.typical} href={natUrl(1)} />. Lab-grown costs about <P v={l1.typical} href={labUrl(1)} />.</li>
-              <li>A 2 carat costs about <P v={n2.typical} href={natUrl(2)} /> natural or <P v={l2.typical} href={labUrl(2)} /> lab-grown.</li>
-              <li>In the inventory we checked, a 1 carat oval costs {vsWord(n1.typical, r1.typical)} a round. Ovals look bigger for the weight.</li>
-              <li>A 0.90 carat costs about <P v={n09.typical} href={natUrl(0.9)} />, {SAVE_09}% less than 1 carat. It looks almost the same size.</li>
-              <li>VS2 clarity and G or H color give the best value. An Ideal cut costs more but shows less bow-tie.</li>
-            </ul>
-          </div>
+          <AnswerBox title="Oval diamond prices right now">
+            <li>Natural ovals start near <P v={n1.typical} href={natUrl(1)} /> at 1 carat and reach about <P v={n2.typical} href={natUrl(2)} /> at 2 carats.</li>
+            <li>{NEAR_ROUND ? "Ovals now cost about the same as rounds." : OVAL_CHEAPER ? "Ovals still cost less than rounds." : "Oval and round prices sit close together."} At 1 carat, an oval costs {vsWord(n1.typical, r1.typical)} a round.</li>
+            <li>An Ideal cut costs about {pctMore(cutI.typical, cutG.typical)}% more than Good. Depth matters too: a deep oval costs less and looks smaller.</li>
+            <li>Lab-grown costs about <P v={l1.typical} href={labUrl(1)} /> at 1 carat, {Math.round((l1.typical / n1.typical) * 100)}% of the natural price.</li>
+          </AnswerBox>
 
-          <h2 style={h2Style}>Oval Diamond Price Chart by Carat</h2>
-          <p style={pStyle}>
-            Here is the oval cut diamond price at every popular size. Prices are for G color and VS1 clarity. The range shows where most real stones sell. New to the shape? Start with our <Link href="/oval-cut-diamond" style={gold}>oval cut diamond guide</Link>.
-          </p>
-          <Table
-            head={["Carat", "Natural (typical)", "Natural range", "Per carat", "Lab-grown", "What this means"]}
-            rows={CHART_SIZES.map((ct) => {
-              const n = nat(ct);
-              return [
-                `${ct} ct`, <P key="n" v={n.typical} href={natUrl(ct)} />, `${fmt(n.low)}–${fmt(n.high)}`, fmt(n.typical / ct),
-                hasLab(ct) ? <P key="l" v={lab(ct).typical} href={labUrl(ct)} /> : "—", chartNote(ct),
-              ];
-            })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> The price per carat climbs fast with size. A 2 carat oval costs about {Math.round(n2.typical / n1.typical)} times a 1 carat, not 2 times. If size matters most, lab-grown gives you the most stone for the money.
-          </p>
-          <Quote>When I price an oval, I look at the photo before the grades. A bright stone with a soft bow-tie beats a higher grade with a dark band.</Quote>
+          <H2>Oval Diamond Price Per Carat</H2>
+          <Para>
+            Diamond price per carat is the price divided by the weight. It climbs as ovals get bigger, because big ovals are rarer. Prices below are natural ovals in G color and VS1 clarity. New to the shape? Read our <Go href="/oval-cut-diamond">oval cut diamond guide</Go> first.
+          </Para>
+          <Table head={["Carat", "Oval price", "Price per carat", "Most sell for", "What this means"]}
+            rows={[0.5, 0.7, 0.9, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5].map((ct) => { const n = nat(ct); return [
+              `${ct} ct`, <P key="p" v={n.typical} href={natUrl(ct)} />, <P key="pc" v={n.typical / ct} href={natUrl(ct)} />, <span key="rg"><P v={n.low} href={natUrl(ct)} />–<P v={n.high} href={natUrl(ct)} /></span>,
+              ct < 1 ? "Under 1 carat, each carat costs far less." : ct === 1 ? "The first big price step." : ct <= 2 ? `Each carat costs ${(n.typical / ct / n1.typical).toFixed(1)}× the 1 carat rate.` : "Rare sizes. Each stone is priced almost on its own."]; })} />
+          <Verdict>A 2 carat oval costs about {(n2.typical / n1.typical).toFixed(1)} times a 1 carat, not twice. The price per carat is the fairest way to compare two ovals of different sizes.</Verdict>
 
-          <h2 style={h2Style}>Lab Grown Oval Diamond Price</h2>
-          <p style={pStyle}>
-            Lab-grown ovals cost a small fraction of natural ones. The gap grows with size. Same grades below: G color, VS1 clarity. Read our <Link href="/lab-grown-oval-diamond" style={gold}>lab grown oval diamond guide</Link> before you pick one.
-          </p>
-          <Table
-            head={["Carat", "Lab-grown", "Natural", "Lab costs", "What this means"]}
-            rows={LAB_SIZES.filter((ct) => hasLab(ct) && ct <= NAT_HI).map((ct) => {
-              const l = lab(ct).typical, n = nat(ct).typical;
-              return [`${ct} ct`, <P key="l" v={l} href={labUrl(ct)} />, <P key="n" v={n} href={natUrl(ct)} />, `${Math.round((l / n) * 1000) / 10}% of natural`,
-                ct <= 1.5 ? "Lab-grown leaves room in the budget for a better setting." : ct <= 2.5 ? "A big lab oval costs less than a 1 carat natural one." : "Natural at this size is rare. Lab-grown is the practical route."];
-            })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> A 2 carat lab oval costs about <P v={l2.typical} href={labUrl(2)} />, while a natural one costs about <P v={n2.typical} href={natUrl(2)} />. Lab prices fall fast, so check the live listing. Our lab prices date from {monthYear(LM.newestPriceDate)}.
-          </p>
+          <H2>Oval Diamond Prices by Size</H2>
+          <Para>These are the sizes people search for most. Each one links to stones at that size and to our full guide. Going bigger? See the <Go href="/4-carat-oval-diamond-price">4 carat</Go> and <Go href="/5-carat-oval-diamond-price">5 carat oval</Go> guides.</Para>
+          {SIZES.map(({ ct, slug, note }) => { const n = nat(ct), l = lab(ct); return (
+            <div key={ct}>
+              <H3>{ct} Carat Oval Diamond Price</H3>
+              <Para>
+                Expect about <P v={n.typical} href={natUrl(ct)} /> for a natural G-VS1 oval at {ct} carats. Most land between <P v={n.low} href={natUrl(ct)} /> and <P v={n.high} href={natUrl(ct)} />, or about <P v={n.typical / ct} href={natUrl(ct)} /> per carat.{[1, 1.5, 2, 3].includes(ct) ? <> Drop to {(ct - 0.1).toFixed(2)} carats and it costs about <P v={nat(ct - 0.1).typical} href={natUrl(ct - 0.1)} />.</> : null}{hasLab(ct) ? <> Lab-grown: about <P v={l.typical} href={labUrl(ct)} />.</> : null} {note} <Go href={slug}>See the {ct} carat oval guide.</Go>
+              </Para>
+            </div>); })}
+          <Quote>When a client asks me for a 2 carat oval, I show them a 1.90 first. I&apos;ve rarely seen anyone spot the difference on the hand.</Quote>
 
-          <h2 style={h2Style}>How Cut Changes the Oval Diamond Price</h2>
-          <p style={pStyle}>
-            Every oval has a darker band across the middle. Gemologists call it the bow-tie. A good cut keeps it faint. Here is a natural G-VS1 oval at each cut grade. See our <Link href="/oval-diamond-bow-tie" style={gold}>bow-tie guide</Link> and <Link href="/oval-diamond-ideal-proportions" style={gold}>ideal proportions guide</Link> for photos.
-          </p>
-          <Table
-            head={["Cut", "1 ct", "1.5 ct", "2 ct", "What this means"]}
-            rows={CUT_ROWS.map((c) => [c, <P key="a" v={nat(1, "G", "VS1", "oval", c).typical} href={natUrl(1, "G", "VS1", "oval", c)} />, <P key="b" v={nat(1.5, "G", "VS1", "oval", c).typical} href={natUrl(1.5, "G", "VS1", "oval", c)} />, <P key="c" v={nat(2, "G", "VS1", "oval", c).typical} href={natUrl(2, "G", "VS1", "oval", c)} />, CUT_NOTE[c]])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> An Ideal cut costs about {pctMore(cutI1.typical, cutG1.typical)}% more than Good at 1 carat. We think that&apos;s worth it for an oval. A Very Good stone with a clean photo is the value pick at {fmt(cutV1.typical)}.
-          </p>
+          <H2>How Much Is an Oval Diamond Worth Today?</H2>
+          <Para>Right now, a natural 1 carat G-VS1 oval retails for about <P v={n1.typical} href={natUrl(1)} /> at retail. The 2 carat retails near <P v={n2.typical} href={natUrl(2)} />. Sell it later and expect 30% to 50% of that. These real listings sit inside the calculator&apos;s range for their grades.</Para>
+          <Para>These are real listings from our last price check. Each one sits inside the calculator&apos;s range for its grades.</Para>
+          <Table head={["Size", "Natural oval", "Lab-grown oval"]}
+            rows={["1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
+          <Verdict>Check the grading report number before you buy. Use <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext> for natural ovals or <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown.</Verdict>
 
-          <h2 style={h2Style}>How Color Changes the Oval Diamond Price</h2>
-          <p style={pStyle}>
-            Ovals can show a little color at the two tips. That&apos;s where the stone is thinnest. Here is a 1 carat VS1 natural oval at each color grade.
-          </p>
-          <Table
-            head={["Color", "1 ct price", "vs G", "What this means"]}
-            rows={COLOR_ROWS.map((c, k) => { const v = nat(1, c).typical; const d = Math.round((v / n1.typical - 1) * 100); const prev = k > 0 ? nat(1, COLOR_ROWS[k - 1]).typical : null;
-              return [c, <P key="p" v={v} href={natUrl(1, c)} />, c === "G" ? "—" : `${d > 0 ? "+" : ""}${d}%`, COLOR_NOTE[c] + tieNote(v, prev, k > 0 ? COLOR_ROWS[k - 1] : "")]; })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> G is the best value. D costs about {pctMore(d1.typical, n1.typical)}% more, and you can&apos;t see that difference once it&apos;s set. H saves another {pctLess(h1.typical, n1.typical)}% and still looks white in most settings.
-          </p>
+          <H2>Oval Diamond Cost: Buy Just Under 1, 1.5 or 2 Carats</H2>
+          <Para>Oval prices jump at 1, 1.5 and 2 carats. A stone a little under the line looks the same on your hand.</Para>
+          <Table head={["Instead of", "Buy", "You save", "What this means"]}
+            rows={JUMPS.map((j) => [<span key="b">{j.b} ct (<P v={j.pb} href={natUrl(j.b)} />)</span>, <>{j.a.toFixed(2)} ct at <P key="a" v={j.pa} href={natUrl(j.a)} /></>, `${pctLess(j.pa, j.pb)}%`, j.thin ? "Few listings here. Treat it as a rough guide." : `About ${(100 * (1 - Math.cbrt(j.a / j.b))).toFixed(1)}% smaller across.`])} />
+          <Verdict>The {BEST_JUMP.a.toFixed(2)} carat saves the most: {pctLess(BEST_JUMP.pa, BEST_JUMP.pb)}% off the {BEST_JUMP.b} carat price. With $5,000 you get about {ctTxt(B5)} natural. With $10,000, about {ctTxt(B10)}. See real picks in our <Go href="/oval-diamond-under-5000">oval diamonds under $5,000</Go> guide.</Verdict>
 
-          <h2 style={h2Style}>How Clarity Changes the Oval Diamond Price</h2>
-          <p style={pStyle}>
-            Ovals are brilliant cuts, so their sparkle hides small flaws. That makes clarity the easiest place to save. Here is a 1 carat G natural oval at each clarity grade.
-          </p>
-          <Table
-            head={["Clarity", "1 ct price", "vs VS1", "What this means"]}
-            rows={CLARITY_ROWS.map((q, k) => { const v = nat(1, "G", q).typical; const d = Math.round((v / n1.typical - 1) * 100); const prev = k > 0 ? nat(1, "G", CLARITY_ROWS[k - 1]).typical : null;
-              return [q, <P key="p" v={v} href={natUrl(1, "G", q)} />, q === "VS1" ? "—" : `${d > 0 ? "+" : ""}${d}%`, CLARITY_NOTE[q] + tieNote(v, prev, k > 0 ? CLARITY_ROWS[k - 1] : "")]; })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> VS2 saves {pctLess(vs2.typical, n1.typical)}% over VS1 and looks the same in most ovals. SI1 saves {pctLess(si1.typical, n1.typical)}%, but check the photo. An H-VS2 at <P v={hvs2.typical} href={natUrl(1, "H", "VS2")} /> is the value sweet spot.
-          </p>
-          <Quote>I&apos;d buy a VS2 oval before a VS1 almost every time. I compare both side by side, and I can rarely tell them apart without a loupe.</Quote>
+          <H2>Natural Oval Diamond Price vs Lab-Grown</H2>
+          <Para>Natural ovals hold far more value. Lab-grown ovals cost a small fraction and keep getting cheaper. Same grades below: G color, VS1 clarity.</Para>
+          <Table head={["Carat", "Natural", "Lab-grown", "Lab costs", "What this means"]}
+            rows={[1, 1.5, 2, 3, 4].filter(hasLab).map((ct) => { const n = nat(ct).typical, l = lab(ct).typical; return [`${ct} ct`, <P key="n" v={n} href={natUrl(ct)} />, <P key="l" v={l} href={labUrl(ct)} />, `${Math.round((l / n) * 1000) / 10}% of natural`,
+              ct <= 1.5 ? "The lab savings could pay for the whole setting." : "A big lab oval costs less than a small natural one."]; })} />
+          <Verdict>Choose natural if you care about rarity and value later. Choose lab-grown for size per dollar, or if you want a big stone in a <Go href="/oval-diamond-solitaire-engagement-ring">solitaire</Go>. Our lab prices date from {LAB_UPDATED} and fall fast. See our <Go href="/lab-grown-oval-diamond">lab grown oval diamond guide</Go>.</Verdict>
 
-          <h2 style={h2Style}>Oval vs Round vs Other Shapes: Price Side by Side</h2>
-          <p style={pStyle}>
-            {OVR_INTRO} Same grades below: G color, VS1 clarity, natural. See our <Link href="/round-diamond-vs-oval-diamond" style={gold}>round vs oval guide</Link> and <Link href="/oval-vs-emerald-cut-diamond" style={gold}>oval vs emerald cut guide</Link> for looks.
-          </p>
-          <Table
-            head={["Carat", "Oval", "Round", "Emerald", "Cushion", "What this means"]}
-            rows={SHAPE_SIZES.map((ct) => {
-              const o = nat(ct).typical, r = nat(ct, "G", "VS1", "round").typical, e = nat(ct, "G", "VS1", "emerald").typical, c = nat(ct, "G", "VS1", "cushion").typical;
-              return [`${ct} ct`, <P key="o" v={o} href={natUrl(ct)} />, <P key="r" v={r} href={natUrl(ct, "G", "VS1", "round")} />, <P key="e" v={e} href={natUrl(ct, "G", "VS1", "emerald")} />, <P key="c" v={c} href={natUrl(ct, "G", "VS1", "cushion")} />,
-                `Oval costs ${vsWord(o, r)} round here.`];
-            })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> At 1 carat, an oval costs {vsWord(n1.typical, r1.typical)} a round. It costs {vsWord(n1.typical, e1.typical)} an emerald cut. Buy an oval for its look and its size on the hand. If price matters most, an emerald or cushion cut costs less.
-          </p>
+          <H2>Oval Diamond Price vs Round: Still Cheaper?</H2>
+          <Para>
+            Many guides still say ovals cost far less than rounds. {NEAR_ROUND ? "That's no longer true in the inventory we checked." : OVAL_CHEAPER ? "That still holds in the inventory we checked." : "The gap is smaller now."} At 1 carat, oval is the {RANK1 === 10 ? "" : `${ORD[11 - RANK1]} `}priciest of 10 shapes. The cheapest is {SHAPE_NAME[cheap1[0]].toLowerCase()}, at about {fmt(cheap1[1])}.
+          </Para>
+          <Table head={["Carat", "Oval", "Round", "Gap", "What this means"]}
+            rows={[1, 2, 3].map((ct, k) => [`${ct} ct`, <P key="o" v={nat(ct).typical} href={natUrl(ct)} />, <P key="r" v={nat(ct, "G", "VS1", "round").typical} href={natUrl(ct, "G", "VS1", "round")} />, signed(nat(ct).typical, nat(ct, "G", "VS1", "round").typical),
+              Math.abs(OVR[k]) < 0.05 ? "Same money. Pick the shape you like." : OVR[k] < 0 ? "The oval saves money and looks bigger." : "The oval costs more here."])} />
+          <Verdict>Don&apos;t pick an oval to save money. Pick it because it looks bigger. A 1 carat oval shows about 7% more top area than a round. Compare both in our <Go href="/round-diamond-vs-oval-diamond">round vs oval guide</Go>. Torn between two fancy shapes? Read <Go href="/oval-vs-pear-diamond">oval vs pear</Go>, <Go href="/oval-vs-marquise-diamond">oval vs marquise</Go> or <Go href="/radiant-vs-oval-cut-diamond">radiant vs oval</Go>.</Verdict>
 
-          <h2 style={h2Style}>What Your Budget Buys in an Oval Diamond</h2>
-          <p style={pStyle}>
-            Here is the biggest G-VS1 oval each budget buys. Natural and lab-grown are side by side.
-          </p>
-          <Table
-            head={["Budget", "Natural", "Lab-grown", "What this means"]}
-            rows={BUDGETS.map(({ b, n, l }) => [
-              fmt(b), n.ct ? <a key="n" href={natUrl(n.ct)} {...aff}>{ctTxt(n)}</a> : ctTxt(n), l.ct ? <a key="l" href={labUrl(l.ct)} {...aff}>{ctTxt(l)}</a> : ctTxt(l),
-              n.ct < 0.95 ? "Natural stays just under 1 carat. Lab-grown goes much bigger." : n.ct < 1.3 ? "Natural stays near 1 carat. Lab-grown goes much bigger." : `Natural reaches about ${n.ct.toFixed(1)} carats. Check the bow-tie closely at this size.`,
-            ])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> Under $10,000, lab-grown gives you a much bigger oval. Want natural? Stay just under 1, 1.5 or 2 carats to stretch your budget.
-          </p>
+          <H2>Best Oval Diamond Cut: What the Bow-Tie Costs</H2>
+          <Para><strong>Our pick:</strong> Very Good or Ideal, with a faint bow-tie on video.</Para>
+          <Para>
+            Most ovals show a dark band across the middle. Gemologists call it the bow-tie. A better cut keeps it faint, and you pay for that. Most ovals are <Go href="/oval-brilliant-cut-diamond">brilliant cuts</Go>, with many small facets. We checked {IDEAL_N.toLocaleString("en-US")} Ideal, {VG_N.toLocaleString("en-US")} Very Good and {GOOD_N.toLocaleString("en-US")} Good ovals.
+          </Para>
+          <Table head={["Cut grade", "1.5 ct G-VS1", "vs Good", "What this means"]}
+            rows={([["Good", cutG], ["Very Good", cutV], ["Ideal", cutI]] as const).map(([c, e]) => [c, <P key="p" v={e.typical} href={natUrl(1.5, "G", "VS1", "oval", c)} />, c === "Good" ? "—" : signed(e.typical, cutG.typical),
+              c === "Good" ? "Cheapest. More strong bow-ties. Judge the video, not the grade." : c === "Very Good" ? "The most common grade. Fine with a clean video." : "Best light return. The bow-tie is usually soft."])} />
+          <Verdict>An Ideal oval costs {pctMore(cutI.typical, cutG.typical)}% more than a Good one at 1.5 carats. We&apos;d pay it. A Very Good with a faint bow-tie is the value pick. See our <Go href="/oval-diamond-bow-tie">oval bow-tie guide</Go>.</Verdict>
 
-          <h2 style={h2Style}>The Round-Number Trap</h2>
-          <p style={pStyle}>
-            Prices jump at round sizes. Many people shop for &ldquo;1 carat&rdquo; or &ldquo;2 carats.&rdquo; A stone just under the line looks the same on your hand.
-          </p>
-          <Table
-            head={["Just under", "Price", "At the line", "Price", "What this means"]}
-            rows={JUMPS.map(({ a, b, pa, pb, thin }) => [`${a} ct`, <P key="a" v={pa} href={natUrl(a)} />, `${b} ct`, <P key="b" v={pb} href={natUrl(b)} />, thin ? `About ${pctLess(pa, pb)}% less, but we have few listings just under ${b} carats. Treat it as a rough guide.` : `You save ${fmt(pb - pa)} (${pctLess(pa, pb)}%).`])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> The biggest jump is at {BIG_JUMP.b} carat{BIG_JUMP.b === 1 ? "" : "s"}. A {BIG_JUMP.a.toFixed(2)} carat saves about {pctLess(BIG_JUMP.pa, BIG_JUMP.pb)}% for a stone only about {(100 * (1 - Math.cbrt(BIG_JUMP.a / BIG_JUMP.b))).toFixed(1)}% smaller across.
-          </p>
+          <H2>Oval Diamond Depth: Deep Ovals Cost Less, Look Smaller</H2>
+          <Para>
+            Depth is the stone&apos;s height divided by its width. Most ovals sit between {R.depth?.[0]}% and {R.depth?.[2]}%. A deep oval hides weight in its belly, so it faces up smaller for its carat.
+          </Para>
+          <Table head={["Depth", "1.5 ct G-VS1", "vs typical", "What this means"]}
+            rows={DEPTHS.map((v) => { const e = dep(v); return [`${v}%`, <P key="p" v={e.typical} href={natUrl(1.5, "G", "VS1", "oval", undefined, { depth: v })} />, signed(e.typical, n15.typical),
+              v < 60 ? "Shallow. Big spread, but check for a see-through center." : v <= 63.5 ? "Our range. Good spread and bright." : v <= 65 ? "Getting deep. Fine if the price reflects it." : "Deep. Looks smaller than its weight."]; })} />
+          <Verdict>A 66.5% oval costs {vsWord(deep.typical, mid.typical)} a 62% oval at 1.5 carats. That discount isn&apos;t a bargain. You&apos;re paying for weight you can&apos;t see. Stay under 64%. Our <Go href="/oval-diamond-size-chart">oval diamond size chart</Go> shows face-up sizes in millimeters.</Verdict>
+          <Quote>The first number I read on an oval report is depth. Over 65%, I ask the seller for the face-up size in millimeters.</Quote>
 
-          <h2 style={h2Style}>Real Oval Diamonds We Checked</h2>
-          <p style={pStyle}>
-            These are real listings from our price checks. Each one sits close to the typical price for its size and grade. Prices change daily, so check the live listing.
-          </p>
-          <Table
-            head={["Size", "Natural listing", "Lab-grown listing"]}
-            rows={EX_SIZES.filter((k) => inR(natEx[`oval:${k}`], "natural", "oval") || inR(labEx[`oval:${k}`], "lab", "oval")).map((k) => [`${k} ct`, <Stone key="n" s={inR(natEx[`oval:${k}`], "natural", "oval")} />, <Stone key="l" s={inR(labEx[`oval:${k}`], "lab", "oval")} />])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> Real prices track the calculator closely. Use it to spot a stone priced too high before you buy. Then verify the grading report at <a href="https://www.gia.edu/report-check-landing" target="_blank" rel="noopener noreferrer" style={gold}>GIA Report Check</a> or <a href="https://www.igi.org/" target="_blank" rel="noopener noreferrer" style={gold}>IGI</a>.
-          </p>
-          <Quote>For a natural oval, I&apos;d buy GIA-graded. For lab-grown, an IGI report is fine. Just compare stones graded by the same lab.</Quote>
+          <H2>Oval Cut Diamond Ratio and Price</H2>
+          <Para><strong>Our pick:</strong> 1.35 to 1.50 for a classic oval. Ratio barely changes the price.</Para>
+          <Para>
+            Ratio compares length to width. A 1.30 oval looks plump. A 1.60 oval looks long and slim. Most ovals we checked sit between {R.ratio?.[0]} and {R.ratio?.[2]}.
+          </Para>
+          <Table head={["Ratio", "1.5 ct G-VS1", "vs typical", "Look"]}
+            rows={RATIOS.map((v) => { const e = rat(v); return [v.toFixed(2), <P key="p" v={e.typical} href={natUrl(1.5, "G", "VS1", "oval", undefined, { ratio: v })} />, signed(e.typical, n15.typical),
+              v < 1.35 ? "Wide and soft. Close to a round." : v <= 1.45 ? "Classic oval. The most common look." : v <= 1.5 ? "Slim and elegant." : "Long. Makes fingers look longer."]; })} />
+          <Verdict>From {RATIOS[0]} to {RATIOS[RATIOS.length - 1]}, the price moves only about {Math.round(ratioSpread * 100)}%. So ratio is a style choice, not a money choice. Pick the outline you love. Want a slim look? See our <Go href="/elongated-oval-diamond-ring">elongated oval ring</Go> ideas. Or set it sideways in an <Go href="/east-west-oval-diamond-ring">east-west setting</Go>.</Verdict>
 
-          <h2 style={h2Style}>How to Use the Oval Diamond Price Calculator</h2>
-          <ol style={{ ...pStyle, paddingLeft: "1.25rem" }}>
-            {STEPS.map((s) => <li key={s.name} style={{ marginBottom: "0.4rem" }}><strong>{s.name}.</strong> {s.text}</li>)}
-          </ol>
+          <H2>Oval Diamond Fluorescence: A Hidden Discount</H2>
+          <Para>Fluorescence is a glow under UV light. Most people never see it in daylight. Strong blue glow lowers the price, most of all in the top colors.</Para>
+          <Table head={["Color", "None", "Faint", "Medium", "Strong"]}
+            rows={["D", "G", "J"].map((c) => [c, ...["None", "Faint", "Medium", "Strong"].map((f) => <P key={f} v={flu(c, f).typical} href={natUrl(1.5, c, "VS1", "oval", undefined, { fluor: f })} />)])} />
+          <Verdict>Strong fluorescence takes about {pctLess(strongG.typical, noneG.typical)}% off a 1.5 carat G oval. In G to J color, that&apos;s a smart saving. Just watch the video for a hazy look.</Verdict>
 
-          <h2 style={h2Style}>How We Built It</h2>
-          <p style={pStyle}>
-            We checked {NAT_N.toLocaleString("en-US")} natural ovals and {LAB_N.toLocaleString("en-US")} lab-grown ones{UPDATED === monthYear(LM.newestPriceDate) ? ` in ${UPDATED}` : ""}. All are certified, most by <a href="https://www.gia.edu/" target="_blank" rel="noopener noreferrer" style={gold}>GIA</a> or <a href="https://www.igi.org/" target="_blank" rel="noopener noreferrer" style={gold}>IGI</a>. The model learns what each color, clarity and cut grade adds. Then it reads the price for your size from real stones near that size.
-          </p>
-          <p style={pStyle}>
-            We tested it on {ACC.tested.toLocaleString("en-US")} natural ovals it never saw. The typical miss was {(ACC.medianError * 100).toFixed(1)}%. About {Math.round(ACC.coverageP10P90 * 100)}% of real prices landed inside the range the calculator shows.
-          </p>
-          <p style={pStyle}>
-            Most of our natural data is between $1,500 and $15,000, where most people shop. Very large or top-grade stones have fewer listings, so their ranges are wider. A 1 carat D-FL, for example, runs about <P v={dfl1.typical} href={natUrl(1, "D", "FL")} />.
-          </p>
-          <p style={pStyle}>
-            Pricing another shape? Use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. For a round brilliant, use the <Link href="/round-diamond-price-calculator" style={gold}>round diamond price calculator</Link>. We also have an <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut diamond price calculator</Link> and a <Link href="/cushion-cut-diamond-price-calculator" style={gold}>cushion cut diamond price calculator</Link>. Torn between an oval and a pear? Price both with the <Link href="/pear-diamond-price-calculator" style={gold}>pear diamond price calculator</Link>. Shopping for a heart shape? Try the <Link href="/heart-diamond-price-calculator" style={gold}>heart diamond price calculator</Link>. For a square shape, use the <Link href="/princess-cut-diamond-price-calculator" style={gold}>princess cut diamond price calculator</Link>. For a rectangle with sparkle, try the <Link href="/radiant-cut-diamond-price-calculator" style={gold}>radiant cut diamond price calculator</Link>. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>. For a square step cut, use the <Link href="/asscher-cut-diamond-price-calculator" style={gold}>asscher cut diamond price calculator</Link>. For a long, pointed shape, use the <Link href="/marquise-diamond-price-calculator" style={gold}>marquise diamond price calculator</Link>.
-          </p>
+          <H2>Best Oval Diamond Color and Clarity for the Money</H2>
+          <Para><strong>Our pick:</strong> H-VS2. It looks the same as G-VS1 once set and costs much less.</Para>
+          <Para>Ovals sparkle, and sparkle hides small flaws. So clarity is the easiest place to save. Here is a natural 1 carat oval at the grades most people compare. Our <Go href="/vs1-oval-diamond">VS1 oval</Go> and <Go href="/vvs2-oval-diamond">VVS2 oval</Go> guides show real photos.</Para>
+          <Table head={["Grade", "1 ct price", "vs G-VS1", "What this means"]}
+            rows={([["D-VS1", d1], ["G-VVS2", vvs2], ["G-VS1", n1], ["G-VS2", vs2], ["H-VS1", h1], ["H-VS2", hvs2], ["G-SI1", si1]] as const).map(([g, e]) => [g, <P key="p" v={e.typical} href={natUrl(1, g.split("-")[0], g.split("-")[1])} />, g === "G-VS1" ? "—" : signed(e.typical, n1.typical),
+              g === "D-VS1" ? "Top color. You can't see the gain once set." : g === "G-VVS2" ? (Math.abs(vvs2.typical / n1.typical - 1) < 0.02 ? "Costs the same as VS1 right now. A free upgrade." : "A small step up in clarity.") : g === "G-VS1" ? "Our benchmark." : g === "G-VS2" ? "Our pick. Looks the same as VS1." : g === "H-VS1" ? "Looks white in white gold." : g === "H-VS2" ? "The value sweet spot." : "A big drop. Many look clean, so check the video."])} />
+          <Verdict>H-VS2 costs about <P v={hvs2.typical} href={natUrl(1, "H", "VS2")} />, {pctLess(hvs2.typical, n1.typical)}% less than G-VS1. It looks the same once set. SI1 saves {pctLess(si1.typical, n1.typical)}%, but only buy one you&apos;ve seen on video. Choosing I or J? It looks warm but lovely in a <Go href="/yellow-gold-oval-diamond-engagement-ring">yellow gold oval ring</Go>.</Verdict>
 
-          <h2 style={h2Style}>Frequently Asked Questions</h2>
-          {FAQS.map(({ q, a, urls, more }) => (
-            <div key={q}>
-              <h3 style={h3Style}>{q}</h3>
-              <p style={pStyle}><Linked text={a} urls={urls} />{more && <> <Link href={more.href} style={gold}>Read our {more.text}.</Link></>}</p>
-            </div>
-          ))}
+          <H2>Oval Cut Diamond Worth Calculator: How It Works</H2>
+          <Para>
+            Our oval data: {K.NAT_N.toLocaleString("en-US")} natural and {K.LAB_N.toLocaleString("en-US")} lab-grown stones, checked in {UPDATED}. Most natural ovals carry a <Ext href="https://www.gia.edu/">GIA</Ext> report. The model learns what each grade adds, then reads your size from real stones near it.
+          </Para>
+          <Para>
+            For {K.ranges.n.toLocaleString("en-US")} of those ovals we also have depth, table, ratio and fluorescence. That&apos;s how the More details panel prices them. Tested on {K.ACC.tested.toLocaleString("en-US")} ovals it never saw, it missed by {(K.ACC.medianError * 100).toFixed(1)}% on a typical stone.
+          </Para>
+          <Para>
+            Comparing shapes? Use the <Go href="/marquise-diamond-price-calculator">marquise diamond price calculator</Go> for a pointed stone. For a teardrop, try the <Go href="/pear-diamond-price-calculator">pear diamond price calculator</Go>. For any shape, use the <Go href="/diamond-price-calculator">diamond price calculator</Go>.
+          </Para>
 
-          <h2 style={h2Style}>Expert Summary</h2>
-          <p style={pStyle}>
-            <Link href="/about-farzana" style={gold}>Farzana Hasan, diamond expert</Link>, recommends a G or H color VS2 oval. Pick a Very Good or Ideal cut. A natural 1.5 carat G-VS1 costs about <P v={n15.typical} href={natUrl(1.5)} />. If size matters more than origin, lab-grown gives you far more stone per dollar.
-          </p>
+          <H2>Frequently Asked Questions</H2>
+          <FaqList faqs={FAQS} />
 
-          <h2 style={h2Style}>See Also</h2>
-          <ul style={{ ...pStyle, paddingLeft: "1.25rem" }}>
-            <li><Link href="/oval-cut-diamond" style={gold}>Oval cut diamond guide</Link></li>
-            <li><Link href="/oval-diamond-bow-tie" style={gold}>Oval diamond bow-tie guide</Link></li>
-            <li><Link href="/oval-diamond-ideal-proportions" style={gold}>Oval diamond ideal proportions</Link></li>
-            <li><Link href="/oval-diamond-size-chart" style={gold}>Oval diamond size chart</Link></li>
-            <li><Link href="/lab-grown-oval-diamond" style={gold}>Lab grown oval diamond</Link></li>
-            <li><Link href="/1-carat-oval-diamond-price" style={gold}>1 carat oval diamond price</Link></li>
-            <li><Link href="/2-carat-oval-diamond-price" style={gold}>2 carat oval diamond price</Link></li>
-            <li><Link href="/3-carat-oval-diamond-price" style={gold}>3 carat oval diamond price</Link></li>
-            <li><Link href="/round-diamond-vs-oval-diamond" style={gold}>Round vs oval diamond</Link></li>
-            <li><Link href="/calculators" style={gold}>All diamond and gemstone calculators</Link></li>
+          <H2>Expert Summary</H2>
+          <Para>
+            <Go href="/about-farzana">Farzana Hasan, diamond expert</Go>, recommends an H-VS2 oval with a Very Good or Ideal cut. Keep depth under 64% and pick any ratio you love. Her benchmark: a natural 1.5 carat G-VS1 at about <P v={n15.typical} href={natUrl(1.5)} />.
+          </Para>
+
+          <H2>See Also</H2>
+          <ul style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "#333", lineHeight: 1.8, paddingLeft: "1.25rem" }}>
+            <li><Go href="/oval-cut-diamond">Oval cut diamond guide</Go></li>
+            <li><Go href="/oval-diamond-bow-tie">Oval diamond bow-tie guide</Go></li>
+            <li><Go href="/oval-diamond-ideal-proportions">Oval diamond ideal proportions</Go></li>
+            <li><Go href="/oval-diamond-size-chart">Oval diamond size chart</Go></li>
+            <li><Go href="/lab-grown-oval-diamond">Lab grown oval diamond</Go></li>
+            <li><Go href="/round-diamond-vs-oval-diamond">Round vs oval diamond</Go></li>
+            <li><Go href="/round-diamond-price-calculator">Round diamond price calculator</Go></li>
+            <li><Go href="/calculators">All diamond and gemstone calculators</Go></li>
           </ul>
         </div>
       </div>

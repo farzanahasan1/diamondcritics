@@ -147,7 +147,8 @@ export function cutParam(cut?: string): string {
 /** Blue Nile search for this spec, in Blue Nile's own URL format (same as their filter links):
  *  size ±5%, this color and better, this clarity and better, every cut (the site remembers old filters),
  *  and — when a plan is given (see linkPlan) — its checked size range, grades and price window, so the visitor lands on stones like the one priced. */
-export function blueNileSearchUrl(input: EstimateInput, plan?: { caratFrom: string; caratTo: string; color: string; clarity: string; win: { from: number; to: number } | null; cut?: string | null }): string {
+// extra: more store filters (e.g. fluorescence, depth), already in the store's own format, without a leading "&"
+export function blueNileSearchUrl(input: EstimateInput, plan?: { caratFrom: string; caratTo: string; color: string; clarity: string; win: { from: number; to: number } | null; cut?: string | null }, extra?: string): string {
   const base = input.origin === "lab" ? "https://www.bluenile.com/diamonds/lab-grown-diamonds" : "https://www.bluenile.com/diamonds";
   // grade and better, in Blue Nile's own order
   const colors = COLOR_ORDER.slice(0, COLOR_ORDER.indexOf(plan?.color ?? input.color) + 1).reverse().join(",");
@@ -158,7 +159,7 @@ export function blueNileSearchUrl(input: EstimateInput, plan?: { caratFrom: stri
   const labs = input.origin === "lab" ? "GIA,IGI,GCAL" : "GIA";
   const cut = cutParam(plan && "cut" in plan ? plan.cut ?? undefined : input.cut); // values verified on the live site for natural and lab
   const price = win ? `&PriceFrom=${win.from}&PriceTo=${win.to}` : "";
-  return `${base}?CaratFrom=${from}&CaratTo=${to}&Color=${colors}&Clarity=${clarities}&Cut=${cut}&Shape=${SHAPE_PARAM[input.shape]}${price}&CertificateToggle=yes&Lab=${labs}&${AFFILIATE}`;
+  return `${base}?CaratFrom=${from}&CaratTo=${to}&Color=${colors}&Clarity=${clarities}&Cut=${cut}&Shape=${SHAPE_PARAM[input.shape]}${price}${extra ? `&${extra}` : ""}&CertificateToggle=yes&Lab=${labs}&${AFFILIATE}`;
 }
 
 export function blueNileStoneUrl(id: string): string {

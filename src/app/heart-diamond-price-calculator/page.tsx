@@ -1,509 +1,210 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Metadata } from "next";
-import Link from "next/link";
 import DiamondCalculator from "@/components/DiamondCalculator";
-import { NM, LM, priceAny, monthYear, freshNat, freshLab } from "@/lib/diamondPrice";
-import { labCaratRange, labStoneUrl, linkPlan, type LabStone, type LabRow } from "@/lib/labModel";
-import { blueNileSearchUrl } from "@/lib/priceModel";
+import { NM } from "@/lib/diamondPrice";
+import { shapeKit, shapesAt, fmt, pctLess, vsWord, signed, ctTxt, SHAPE_NAME, UPDATED, LAB_UPDATED } from "@/lib/shapePageKit";
+import { AnswerBox, Ext, FaqList, Go, H2, H3, Hero, P, Para, Quote, Stone, Table, Verdict, pageSchema, prose, type Faq } from "@/components/ShapePageUi";
 
-// Built once at deploy time: the price links below are checked against our real stones (read from public/data).
+// Heart page. Its own story, from the heart data: a heart is one of the cheapest shapes at 1 carat but the gap to a
+// round closes fast as it grows, depth moves its price more than any other fancy shape's, and small hearts lose their
+// outline (so size matters more than grade). Every number comes from the models.
 export const dynamic = "force-static";
-const rowsCache: Record<string, LabRow[]> = {};
-const rowsFor = (kind: "natural" | "lab", shape: string): LabRow[] => {
-  const f = `${kind}-stones-${shape}.json`;
-  if (!rowsCache[f]) {
-    try { rowsCache[f] = JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public/data", f), "utf8")); } catch { rowsCache[f] = []; }
-  }
-  return rowsCache[f];
-};
-
-// Every number on this page comes from the natural and lab models (heart stones), so it updates on each rebuild.
-// Sentences that compare two prices are worded from the numbers too, so they stay true after a rebuild.
-// No cut grade choice here: in our data the cut grade does not move heart prices (see effects.shapeCut.heart).
+const K = shapeKit("heart");
+const { nat, lab, natUrl, labUrl, hasLab } = K;
 const URL = "https://diamondcritics.com/heart-diamond-price-calculator";
 const FEATURE = "https://diamondcritics.com/images/heart-diamond-price-calculator.jpg";
 const OG = "https://diamondcritics.com/images/og/heart-diamond-price-calculator.jpg";
-const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
-const NAT_N = NM.counts.heart, LAB_N = LM.counts.heart, ALL_N = NAT_N + LAB_N;
-const ROUNDED = `${(Math.floor(ALL_N / 1000) * 1000).toLocaleString("en-US")}+`;
-const UPDATED = monthYear(NM.newestPriceDate);
-const ACC = (NM.accuracy as unknown as { byShape: Record<string, { tested: number; medianError: number; within20: number; coverageP10P90: number }> }).byShape.heart;
 
-// ── prices ──
-const nat = (ct: number, color = "G", clarity = "VS1", shape = "heart") => priceAny({ origin: "natural", shape, carat: ct, color, clarity });
-const lab = (ct: number, color = "G", clarity = "VS1") => priceAny({ origin: "lab", shape: "heart", carat: ct, color, clarity });
-const [LAB_LO, LAB_HI] = labCaratRange(LM, "heart");
-const [NAT_LO, NAT_HI] = labCaratRange(NM, "heart");
-const hasLab = (ct: number) => ct >= Math.max(0.7, LAB_LO) && ct <= LAB_HI;
-// Same link logic as the calculator's main button: a price window when enough real stones fit it, and never an empty page.
-const natUrl = (ct: number, color = "G", clarity = "VS1", shape = "heart") => {
-  const i = { origin: "natural" as const, shape, carat: ct, color, clarity };
-  if (!freshNat(i)) return blueNileSearchUrl(i);
-  const e = priceAny(i);
-  return blueNileSearchUrl(i, linkPlan(NM, rowsFor("natural", shape), i, e.low, e.high, 0.85, "GIA"));
-};
-const labUrl = (ct: number, color = "G", clarity = "VS1") => {
-  const i = { origin: "lab" as const, shape: "heart", carat: ct, color, clarity };
-  if (!freshLab(i)) return blueNileSearchUrl(i);
-  const e = priceAny(i);
-  return blueNileSearchUrl(i, linkPlan(LM, rowsFor("lab", "heart"), i, e.low, e.high, 0.6));
-};
-const pctLess = (a: number, b: number) => Math.round((1 - a / b) * 100);
-const pctMore = (a: number, b: number) => Math.round((a / b - 1) * 100);
-// "about the same as" / "12% less than" / "8% more than", from two prices
-const vsWord = (a: number, b: number) => {
-  const d = a / b - 1;
-  return Math.abs(d) < 0.05 ? "about the same as" : d < 0 ? `${Math.round(-d * 100)}% less than` : `${Math.round(d * 100)}% more than`;
-};
+const n05 = nat(0.5), n1 = nat(1), n15 = nat(1.5), n2 = nat(2), n3 = nat(3);
+const l1 = lab(1), l2 = lab(2);
+const sh = (s: string, ct = 1) => nat(ct, "G", "VS1", s);
+const RANK = shapesAt(1), POS = RANK.findIndex(([s]) => s === "heart") + 1;
+const GAP = [1, 1.5, 2, 3].map((ct) => ({ ct, h: nat(ct).typical, r: sh("round", ct).typical }));
+// depth, ratio, fluorescence at 1.5 ct G-VS1, priced like the calculator's More details
+const dep = (v: number) => nat(1.5, "G", "VS1", "heart", undefined, { depth: v });
+const DEPTHS = [52, 55, 57.5, 59.5, 61.5, 63.5];
+const tab = (v: number) => nat(1.5, "G", "VS1", "heart", undefined, { table: v });
+const dShallow = dep(55), dDeep = dep(63.5);
+const rat = (v: number) => nat(1.5, "G", "VS1", "heart", undefined, { ratio: v });
+const RATIOS = [1.04, 1.08, 1.12, 1.15, 1.18, 1.21];
+const rLow = rat(1.04), rHigh = rat(1.19);
+const flu = (c: string, f: string) => nat(1.5, c, "VS1", "heart", undefined, { fluor: f });
+// grades
+const d1 = nat(1, "D", "VS1"), h1 = nat(1, "H", "VS1"), vs2 = nat(1, "G", "VS2"), si1 = nat(1, "G", "SI1"), hvs2 = nat(1, "H", "VS2"), ifl = nat(1, "G", "IF");
+const JUMPS = [K.jump(0.9, 1), K.jump(1.4, 1.5), K.jump(1.9, 2)];
+const B3 = K.biggest(3000, "natural", "G", "VS1", 0.5), B5 = K.biggest(5000, "natural", "G", "VS1", 0.5), B10 = K.biggest(10000, "natural", "G", "VS1", 0.5), B5L = K.biggest(5000, "lab", "G", "VS1", 0.5);
 
-const n05 = nat(0.5), n09 = nat(0.9), n1 = nat(1), n15 = nat(1.5), n2 = nat(2), n3 = nat(3), n4 = nat(4), n5 = nat(5);
-const l05 = lab(0.5), l1 = lab(1), l15 = lab(1.5), l2 = lab(2), l3 = lab(3);
-const r1 = nat(1, "G", "VS1", "round"), r2 = nat(2, "G", "VS1", "round");
-const p1 = nat(1, "G", "VS1", "pear");
-const SAVE_09 = pctLess(n09.typical, n1.typical);
-// heart vs round, worded from the data at both sizes the FAQ answer names
-const HVR = n1.typical / r1.typical - 1, HVR2 = n2.typical / r2.typical - 1;
-const side = (d: number) => (Math.abs(d) < 0.05 ? 0 : Math.sign(d));
-const HVR_LEAD = side(HVR) !== side(HVR2) ? "It depends on the size, in the inventory we checked."
-  : side(HVR) < 0 ? (Math.max(HVR, HVR2) < -0.1 ? "Yes." : "Yes, a little.")
-  : side(HVR) === 0 ? "Not really, in the inventory we checked." : "No. In the inventory we checked, hearts cost more.";
-const vs2 = nat(1, "G", "VS2"), si1 = nat(1, "G", "SI1"), h1 = nat(1, "H", "VS1"), hvs2 = nat(1, "H", "VS2"), d1 = nat(1, "D", "VS1"), dfl1 = nat(1, "D", "FL");
-const labShare1 = Math.round((l1.typical / n1.typical) * 1000) / 10;
-// "Is $600 a fair price for a 1 carat lab heart?" (a question people ask about lab diamonds), answered from the lab range
-const FAIR = 600;
-const FAIR_LEAD = FAIR > l1.high ? `It's on the high side for a G-VS1 heart.` : FAIR < l1.low ? `It's a low price for a G-VS1 heart, so check the grading report.` : `Yes, for a G-VS1 heart.`;
-// how many ovals we found for every heart (natural listings checked), for "are heart shaped diamonds rare?"
-const OVALS_PER_HEART = Math.round(NM.counts.oval / NAT_N), PEARS_PER_HEART = Math.round(NM.counts.pear / NAT_N);
-// few natural hearts under half a carat: those prices are a rough guide
-const SMALL_N = rowsFor("natural", "heart").filter((r) => r[1] < 0.5).length;
-
-// biggest G-VS1 heart a budget buys
-function biggest(budget: number, origin: "natural" | "lab"): { ct: number; capped: boolean } {
-  const hi = origin === "lab" ? Math.min(LAB_HI, 10) : Math.min(NAT_HI, 5);
-  let best = 0;
-  for (let c = 0.5; c <= hi + 1e-9; c = Math.round((c + 0.01) * 100) / 100) {
-    const p = (origin === "lab" ? lab(c) : nat(c)).typical;
-    if (p <= budget) best = c;
-  }
-  return { ct: best, capped: best >= hi - 0.01 };
-}
-const BUDGETS = [3000, 5000, 10000, 15000, 20000, 50000].map((b) => ({ b, n: biggest(b, "natural"), l: biggest(b, "lab") }));
-const B5 = BUDGETS.find((x) => x.b === 5000)!, B10 = BUDGETS.find((x) => x.b === 10000)!, B20 = BUDGETS.find((x) => x.b === 20000)!;
-const ctTxt = (x: { ct: number; capped: boolean }) => (x.ct === 0 ? "under 0.5 ct" : x.capped ? `${x.ct.toFixed(1)}+ ct` : `${x.ct.toFixed(2)} ct`);
-const LAB2_UNDER_5K = l2.typical <= 5000;
-
-// shape comparison (G-VS1 natural)
-const SHAPE_SIZES = [1, 1.5, 2, 3];
-const SHAPE_NAME: Record<string, string> = { round: "Round", oval: "Oval", cushion: "Cushion", emerald: "Emerald", pear: "Pear", radiant: "Radiant", princess: "Princess", marquise: "Marquise", asscher: "Asscher", heart: "Heart" };
-const perShape1 = Object.keys(SHAPE_NAME).map((sh) => [sh, nat(1, "G", "VS1", sh).typical] as [string, number]).sort((a, b) => a[1] - b[1]);
-const cheapestShape1 = perShape1[0], priciestShape1 = perShape1[perShape1.length - 1];
-const heartRank1 = perShape1.findIndex(([sh]) => sh === "heart") + 1;
-
-// round-number jumps; thin = few real stones just under the line, so that row is only a rough guide
-const nearCount = (lo: number, hi: number) => rowsFor("natural", "heart").filter((r) => r[1] >= lo && r[1] < hi).length;
-const JUMPS = [[0.9, 1], [1.4, 1.5], [1.9, 2], [2.9, 3]].map(([a, b]) => ({ a, b, pa: nat(a).typical, pb: nat(b).typical, thin: nearCount(a * 0.97, b) < 20 || nearCount(b, b * 1.03) < 20 }));
-const BIG_JUMP = [...JUMPS].filter((j) => !j.thin).sort((x, y) => (1 - x.pa / x.pb) - (1 - y.pa / y.pb)).pop()!;
-
-// real listings (closest real stone to the model's middle price at each size)
-const natEx = (NM.facts as unknown as { examples: Record<string, LabStone> }).examples;
-const labEx = (LM.facts as unknown as { examples: Record<string, LabStone> }).examples;
-const EX_SIZES = ["0.5", "1", "1.5", "2", "3", "4", "5"];
-// a real listing is shown only when its price sits inside the calculator's range for its own grades ("close to the typical price")
-const inR = (s: LabStone | undefined, origin: "natural" | "lab", shape: string) => {
-  if (!s) return null;
-  const e = priceAny({ origin, shape, carat: s[2], color: s[3], clarity: s[4] });
-  return s[6] >= e.low && s[6] <= e.high ? s : null;
-};
-
-const TITLE = `Heart Diamond Price Calculator: ${ROUNDED} Real Heart Shaped Prices`;
-const DESC = `Free heart diamond price calculator. Price any natural or lab heart shaped diamond by carat, color and clarity from ${ALL_N.toLocaleString("en-US")} real listings.`;
-
+const TITLE = "Heart Diamond Price Calculator: Heart Shaped Diamond Prices";
+const DESC = `Heart diamond price calculator using ${K.ALL_N.toLocaleString("en-US")} real heart shaped diamonds: price per carat, 0.5 to 3 carats, depth and color.`;
 export const metadata: Metadata = {
-  title: { absolute: TITLE },
-  description: DESC,
-  alternates: { canonical: URL },
-  openGraph: {
-    title: TITLE, description: DESC, url: URL, type: "website", siteName: "Diamond Critics",
-    images: [{ url: OG, width: 1500, height: 1000, alt: "Heart diamond price calculator with real natural and lab-grown heart shaped diamond prices" }],
-  },
+  title: { absolute: TITLE }, description: DESC, alternates: { canonical: URL },
+  openGraph: { title: TITLE, description: DESC, url: URL, type: "website", siteName: "Diamond Critics", images: [{ url: OG, width: 1500, height: 1000, alt: "Heart diamond price calculator with real natural and lab-grown heart shaped diamond prices" }] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OG] },
 };
 
-// ── FAQs (from the questions people ask on Google, Bing and Brave), shared by the page and the FAQPage schema ──
-// urls: one link per dollar amount in the answer, in order (null = plain text, e.g. a budget)
-const FAQS: { q: string; a: string; urls?: (string | null)[]; more?: { href: string; text: string } }[] = [
-  { q: "How much is a 1 carat heart diamond?", a: `A natural 1 carat heart in G color and VS1 clarity costs about ${fmt(n1.typical)}. Most sell between ${fmt(n1.low)} and ${fmt(n1.high)}. A lab-grown one with the same grades costs about ${fmt(l1.typical)}.`, urls: [natUrl(1), natUrl(1), natUrl(1), labUrl(1)], more: { href: "/heart-shape-diamond", text: "heart shape diamond guide" } },
-  { q: "How much is a half carat heart shaped diamond worth?", a: `About ${fmt(n05.typical)} for a natural G-VS1 at 0.5 carat. Most sell between ${fmt(n05.low)} and ${fmt(n05.high)}. ${hasLab(0.5) ? `Lab-grown costs about ${fmt(l05.typical)}.` : "Lab-grown hearts this small are rare, so we don't price them."}`, urls: [natUrl(0.5), natUrl(0.5), natUrl(0.5), ...(hasLab(0.5) ? [labUrl(0.5)] : [])] },
-  { q: "How much is a 1.5 carat heart shaped diamond?", a: `About ${fmt(n15.typical)} for a natural G-VS1. Most sell between ${fmt(n15.low)} and ${fmt(n15.high)}. Lab-grown costs about ${fmt(l15.typical)}.`, urls: [natUrl(1.5), natUrl(1.5), natUrl(1.5), labUrl(1.5)] },
-  { q: "How much is a 2 carat heart diamond?", a: `About ${fmt(n2.typical)} for a natural G-VS1. Most sell between ${fmt(n2.low)} and ${fmt(n2.high)}. Lab-grown costs about ${fmt(l2.typical)}.`, urls: [natUrl(2), natUrl(2), natUrl(2), labUrl(2)] },
-  { q: "How much is a 3 carat heart shaped diamond?", a: `About ${fmt(n3.typical)} for a natural G-VS1. Most sell between ${fmt(n3.low)} and ${fmt(n3.high)}. Lab-grown costs about ${fmt(l3.typical)}.`, urls: [natUrl(3), natUrl(3), natUrl(3), labUrl(3)] },
-  { q: "How much is a 4 carat heart diamond?", a: `About ${fmt(n4.typical)} for a natural G-VS1. Most sell between ${fmt(n4.low)} and ${fmt(n4.high)}.`, urls: [natUrl(4), natUrl(4), natUrl(4)] },
-  { q: "How much is a 5 carat heart diamond?", a: `About ${fmt(n5.typical)} for a natural G-VS1. Most sell between ${fmt(n5.low)} and ${fmt(n5.high)}. Few natural hearts this big are for sale, so prices vary a lot.`, urls: [natUrl(5), natUrl(5), natUrl(5)] },
-  { q: "How much is a 1 carat lab grown heart diamond?", a: `About ${fmt(l1.typical)} in G color and VS1 clarity. That's about ${labShare1}% of the natural price. A 2 carat lab heart costs about ${fmt(l2.typical)}, and a 3 carat about ${fmt(l3.typical)}.`, urls: [labUrl(1), labUrl(2), labUrl(3)] },
-  { q: "Is $600 a fair price for a 1 carat lab grown heart diamond?", a: `${FAIR_LEAD} Most 1 carat G-VS1 lab hearts sell between ${fmt(l1.low)} and ${fmt(l1.high)}. Higher grades cost more, so check the color and clarity first.`, urls: [labUrl(1), labUrl(1)] },
-  { q: "Are heart shaped diamonds cheaper than round?", a: `${HVR_LEAD} A 1 carat G-VS1 heart costs about ${fmt(n1.typical)}, ${vsWord(n1.typical, r1.typical)} a round at ${fmt(r1.typical)}. At 2 carats the heart runs ${vsWord(n2.typical, r2.typical)} the round.`, urls: [natUrl(1), natUrl(1, "G", "VS1", "round")], more: { href: "/round-diamond-vs-heart-shape", text: "round vs heart shape guide" } },
-  { q: "Is a heart shaped diamond expensive?", a: `${heartRank1 <= 3 ? "Less than most shapes." : heartRank1 <= 7 ? "It's mid-priced." : "More than most shapes."} At 1 carat G-VS1, a heart costs about ${fmt(n1.typical)} and ranks ${heartRank1} of 10 shapes from cheapest. A pear costs ${fmt(p1.typical)} and a round ${fmt(r1.typical)}.`, urls: [natUrl(1), natUrl(1, "G", "VS1", "pear"), natUrl(1, "G", "VS1", "round")] },
-  { q: "What is the cheapest diamond shape?", a: `In our natural data, ${SHAPE_NAME[cheapestShape1[0]].toLowerCase()} is the cheapest at 1 carat G-VS1, at about ${fmt(cheapestShape1[1])}. The priciest is ${SHAPE_NAME[priciestShape1[0]].toLowerCase()}, at about ${fmt(priciestShape1[1])}. Heart ranks ${heartRank1} of 10.`, urls: [natUrl(1, "G", "VS1", cheapestShape1[0]), natUrl(1, "G", "VS1", priciestShape1[0])] },
-  { q: "Are heart shaped diamonds valuable?", a: "Yes, but price them by the 4Cs, not the shape. A heart sells for less than a round of the same grades. Expect resale to be lower too, because fewer people shop for hearts.", more: { href: "/diamond-resale-value-calculator", text: "diamond resale value calculator" } },
-  { q: "Are heart shaped diamonds rare?", a: `They're less common than popular shapes. In the inventory we checked, we found about ${OVALS_PER_HEART} natural ovals and ${PEARS_PER_HEART} pears for every heart. You'll have fewer stones to choose from at each size.` },
-  { q: "How big is a 1 carat heart diamond?", a: "About 6.3 x 6.3 mm face-up. That's close to a 1 carat round, which is about 6.4 mm across. A heart doesn't look much bigger for its weight." },
-  { q: "What size heart diamond should I buy?", a: `We'd buy 0.70 carat or more. On smaller hearts, the lobes and cleft are hard to see. The shape can look like a blob. We also found only ${SMALL_N} natural hearts under 0.5 carat.` },
-  { q: "How big is a $5,000 heart diamond?", a: `About ${ctTxt(B5.n)} natural, in G color and VS1 clarity. Choose lab-grown and $5,000 buys ${ctTxt(B5.l)}. Dropping to H color or VS2 clarity gets you a little more size.`, urls: [null] },
-  { q: "How many carats is a $10,000 heart diamond?", a: `About ${ctTxt(B10.n)} natural, in G color and VS1 clarity. Lab-grown, $10,000 buys ${ctTxt(B10.l)}.`, urls: [null] },
-  { q: "How big is a $20,000 heart diamond?", a: `About ${ctTxt(B20.n)} natural, in G color and VS1 clarity. Lab-grown, $20,000 buys ${ctTxt(B20.l)}. Most people spend far less on a lab stone and put the rest into the setting.`, urls: [null] },
-  { q: "Can you get a 2 carat heart diamond for $5,000?", a: LAB2_UNDER_5K ? `Yes, if it's lab-grown. A 2 carat G-VS1 lab heart costs about ${fmt(l2.typical)}. A natural one costs about ${fmt(n2.typical)}, so $5,000 buys about ${ctTxt(B5.n)} natural.` : `Not in G-VS1. A 2 carat lab heart costs about ${fmt(l2.typical)} and a natural one about ${fmt(n2.typical)}.`, urls: [labUrl(2), natUrl(2), null] },
-  { q: "What is the heart diamond price per carat?", a: `It climbs with size. A 1 carat G-VS1 heart costs about ${fmt(n1.typical)} per carat. At 2 carats it's about ${fmt(n2.typical / 2)} per carat, and at 3 carats about ${fmt(n3.typical / 3)}.`, urls: [natUrl(1), natUrl(2), natUrl(3)] },
-  { q: "Does cut grade change the price of a heart diamond?", a: "Not in our data. Ideal, Very Good and Good hearts sell for about the same at the same size and grades. So judge the cut by eye: even lobes, a crisp cleft and a sharp point." },
-  { q: "What clarity and color are best for a heart diamond?", a: `G color and VS2 clarity give the best value. A 1 carat G-VS2 costs about ${fmt(vs2.typical)}. Color can gather at the point and in the cleft. Stay at H or better in white gold.`, urls: [natUrl(1, "G", "VS2")] },
-  { q: "How many facets does a heart diamond have?", a: "Usually 56 to 58. It's a brilliant cut, like a round, so it sparkles the same way." },
-  { q: "How accurate is this heart diamond price calculator?", a: `We tested it on ${ACC.tested.toLocaleString("en-US")} natural hearts it never saw. The typical miss was ${(ACC.medianError * 100).toFixed(1)}%, and ${Math.round(ACC.within20 * 100)}% landed within 20% of the real price. Hearts vary more than most shapes, so use the range.` },
-  { q: "Does the price include the ring setting?", a: "No. Every price here is for the loose diamond only. Add the cost of the setting on top." },
+// a size question from Bing, answered from the model (every price links to matching stones)
+const sizeFaq = (q: string, ct: number, tip: string, more?: { href: string; text: string }): Faq => {
+  const n = nat(ct), l = lab(ct);
+  return { q, a: `Around ${fmt(n.typical)} for a natural G-VS1 heart. The middle of the market is ${fmt(n.low)} to ${fmt(n.high)}.${hasLab(ct) ? ` A lab heart costs about ${fmt(l.typical)}.` : ""} ${tip}`,
+    urls: [natUrl(ct), natUrl(ct), natUrl(ct), ...(hasLab(ct) ? [labUrl(ct)] : [])], ...(more ? { more } : {}) };
+};
+const FAQS: Faq[] = [
+  { q: "What is the heart diamond price per carat?", a: `About ${fmt(n1.typical)} per carat at 1 carat, natural G-VS1. At 2 carats it's about ${fmt(n2.typical / 2)} per carat, and at 3 carats about ${fmt(n3.typical / 3)}.`, urls: [natUrl(1), natUrl(2), natUrl(3)] },
+  sizeFaq("How much is a 1 carat heart diamond?", 1, "The heart outline reads clearly at this size."),
+  sizeFaq("How much is a 2 carat heart shaped diamond?", 2, "Check that both lobes are even."),
+  { q: "How much is a heart shaped diamond worth?", a: `A natural 1 carat G-VS1 heart sells for about ${fmt(n1.typical)}. Most sell between ${fmt(n1.low)} and ${fmt(n1.high)}. Resale is far lower, often 30% to 50% of retail.`, urls: [natUrl(1), natUrl(1), natUrl(1)] },
+  { q: "Is a heart diamond more expensive than a round?", a: `No. A 1 carat G-VS1 heart costs ${vsWord(n1.typical, sh("round").typical)} a round. The gap closes with size: at 3 carats it costs ${vsWord(n3.typical, sh("round", 3).typical)} one.`, urls: [], more: { href: "/round-diamond-vs-heart-shape", text: "round vs heart guide" } },
+  { q: "Why are heart diamond prices so high at big sizes?", a: "A big heart needs a deep cleft, even lobes and a sharp point, all at once. Few rough crystals allow it. So the heart's discount to a round shrinks as size grows." },
+  { q: "Is a heart diamond rare?", a: `Less common than most shapes. We counted ${K.NAT_N.toLocaleString("en-US")} natural hearts for sale, against tens of thousands of rounds. Well-shaped big hearts are scarce.` },
+  { q: "Are heart shaped diamonds valuable?", a: "They hold value like other diamonds: they resell for well under retail. A heart is a gift of meaning, not an investment." },
+  { q: "Are heart shaped diamonds tacky?", a: "Not when the stone is well cut and simply set. A balanced heart in a plain solitaire or pendant looks classic. Big halos can tip it toward costume." },
+  { q: "What size heart diamond should I buy?", a: `At least 0.5 carat, and 1 carat if you can. Under that, the heart outline gets hard to read from a few feet away. A 1 carat G-VS1 costs about ${fmt(n1.typical)}.`, urls: [natUrl(1)] },
+  { q: "What depth and table are best for a heart diamond?", a: `Depth of 55% to 61%. A 1.5 carat heart at 63.5% depth costs ${vsWord(dDeep.typical, dShallow.typical)} one at 55%. Table barely changes the price.`, urls: [] },
+  { q: "What is the best color for a heart diamond?", a: `G or H in white metal. The point and lobes can hold color. H costs ${pctLess(h1.typical, n1.typical)}% less than G at 1 carat.`, urls: [] },
+  { q: "How big is a $5,000 heart diamond?", a: `About ${ctTxt(B5)} natural in G-VS1. Lab-grown, $5,000 buys about ${ctTxt(B5L)}.`, urls: [null] },
+  { q: "How much is a lab grown heart diamond?", a: `About ${fmt(l1.typical)} for 1 carat G-VS1, and ${fmt(l2.typical)} for 2 carats. A natural 2 carat costs about ${fmt(n2.typical)}.`, urls: [labUrl(1), labUrl(2), natUrl(2)] },
+  { q: "How accurate is this heart diamond price calculator?", a: `We tested it on ${K.ACC.tested.toLocaleString("en-US")} natural hearts it never saw. The typical miss was ${(K.ACC.medianError * 100).toFixed(1)}%. Add the depth under "More details" for a tighter range.` },
 ];
 
 const STEPS = [
-  { name: "Choose natural or lab-grown", text: "This is the biggest price driver. Lab-grown hearts cost a small fraction of natural ones." },
-  { name: "Set the carat weight", text: "Use the slider or type the weight from the grading report." },
-  { name: "Pick the color", text: "G or H looks white in most settings. Color shows first at the point and the cleft." },
-  { name: "Pick the clarity", text: "Hearts hide small flaws well. VS2 is a smart value pick." },
-  { name: "Check the result", text: "See the typical price and the usual range. Real stones near your pick and a link to every match show too." },
+  { name: "Choose natural or lab-grown", text: "Lab-grown hearts cost a small fraction of natural ones." },
+  { name: "Enter the carat weight", text: "Aim for 0.5 carat or more so the outline reads." },
+  { name: "Set color and clarity", text: "G-H and VS2 are the value picks." },
+  { name: "Add depth", text: "Open More details. Depth moves a heart's price more than most shapes." },
+  { name: "Add fluorescence and ratio", text: "Copy them from the grading report." },
+  { name: "Compare real hearts", text: "Open real heart shaped diamonds that match." },
 ];
+const schema = pageSchema({
+  url: URL, title: TITLE, desc: DESC, feature: FEATURE, published: "2026-12-20", modified: NM.newestPriceDate, crumb: "Heart Diamond Price Calculator",
+  about: ["Heart diamond price", "Heart shaped diamond price per carat", "Heart diamond depth", "Heart vs round diamond price", "Lab grown heart diamond price"],
+  tool: { name: "Heart Diamond Price Calculator", alternateName: ["Heart Shaped Diamond Price Calculator", "Heart Diamond Price Per Carat Calculator", "Heart Diamond Value Calculator"],
+    description: `Free calculator that prices natural and lab-grown heart shaped diamonds from ${K.ALL_N.toLocaleString("en-US")} real listings, with depth, ratio and fluorescence.`,
+    featureList: ["Heart diamond price per carat", "0.5 to 3 carat heart prices", "Heart vs round by size", "Depth, ratio and fluorescence effects", "Real hearts near your pick"] },
+  dataset: { name: "Heart Shaped Diamond Retail Price Snapshot", description: `${K.NAT_N.toLocaleString("en-US")} natural and ${K.LAB_N.toLocaleString("en-US")} lab-grown heart listings; ${K.ranges.n.toLocaleString("en-US")} natural hearts with depth, table, ratio and fluorescence.`,
+    variables: ["carat weight", "color", "clarity", "depth %", "table %", "length-to-width ratio", "fluorescence", "price (USD)"] },
+  faqs: FAQS, howTo: { name: "How to Price a Heart Diamond", steps: STEPS },
+});
 
-const author = { "@type": "Person", "@id": "https://diamondcritics.com/about-farzana#person", name: "Farzana Hasan", url: "https://diamondcritics.com/about-farzana", jobTitle: "Diamond Expert" };
-const publisher = { "@type": "Organization", "@id": "https://diamondcritics.com#org", name: "Diamond Critics", url: "https://diamondcritics.com", logo: { "@type": "ImageObject", url: "https://diamondcritics.com/favicon.ico" } };
-const schema = {
-  "@context": "https://schema.org",
-  "@graph": [
-    publisher, author,
-    {
-      "@type": "WebPage", "@id": `${URL}#page`, url: URL, name: TITLE, description: DESC,
-      isPartOf: { "@type": "WebSite", name: "Diamond Critics", url: "https://diamondcritics.com" },
-      primaryImageOfPage: { "@type": "ImageObject", url: FEATURE, width: 1500, height: 1000 }, author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] },
-      datePublished: "2026-12-20", dateModified: NM.newestPriceDate, inLanguage: "en-US", mainEntity: { "@id": `${URL}#tool` },
-    },
-    {
-      "@type": "Article", "@id": `${URL}#article`, headline: TITLE, description: DESC, image: FEATURE,
-      author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] },
-      datePublished: "2026-12-20", dateModified: NM.newestPriceDate, mainEntityOfPage: { "@id": `${URL}#page` },
-      about: ["Heart diamond price", "Heart shaped diamond price", "Heart cut diamond price", "Heart shaped diamond", "Lab grown heart diamond price", "Diamond price calculator"],
-    },
-    {
-      "@type": "WebApplication", "@id": `${URL}#tool`, name: "Heart Diamond Price Calculator",
-      alternateName: ["Heart Shaped Diamond Price Calculator", "Heart Cut Diamond Price Calculator", "Heart Diamond Value Calculator", "Heart Diamond Cost Calculator"], url: URL,
-      description: `Free calculator that prices natural and lab-grown heart shaped diamonds from ${ALL_N.toLocaleString("en-US")} real retail listings.`,
-      applicationCategory: "FinanceApplication", operatingSystem: "Web Browser", browserRequirements: "Requires JavaScript",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      featureList: ["Heart diamond price by carat, color and clarity", "Natural and lab-grown heart prices", "Heart diamond price per carat", "Price quote checker", "Real heart diamonds near your pick", "Heart diamond price chart"],
-      author: { "@id": author["@id"] }, publisher: { "@id": publisher["@id"] }, image: FEATURE,
-      datePublished: "2026-12-20", dateModified: NM.newestPriceDate,
-    },
-    {
-      "@type": "Dataset", "@id": `${URL}#data`, name: "Heart Shaped Diamond Retail Price Snapshot",
-      description: `${NAT_N.toLocaleString("en-US")} natural and ${LAB_N.toLocaleString("en-US")} lab-grown heart shaped diamond retail listings with carat, color, clarity, cut, grading lab and price.`,
-      creator: { "@id": publisher["@id"] }, url: URL, temporalCoverage: NM.newestPriceDate, isAccessibleForFree: true, license: "https://creativecommons.org/licenses/by/4.0/",
-      variableMeasured: ["carat weight", "color", "clarity", "cut", "grading lab", "price (USD)"],
-    },
-    { "@type": "FAQPage", "@id": `${URL}#faq`, mainEntity: FAQS.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
-    { "@type": "HowTo", "@id": `${URL}#howto`, name: "How to Check a Heart Diamond Price", totalTime: "PT1M", step: STEPS.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.name, text: s.text, url: `${URL}#calculator` })) },
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://diamondcritics.com" },
-        { "@type": "ListItem", position: 2, name: "Calculators", item: "https://diamondcritics.com/calculators" },
-        { "@type": "ListItem", position: 3, name: "Heart Diamond Price Calculator", item: URL },
-      ],
-    },
-  ],
-};
-
-// ── Style tokens (match the other calculator pages) ──
-const prose = { maxWidth: "860px", margin: "0 auto", padding: "0 2rem" };
-const h2Style: React.CSSProperties = { fontFamily: "var(--body)", fontSize: "clamp(1.35rem, 2.5vw, 1.65rem)", fontWeight: 700, color: "#111", letterSpacing: "-0.02em", marginBottom: "1rem", marginTop: "3rem" };
-const h3Style: React.CSSProperties = { fontFamily: "var(--body)", fontSize: "1.1rem", fontWeight: 700, color: "#111", marginBottom: "0.6rem", marginTop: "1.75rem" };
-const pStyle: React.CSSProperties = { fontFamily: "var(--body)", fontSize: "1rem", color: "#333", lineHeight: 1.8, marginBottom: "1rem" };
-const quoteStyle: React.CSSProperties = { borderLeft: "3px solid var(--gold)", padding: "1rem 1.5rem", margin: "2rem 0", background: "#fafaf8" };
-const th: React.CSSProperties = { padding: "10px 12px", textAlign: "left", fontWeight: 600, whiteSpace: "nowrap" };
-const td: React.CSSProperties = { padding: "10px 12px", color: "#444", verticalAlign: "top" };
-const gold = { color: "var(--gold)" };
-const aff = { target: "_blank", rel: "sponsored noopener noreferrer", style: gold } as const;
-
-const P = ({ v, href }: { v: number; href: string }) => <a href={href} {...aff}>{fmt(v)}</a>;
-// Links each dollar amount in a FAQ answer to its own search (urls[k] for the k-th amount).
-function Linked({ text, urls }: { text: string; urls?: (string | null)[] }) {
-  if (!urls) return <>{text}</>;
-  let k = 0;
-  return <>{text.split(/(\$\d{1,3}(?:,\d{3})*)/).map((part, i) => { if (!/^\$\d{1,3}(?:,\d{3})*$/.test(part)) return part; const u = urls[k++]; return u ? <a key={i} href={u} {...aff}>{part}</a> : part; })}</>;
-}
-function Stone({ s }: { s?: LabStone | null }) {
-  if (!s) return <>—</>;
-  const [id, , ct, color, clarity, lb, price] = s;
-  return <a href={labStoneUrl(id)} {...aff}>{ct.toFixed(2)} ct {color}-{clarity} ({lb}) — {fmt(price)}</a>;
-}
-function Quote({ children }: { children: React.ReactNode }) {
-  return (
-    <blockquote style={quoteStyle}>
-      <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.7, marginBottom: "0.5rem" }}>&ldquo;{children}&rdquo;</p>
-      <p style={{ fontFamily: "var(--body)", fontSize: "0.78rem", color: "var(--gold)", fontWeight: 600, margin: 0 }}>Farzana Hasan, Diamond Expert</p>
-    </blockquote>
-  );
-}
-function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
-  return (
-    <div style={{ overflowX: "auto", marginBottom: "1rem" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--body)", fontSize: "0.88rem" }}>
-        <thead><tr style={{ background: "#111", color: "#fff" }}>{head.map((h, k) => <th key={k} style={th}>{h}</th>)}</tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} style={{ background: i % 2 === 0 ? "#fafaf8" : "#fff", borderBottom: "1px solid #eee" }}>
-              {r.map((cell, j) => <td key={j} style={{ ...td, ...(j === 0 ? { fontWeight: 600, color: "#111", whiteSpace: "nowrap" } : {}) }}>{cell}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-const CHART_SIZES = [0.5, 0.7, 0.9, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5];
-const chartNote = (ct: number) => ({
-  0.5: "Small for a heart. The lobes and cleft are hard to see at this size.",
-  0.7: "Where the heart shape starts to read clearly. A good starting size.",
-  0.9: `Looks almost like 1 carat and costs about ${SAVE_09}% less.`,
-  1: "The most searched size. Prices step up right here.",
-  1.2: "A little more presence than 1 carat for a modest step up.",
-  1.5: "A clear heart on the hand. Popular for pendants and rings.",
-  2: "Bold look. Check that both lobes match in the photo.",
-  2.5: "Statement size. Fewer stones to choose from.",
-  3: "Rare and pricey. Lab-grown saves the most here.",
-  4: "Collector size. Each stone is priced almost one by one.",
-  5: "Very rare. Expect a wide range between stones.",
-} as Record<number, string>)[ct];
-
-const COLOR_ROWS = ["D", "E", "F", "G", "H", "I", "J"];
-const COLOR_NOTE: Record<string, string> = {
-  D: "Top color. You pay for a grade you can't see once it's set.", E: "Still colorless. Hard to tell from D.", F: "Last colorless grade. Good in platinum.",
-  G: "Our pick. Looks white in white gold or platinum.", H: "Great value. Most people can't tell it from G.", I: "A faint warmth can gather at the point. Fine in yellow gold.",
-  J: "Warm tint shows at the point and cleft. Best in yellow or rose gold.",
-};
-const CLARITY_ROWS = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"];
-const CLARITY_NOTE: Record<string, string> = {
-  FL: "Flawless. A rare luxury, not a must.", IF: "Same look as FL to the eye.", VVS1: "Spotless to the eye. Pay for it only if you want the grade.",
-  VVS2: "Clean to the eye, even up close.", VS1: "Clean to the eye in nearly every heart.",
-  VS2: "Our pick for hearts. The sparkle hides tiny flaws.", SI1: "Big saving. Many look clean, so check the photo.", SI2: "Flaws often show. Avoid any near the point or cleft.",
-};
-// a grade that costs the same as the grade above it gets that fact added to its note
-const tieNote = (v: number, prevV: number | null, prevName: string) => (prevV !== null && Math.round(v) >= Math.round(prevV) ? ` Same price as ${prevName} in our data right now.` : "");
-const LAB_SIZES = [1, 1.5, 2, 2.5, 3, 4, 5];
+const SIZES: { ct: number; tip: string }[] = [
+  { ct: 0.5, tip: "About 5.5 mm wide. The smallest size where the heart outline reads well." },
+  { ct: 1, tip: "About 6.5 mm wide. The size most people pick for a ring or pendant." },
+  { ct: 1.5, tip: "About 7.5 mm wide. A clear, bold heart." },
+  { ct: 2, tip: "About 8 mm wide. Check that both lobes are even." },
+  { ct: 3, tip: "About 9 mm wide. Rare, and the discount to a round is small here." },
+];
 
 export default function HeartDiamondPriceCalculatorPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-
-      <div style={{ background: "#141414", padding: "4rem 0 3.25rem" }}>
-        <div style={{ maxWidth: "1180px", margin: "0 auto", padding: "0 2rem" }}>
-          <nav aria-label="Breadcrumb" style={{ fontFamily: "var(--body)", fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", marginBottom: "1.25rem" }}>
-            <Link href="/" style={{ color: "rgba(255,255,255,0.4)" }}>Home</Link> / <Link href="/calculators" style={{ color: "rgba(255,255,255,0.4)" }}>Calculators</Link> / Heart Diamond Price Calculator
-          </nav>
-          <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "1rem" }}>
-            {ALL_N.toLocaleString("en-US")} real heart listings · Updated {UPDATED}
-          </p>
-          <h1 style={{ fontFamily: "var(--heading)", fontWeight: 300, color: "#fff", fontSize: "clamp(2.2rem, 5vw, 4rem)", lineHeight: 1.05, letterSpacing: "-0.025em", maxWidth: "760px", marginBottom: "1.25rem" }}>
-            Heart Diamond Price Calculator
-            <span style={{ display: "block", fontSize: "0.42em", lineHeight: 1.3, color: "rgba(255,255,255,0.75)", marginTop: "0.6rem", letterSpacing: "0" }}>Heart shaped diamond prices, natural and lab-grown</span>
-          </h1>
-          <p style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "rgba(255,255,255,0.6)", lineHeight: 1.75, maxWidth: "620px", marginBottom: "2rem" }}>
-            Our heart diamond price calculator shows what a heart shaped diamond should cost. Pick natural or lab-grown, then carat, color and clarity. You get the fair price range from {NAT_N.toLocaleString("en-US")} natural and {LAB_N.toLocaleString("en-US")} lab-grown hearts.
-          </p>
-          <div style={{ borderTop: "1px solid #333", paddingTop: "1.5rem", display: "flex", alignItems: "center", gap: "16px" }}>
-            <div style={{ width: "36px", height: "36px", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#fff", flexShrink: 0 }}>F</div>
-            <div>
-              <p style={{ fontFamily: "var(--heading)", fontSize: "0.9rem", fontWeight: 300, color: "#fff", margin: 0 }}><Link href="/about-farzana" style={{ color: "#fff" }}>Farzana Hasan</Link></p>
-              <p style={{ fontFamily: "var(--body)", fontSize: "0.68rem", color: "rgba(255,255,255,0.4)", margin: 0 }}>Diamond Expert · DiamondCritics.com</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ background: "#f6f4ef" }}>
-        <DiamondCalculator fixedShape="heart" />
-      </div>
+      <Hero crumb="Heart Diamond Price Calculator" kicker={`${K.ALL_N.toLocaleString("en-US")} real heart listings · Updated ${UPDATED}`} h1="Heart Diamond Price Calculator" sub="Heart shaped diamond prices, natural and lab-grown">
+        A heart is one of the best-value shapes at 1 carat, but the saving shrinks as it grows. Price yours by carat and grades, then add depth from the report.
+      </Hero>
+      <div style={{ background: "#f6f4ef" }}><DiamondCalculator fixedShape="heart" /></div>
 
       <div style={{ background: "#fff", padding: "1rem 0 5rem" }}>
         <div style={prose}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/heart-diamond-price-calculator.jpg" alt="Heart shape diamond price calculator: a loose heart shaped diamond on a black background" width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block", marginBottom: "2.5rem" }} />
+          <img src="/images/heart-diamond-price-calculator.jpg" alt="Heart diamond price calculator: a loose heart shaped diamond" width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block", marginBottom: "2.5rem" }} />
 
-          <div style={{ background: "#fafaf8", border: "1px solid #e8e4dc", borderTop: "3px solid var(--gold)", padding: "1.5rem 1.75rem", marginBottom: "2.5rem" }}>
-            <p style={{ fontFamily: "var(--body)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", marginBottom: "0.5rem" }}>Quick answer</p>
-            <ul style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.75, paddingLeft: "1.25rem", margin: 0 }}>
-              <li>A natural 1 carat G-VS1 heart costs about <P v={n1.typical} href={natUrl(1)} />. Lab-grown costs about <P v={l1.typical} href={labUrl(1)} />.</li>
-              <li>A 2 carat costs about <P v={n2.typical} href={natUrl(2)} /> natural or <P v={l2.typical} href={labUrl(2)} /> lab-grown.</li>
-              <li>In the inventory we checked, a 1 carat heart costs {vsWord(n1.typical, r1.typical)} a round.</li>
-              <li>A 0.90 carat costs about <P v={n09.typical} href={natUrl(0.9)} />, {SAVE_09}% less than 1 carat. It looks almost the same size.</li>
-              <li>VS2 clarity and G or H color give the best value. Buy 0.70 carat or more so the heart shape reads clearly.</li>
-            </ul>
-          </div>
+          <AnswerBox title="Heart diamond prices, short version">
+            <li>A 1 carat G-VS1 heart goes for about <P v={n1.typical} href={natUrl(1)} />, {vsWord(n1.typical, sh("round").typical)} a round.</li>
+            <li>Heart is the {POS === 1 ? "cheapest" : POS === 2 ? "second cheapest" : POS === 3 ? "third cheapest" : `number ${POS} cheapest`} of 10 shapes at 1 carat.</li>
+            <li>At 3 carats the gap is smaller: a heart costs {vsWord(n3.typical, sh("round", 3).typical)} a round.</li>
+            <li>A shallow heart (55% depth) costs {vsWord(dShallow.typical, dDeep.typical)} a deep one (63.5%).</li>
+          </AnswerBox>
 
-          <h2 style={h2Style}>Heart Diamond Price Chart by Carat</h2>
-          <p style={pStyle}>
-            Here is the heart diamond price at every popular size. Prices are for G color and VS1 clarity. The range shows where most real stones sell. New to the shape? Start with our <Link href="/heart-shape-diamond" style={gold}>heart shape diamond guide</Link>.
-          </p>
-          <Table
-            head={["Carat", "Natural (typical)", "Natural range", "Per carat", "Lab-grown", "What this means"]}
-            rows={CHART_SIZES.map((ct) => {
-              const n = nat(ct);
-              return [
-                `${ct} ct`, <P key="n" v={n.typical} href={natUrl(ct)} />, `${fmt(n.low)}–${fmt(n.high)}`, fmt(n.typical / ct),
-                hasLab(ct) ? <P key="l" v={lab(ct).typical} href={labUrl(ct)} /> : "—", chartNote(ct),
-              ];
-            })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> The price per carat climbs fast with size. A 2 carat heart costs about {Math.round(n2.typical / n1.typical)} times a 1 carat, not 2 times. If size matters most, lab-grown gives you the most stone for the money.
-          </p>
-          <Quote>When I price a heart, I look at the two lobes first. If one side looks bigger in the photo, I skip it, whatever the grades say.</Quote>
+          <H2>Heart Diamond Price Per Carat</H2>
+          <Para>Natural heart shaped diamonds in G color and VS1 clarity. New to the shape? Read our <Go href="/heart-shape-diamond">heart shape diamond guide</Go>, then check sizes on the <Go href="/diamond-size-chart">diamond size chart</Go>.</Para>
+          <Table head={["Carat", "Price", "Per carat", "Most sell for", "Lab-grown"]}
+            rows={[0.5, 0.7, 0.9, 1, 1.5, 2, 2.5, 3, 4].map((ct) => { const n = nat(ct); return [`${ct} ct`, <P key="p" v={n.typical} href={natUrl(ct)} />, <P key="pc" v={n.typical / ct} href={natUrl(ct)} />, <span key="rg"><P v={n.low} href={natUrl(ct)} />–<P v={n.high} href={natUrl(ct)} /></span>, hasLab(ct) ? <P key="l" v={lab(ct).typical} href={labUrl(ct)} /> : "—"]; })} />
+          <Verdict>Doubling the weight multiplies the price by {(n2.typical / n1.typical).toFixed(1)}. The <Go href="/diamond-4cs">diamond 4Cs</Go> explain why size moves price so fast. A half carat at <P v={n05.typical} href={natUrl(0.5)} /> is the cheapest way to get a clear heart outline.</Verdict>
 
-          <h2 style={h2Style}>Lab Grown Heart Diamond Price</h2>
-          <p style={pStyle}>
-            Lab-grown hearts cost a small fraction of natural ones. The gap grows with size. Same grades below: G color, VS1 clarity.
-          </p>
-          <Table
-            head={["Carat", "Lab-grown", "Natural", "Lab costs", "What this means"]}
-            rows={LAB_SIZES.filter((ct) => hasLab(ct) && ct <= NAT_HI).map((ct) => {
-              const l = lab(ct).typical, n = nat(ct).typical;
-              return [`${ct} ct`, <P key="l" v={l} href={labUrl(ct)} />, <P key="n" v={n} href={natUrl(ct)} />, `${Math.round((l / n) * 1000) / 10}% of natural`,
-                ct <= 1.5 ? "Lab-grown leaves room in the budget for a better setting." : ct <= 2.5 ? "A big lab heart costs less than a 1 carat natural one." : "Natural at this size is rare. Lab-grown is the practical route."];
-            })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> A 2 carat lab heart costs about <P v={l2.typical} href={labUrl(2)} />, while a natural one costs about <P v={n2.typical} href={natUrl(2)} />. Lab prices fall fast, so check the live listing. Our lab prices date from {monthYear(LM.newestPriceDate)}.
-          </p>
+          <H2>Heart Diamond Prices by Size</H2>
+          {SIZES.map(({ ct, tip }) => { const n = nat(ct); return (
+            <div key={ct}>
+              <H3>{ct} Carat Heart Diamond Price</H3>
+              <Para>A {ct} carat G-VS1 heart costs around <P v={n.typical} href={natUrl(ct)} />. The middle of the market runs <P v={n.low} href={natUrl(ct)} /> to <P v={n.high} href={natUrl(ct)} />, about <P v={n.typical / ct} href={natUrl(ct)} /> per carat.{[1, 1.5, 2, 3].includes(ct) ? <> Choose {(ct - 0.1).toFixed(2)} carats for about <P v={nat(ct - 0.1).typical} href={natUrl(ct - 0.1)} />.</> : null}{hasLab(ct) ? <> A lab heart costs about <P v={lab(ct).typical} href={labUrl(ct)} />.</> : null} {tip}</Para>
+            </div>); })}
 
-          <h2 style={h2Style}>How Color Changes the Heart Diamond Price</h2>
-          <p style={pStyle}>
-            Hearts can show color at the point and in the cleft. Here is a 1 carat VS1 natural heart at each color grade.
-          </p>
-          <Table
-            head={["Color", "1 ct price", "vs G", "What this means"]}
-            rows={COLOR_ROWS.map((c, k) => { const v = nat(1, c).typical; const d = Math.round((v / n1.typical - 1) * 100); const prev = k > 0 ? nat(1, COLOR_ROWS[k - 1]).typical : null;
-              return [c, <P key="p" v={v} href={natUrl(1, c)} />, c === "G" ? "—" : `${d > 0 ? "+" : ""}${d}%`, COLOR_NOTE[c] + tieNote(v, prev, k > 0 ? COLOR_ROWS[k - 1] : "")]; })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> G is the best value. D costs about {pctMore(d1.typical, n1.typical)}% more, and you can&apos;t see that difference once it&apos;s set. H saves another {pctLess(h1.typical, n1.typical)}% and still looks white in most settings.
-          </p>
+          <H2>Heart Shaped Diamond Worth: Real Listings</H2>
+          <Para>At retail today, a 1 carat G-VS1 heart costs about <P v={n1.typical} href={natUrl(1)} />. The 2 carat costs about <P v={n2.typical} href={natUrl(2)} />. Resold, most diamonds bring 30% to 50% of retail. Check yours with the <Go href="/diamond-resale-value-calculator">diamond resale value calculator</Go>.</Para>
+          <Table head={["Size", "Natural heart", "Lab-grown heart"]}
+            rows={["0.5", "1", "1.5", "2", "3"].map((s) => [`${s} ct`, <Stone key="n" s={K.example("natural", s)} />, <Stone key="l" s={K.example("lab", s)} />])} />
+          <Verdict>Verify every report at <Ext href="https://www.gia.edu/report-check-landing">GIA Report Check</Ext>, or <Ext href="https://www.igi.org/">IGI</Ext> for lab-grown. Our guide on <Go href="/how-to-read-gia-diamond-report">how to read a GIA report</Go> walks through it.</Verdict>
 
-          <h2 style={h2Style}>How Clarity Changes the Heart Diamond Price</h2>
-          <p style={pStyle}>
-            Hearts are brilliant cuts, so their sparkle hides small flaws. That makes clarity an easy place to save. Here is a 1 carat G natural heart at each clarity grade.
-          </p>
-          <Table
-            head={["Clarity", "1 ct price", "vs VS1", "What this means"]}
-            rows={CLARITY_ROWS.map((q, k) => { const v = nat(1, "G", q).typical; const d = Math.round((v / n1.typical - 1) * 100); const prev = k > 0 ? nat(1, "G", CLARITY_ROWS[k - 1]).typical : null;
-              return [q, <P key="p" v={v} href={natUrl(1, "G", q)} />, q === "VS1" ? "—" : `${d > 0 ? "+" : ""}${d}%`, CLARITY_NOTE[q] + tieNote(v, prev, k > 0 ? CLARITY_ROWS[k - 1] : "")]; })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> VS2 saves {pctLess(vs2.typical, n1.typical)}% over VS1 and looks the same in most hearts. SI1 saves {pctLess(si1.typical, n1.typical)}%, but skip any stone with a flaw near the point or cleft. An H-VS2 at <P v={hvs2.typical} href={natUrl(1, "H", "VS2")} /> is the value sweet spot.
-          </p>
-          <Quote>I&apos;d buy a VS2 heart before a VS1 almost every time. The places I check hard are the point and the cleft. A flaw there is the first thing you notice.</Quote>
+          <H2>Lab Grown Heart Diamond Prices</H2>
+          <Table head={["Carat", "Lab-grown", "Natural", "Lab costs"]}
+            rows={[1, 1.5, 2, 3].filter(hasLab).map((ct) => [`${ct} ct`, <P key="l" v={lab(ct).typical} href={labUrl(ct)} />, <P key="n" v={nat(ct).typical} href={natUrl(ct)} />, `${Math.round((lab(ct).typical / nat(ct).typical) * 1000) / 10}% of natural`])} />
+          <Verdict>A lab-made 2 carat heart is about <P v={l2.typical} href={labUrl(2)} />. Our lab prices are from {LAB_UPDATED}. For lab prices in every shape, try the <Go href="/lab-diamond-price-calculator">lab diamond price calculator</Go>.</Verdict>
 
-          <h2 style={h2Style}>Heart vs Round vs Pear: Price Side by Side</h2>
-          <p style={pStyle}>
-            Same grades below: G color, VS1 clarity, natural. See our <Link href="/round-diamond-vs-heart-shape" style={gold}>round vs heart shape guide</Link> for how they look side by side.
-          </p>
-          <Table
-            head={["Carat", "Heart", "Round", "Pear", "Oval", "What this means"]}
-            rows={SHAPE_SIZES.map((ct) => {
-              const h = nat(ct).typical, r = nat(ct, "G", "VS1", "round").typical, p = nat(ct, "G", "VS1", "pear").typical, o = nat(ct, "G", "VS1", "oval").typical;
-              return [`${ct} ct`, <P key="h" v={h} href={natUrl(ct)} />, <P key="r" v={r} href={natUrl(ct, "G", "VS1", "round")} />, <P key="p" v={p} href={natUrl(ct, "G", "VS1", "pear")} />, <P key="o" v={o} href={natUrl(ct, "G", "VS1", "oval")} />,
-                `Heart costs ${vsWord(h, r)} round here.`];
-            })}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> At 1 carat, a heart costs {vsWord(n1.typical, r1.typical)} a round and {vsWord(n1.typical, p1.typical)} a pear. {side(HVR) < 0 ? "If you love the shape, you also get a lower price than a round." : "Buy a heart for its meaning and its look, not to save money."}
-          </p>
+          <H2>Heart Shaped Diamond Cost vs Round by Size</H2>
+          <Para>Small hearts cost far less than rounds. Big, well-shaped hearts are scarce, so their price climbs toward a round&apos;s.</Para>
+          <Table head={["Carat", "Heart", "Round", "Heart costs"]}
+            rows={GAP.map(({ ct, h, r }) => [`${ct} ct`, <P key="h" v={h} href={natUrl(ct)} />, <P key="r" v={r} href={natUrl(ct, "G", "VS1", "round")} />, `${vsWord(h, r)} round`])} />
+          <Verdict>The best heart value sits at 0.7 to 1.5 carats. Above 2 carats, you pay close to round prices for a rarer shape. Compare looks in our <Go href="/round-diamond-vs-heart-shape">round vs heart</Go> guide. Or price a round with the <Go href="/round-diamond-price-calculator">round diamond price calculator</Go>.</Verdict>
+          <Quote>For a heart pendant, I suggest 0.70 to 1 carat. The outline reads clearly at that size, and the price is still gentle.</Quote>
 
-          <h2 style={h2Style}>What Your Budget Buys in a Heart Diamond</h2>
-          <p style={pStyle}>
-            Here is the biggest G-VS1 heart each budget buys. Natural and lab-grown are side by side.
-          </p>
-          <Table
-            head={["Budget", "Natural", "Lab-grown", "What this means"]}
-            rows={BUDGETS.map(({ b, n, l }) => [
-              fmt(b), n.ct ? <a key="n" href={natUrl(n.ct)} {...aff}>{ctTxt(n)}</a> : ctTxt(n), l.ct ? <a key="l" href={labUrl(l.ct)} {...aff}>{ctTxt(l)}</a> : ctTxt(l),
-              n.ct < 0.95 ? "Natural stays just under 1 carat. Lab-grown goes much bigger." : n.ct < 1.3 ? "Natural stays near 1 carat. Lab-grown goes much bigger." : `Natural reaches about ${n.ct.toFixed(1)} carats. Check that both lobes match.`,
-            ])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> Under $10,000, lab-grown gives you a much bigger heart. Want natural? Stay just under 1, 1.5 or 2 carats to stretch your budget.
-          </p>
+          <H2>Heart Diamond Depth vs Table</H2>
+          <Para><strong>Our pick:</strong> Depth matters more. Aim for 55–61% depth; any table from 54% to 63% is fine.</Para>
+          <Para>Depth means height as a share of width. Hearts are cut shallower than most shapes; most we checked sit at {K.ranges.depth?.[0]}–{K.ranges.depth?.[2]}%. A deep heart carries weight below and faces up small.</Para>
+          <Table head={["Depth", "1.5 ct G-VS1", "vs typical", "What this means"]}
+            rows={DEPTHS.map((v) => { const e = dep(v); return [`${v}%`, <P key="p" v={e.typical} href={natUrl(1.5, "G", "VS1", "heart", undefined, { depth: v })} />, signed(e.typical, n15.typical),
+              v < 54 ? "Very shallow. Big outline, but check it isn't glassy." : v <= 60 ? "Our range. Bright with a crisp outline." : v <= 62 ? "A bit deep." : "Deep. Looks smaller for its weight."]; })} />
+          <H3>Heart diamond table and price</H3>
+          <Para>Most hearts we checked have a {K.ranges.table?.[0]}–{K.ranges.table?.[2]}% table.</Para>
+          <Table head={["Table", "1.5 ct G-VS1", "vs typical"]}
+            rows={[54, 56, 58, 60, 62, 64].map((v) => [`${v}%`, <P key="p" v={tab(v).typical} href={natUrl(1.5, "G", "VS1", "heart", undefined, { table: v })} />, signed(tab(v).typical, n15.typical)])} />
+          <Verdict>Depth wins the depth-vs-table question. A 55% heart costs {vsWord(dShallow.typical, dDeep.typical)} a 63.5% one, while table size barely moves the price. Aim for 55–61% depth and a 54–63% table.</Verdict>
 
-          <h2 style={h2Style}>The Round-Number Trap</h2>
-          <p style={pStyle}>
-            Prices jump at round sizes. Many people shop for &ldquo;1 carat&rdquo; or &ldquo;2 carats.&rdquo; A stone just under the line looks the same on your hand.
-          </p>
-          <Table
-            head={["Just under", "Price", "At the line", "Price", "What this means"]}
-            rows={JUMPS.map(({ a, b, pa, pb, thin }) => [`${a} ct`, <P key="a" v={pa} href={natUrl(a)} />, `${b} ct`, <P key="b" v={pb} href={natUrl(b)} />, thin ? `About ${pctLess(pa, pb)}% less, but we have few listings just under ${b} carats. Treat it as a rough guide.` : `You save ${fmt(pb - pa)} (${pctLess(pa, pb)}%).`])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> The biggest jump is at {BIG_JUMP.b} carat{BIG_JUMP.b === 1 ? "" : "s"}. A {BIG_JUMP.a.toFixed(2)} carat saves about {pctLess(BIG_JUMP.pa, BIG_JUMP.pb)}% for a stone only about {(100 * (1 - Math.cbrt(BIG_JUMP.a / BIG_JUMP.b))).toFixed(1)}% smaller across.
-          </p>
+          <H2>Heart Shaped Diamond Ratio and Price</H2>
+          <Para>The ratio on the report compares the heart&apos;s two outer measurements. Most hearts we checked sit between {K.ranges.ratio?.[0]} and {K.ranges.ratio?.[2]}.</Para>
+          <Table head={["Ratio", "1.5 ct G-VS1", "vs typical"]}
+            rows={RATIOS.map((v) => [v.toFixed(2), <P key="p" v={rat(v).typical} href={natUrl(1.5, "G", "VS1", "heart", undefined, { ratio: v })} />, signed(rat(v).typical, n15.typical)])} />
+          <Verdict>A heart at 1.04 costs {vsWord(rLow.typical, rHigh.typical)} one at 1.19. Ratio matters less than depth. Judge the outline by eye: even lobes, a clear cleft, a sharp point.</Verdict>
 
-          <h2 style={h2Style}>Real Heart Diamonds We Checked</h2>
-          <p style={pStyle}>
-            These are real listings from our price checks. Each one sits close to the typical price for its size and grade. Prices change daily, so check the live listing.
-          </p>
-          <Table
-            head={["Size", "Natural listing", "Lab-grown listing"]}
-            rows={EX_SIZES.filter((k) => inR(natEx[`heart:${k}`], "natural", "heart") || inR(labEx[`heart:${k}`], "lab", "heart")).map((k) => [`${k} ct`, <Stone key="n" s={inR(natEx[`heart:${k}`], "natural", "heart")} />, <Stone key="l" s={inR(labEx[`heart:${k}`], "lab", "heart")} />])}
-          />
-          <p style={pStyle}>
-            <strong>Verdict:</strong> Real prices track the calculator closely. Use it to spot a stone priced too high before you buy. Then verify the grading report at <a href="https://www.gia.edu/report-check-landing" target="_blank" rel="noopener noreferrer" style={gold}>GIA Report Check</a> or <a href="https://www.igi.org/" target="_blank" rel="noopener noreferrer" style={gold}>IGI</a>.
-          </p>
-          <Quote>For a natural heart, I&apos;d buy GIA-graded. For lab-grown, an IGI report is fine. Then I&apos;d set it with a V-prong at the point to protect it.</Quote>
+          <H2>Best Heart Diamond Color and Clarity</H2>
+          <Para><strong>Our pick:</strong> H-VS2 for value. G-VS1 if you want an icy white heart.</Para>
+          <Table head={["Grade", "1 ct price", "vs G-VS1", "What this means"]}
+            rows={([["D-VS1", d1], ["G-IF", ifl], ["G-VS1", n1], ["G-VS2", vs2], ["H-VS1", h1], ["H-VS2", hvs2], ["G-SI1", si1]] as const).map(([g, e]) => [g, <P key="p" v={e.typical} href={natUrl(1, g.split("-")[0], g.split("-")[1])} />, g === "G-VS1" ? "—" : signed(e.typical, n1.typical),
+              g === "D-VS1" ? "Icy. You pay well for it." : g === "G-IF" ? "Flawless inside. A luxury." : g === "G-VS1" ? "Our benchmark." : g === "G-VS2" ? "Clean to the eye in most hearts." : g === "H-VS1" ? "White once set." : g === "H-VS2" ? "Our value pick." : "Check the point and cleft for flaws."])} />
+          <Verdict>H-VS2 costs <P v={hvs2.typical} href={natUrl(1, "H", "VS2")} /> at 1 carat. D color costs {vsWord(d1.typical, n1.typical)} G, a lot for a grade you can&apos;t see. Our <Go href="/diamond-color-scale">color scale</Go> and <Go href="/diamond-clarity-chart">clarity chart</Go> explain each grade. See why we like <Go href="/vs2-clarity-diamond">VS2 clarity</Go> over <Go href="/vvs2-diamond-clarity">VVS2</Go> for value.</Verdict>
 
-          <h2 style={h2Style}>How to Use the Heart Diamond Price Calculator</h2>
-          <ol style={{ ...pStyle, paddingLeft: "1.25rem" }}>
-            {STEPS.map((s) => <li key={s.name} style={{ marginBottom: "0.4rem" }}><strong>{s.name}.</strong> {s.text}</li>)}
-          </ol>
+          <H2>Heart Diamond Fluorescence and Price</H2>
+          <Table head={["Color", "None", "Faint", "Medium", "Strong"]}
+            rows={["D", "G", "J"].map((c) => [c, ...["None", "Faint", "Medium", "Strong"].map((f) => <P key={f} v={flu(c, f).typical} href={natUrl(1.5, c, "VS1", "heart", undefined, { fluor: f })} />)])} />
+          <Verdict>Strong fluorescence takes {pctLess(flu("G", "Strong").typical, flu("G", "None").typical)}% off a G heart. In a pendant, worn in daylight, most look the same. Ask for a sunlight video first. A good <Go href="/diamond-cut-guide">cut</Go> matters more than a little glow.</Verdict>
 
-          <h2 style={h2Style}>How We Built It</h2>
-          <p style={pStyle}>
-            We checked {NAT_N.toLocaleString("en-US")} natural hearts and {LAB_N.toLocaleString("en-US")} lab-grown ones{UPDATED === monthYear(LM.newestPriceDate) ? ` in ${UPDATED}` : ""}. All are certified, most by <a href="https://www.gia.edu/" target="_blank" rel="noopener noreferrer" style={gold}>GIA</a> or <a href="https://www.igi.org/" target="_blank" rel="noopener noreferrer" style={gold}>IGI</a>. The model learns what each color and clarity grade adds. Then it reads the price for your size from real stones near that size.
-          </p>
-          <p style={pStyle}>
-            We tested it on {ACC.tested.toLocaleString("en-US")} natural hearts it never saw. The typical miss was {(ACC.medianError * 100).toFixed(1)}%. About {Math.round(ACC.coverageP10P90 * 100)}% of real prices landed inside the range the calculator shows. Hearts vary more than most shapes. One reason: cutters shape the lobes and cleft differently.
-          </p>
-          <p style={pStyle}>
-            We collected every natural heart above $2,000 and a sample of cheaper ones. Hearts under {NAT_LO < 0.5 ? "half a carat" : `${NAT_LO.toFixed(2)} carat`} are rare in our data, so treat small sizes as a rough guide. A 1 carat D-FL, for example, runs about <P v={dfl1.typical} href={natUrl(1, "D", "FL")} />.
-          </p>
-          <p style={pStyle}>
-            Pricing another shape? Use the <Link href="/diamond-price-calculator" style={gold}>diamond price calculator</Link>. For a round brilliant, use the <Link href="/round-diamond-price-calculator" style={gold}>round diamond price calculator</Link>. We also have a <Link href="/pear-diamond-price-calculator" style={gold}>pear diamond price calculator</Link> and an <Link href="/oval-diamond-price-calculator" style={gold}>oval diamond price calculator</Link>. <Link href="/cushion-cut-diamond-price-calculator" style={gold}>Cushion cut</Link> and <Link href="/emerald-cut-diamond-price-calculator" style={gold}>emerald cut</Link> diamonds have their own calculators too. So do <Link href="/princess-cut-diamond-price-calculator" style={gold}>princess cut</Link> and <Link href="/radiant-cut-diamond-price-calculator" style={gold}>radiant cut</Link> diamonds. For lab-grown only, try the <Link href="/lab-diamond-price-calculator" style={gold}>lab diamond price calculator</Link>. For a square step cut, use the <Link href="/asscher-cut-diamond-price-calculator" style={gold}>asscher cut diamond price calculator</Link>. For a long, pointed shape, use the <Link href="/marquise-diamond-price-calculator" style={gold}>marquise diamond price calculator</Link>.
-          </p>
+          <H2>Is a Heart Diamond Expensive Next to Other Shapes?</H2>
+          <Para>No. At 1 carat G-VS1, a heart costs about <P v={n1.typical} href={natUrl(1)} />, {vsWord(n1.typical, sh("round").typical)} a round.</Para>
+          <Table head={["Shape", "1 ct G-VS1", "vs heart"]}
+            rows={RANK.slice(0, 5).map(([s, v]) => [SHAPE_NAME[s], <P key="p" v={v} href={natUrl(1, "G", "VS1", s)} />, s === "heart" ? "—" : signed(v, n1.typical)])} />
+          <Verdict>Only {POS - 1 === 0 ? "no shape" : POS - 1 === 1 ? "one shape" : `${POS - 1} shapes`} cost less than a heart at 1 carat. Our <Go href="/diamond-shapes-guide">diamond shapes guide</Go> compares all ten by look. Want the cheapest shape? Try the <Go href="/cushion-cut-diamond-price-calculator">cushion cut diamond price calculator</Go>.</Verdict>
 
-          <h2 style={h2Style}>Frequently Asked Questions</h2>
-          {FAQS.map(({ q, a, urls, more }) => (
-            <div key={q}>
-              <h3 style={h3Style}>{q}</h3>
-              <p style={pStyle}><Linked text={a} urls={urls} />{more && <> <Link href={more.href} style={gold}>Read our {more.text}.</Link></>}</p>
-            </div>
-          ))}
+          <H2>Heart Shaped Diamond Cost Per Carat: Buy Below the Jumps</H2>
+          <Table head={["Instead of", "Buy", "You save"]}
+            rows={JUMPS.map((j) => [<span key="b">{j.b} ct (<P v={j.pb} href={natUrl(j.b)} />)</span>, <>{j.a.toFixed(2)} ct at <P key="a" v={j.pa} href={natUrl(j.a)} /></>, j.thin ? `about ${pctLess(j.pa, j.pb)}% (few listings)` : `${pctLess(j.pa, j.pb)}%`])} />
+          <Verdict>$3,000 buys about {ctTxt(B3)} natural, $5,000 about {ctTxt(B5)} and $10,000 about {ctTxt(B10)}. Lab-grown, $5,000 reaches {ctTxt(B5L)}.</Verdict>
 
-          <h2 style={h2Style}>Expert Summary</h2>
-          <p style={pStyle}>
-            <Link href="/about-farzana" style={gold}>Farzana Hasan, diamond expert</Link>, recommends a G or H color VS2 heart of 0.70 carat or more. Check that the two lobes match and the cleft is crisp. A natural 1.5 carat G-VS1 costs about <P v={n15.typical} href={natUrl(1.5)} />. If size matters more than origin, lab-grown gives you far more stone per dollar.
-          </p>
+          <H2>How the Heart Diamond Price Calculator Works</H2>
+          <Para>{K.NAT_N.toLocaleString("en-US")} natural and {K.LAB_N.toLocaleString("en-US")} lab-grown hearts feed this calculator, checked in {UPDATED}. For {K.ranges.n.toLocaleString("en-US")} we have depth, table, ratio and fluorescence. On {K.ACC.tested.toLocaleString("en-US")} hearts kept out of the fit, the typical miss was {(K.ACC.medianError * 100).toFixed(1)}%.</Para>
+          <Para>Looking for &ldquo;hearts&rdquo; in a round instead? That&apos;s a cut pattern, explained in <Go href="/hearts-and-arrows-diamond">hearts and arrows diamonds</Go>. For a teardrop, use the <Go href="/pear-diamond-price-calculator">pear diamond price calculator</Go>.</Para>
 
-          <h2 style={h2Style}>See Also</h2>
-          <ul style={{ ...pStyle, paddingLeft: "1.25rem" }}>
-            <li><Link href="/heart-shape-diamond" style={gold}>Heart shape diamond guide</Link></li>
-            <li><Link href="/round-diamond-vs-heart-shape" style={gold}>Round diamond vs heart shape</Link></li>
-            <li><Link href="/pear-diamond-price-calculator" style={gold}>Pear diamond price calculator</Link></li>
-            <li><Link href="/lab-diamond-price-calculator" style={gold}>Lab diamond price calculator</Link></li>
-            <li><Link href="/diamond-resale-value-calculator" style={gold}>Diamond resale value calculator</Link></li>
-            <li><Link href="/diamond-price-calculator" style={gold}>Diamond price calculator</Link></li>
-            <li><Link href="/calculators" style={gold}>All diamond and gemstone calculators</Link></li>
+          <H2>Frequently Asked Questions</H2>
+          <FaqList faqs={FAQS} />
+
+          <H2>Expert Summary</H2>
+          <Para><Go href="/about-farzana">Farzana Hasan, diamond expert</Go>, recommends an H-VS2 heart of 0.7 to 1.5 carats with depth near 55–61%. Check both lobes are even and the point is clean. Her starting point: a natural 1 carat G-VS1 at about <P v={n1.typical} href={natUrl(1)} />.</Para>
+
+          <H2>See Also</H2>
+          <ul style={{ fontFamily: "var(--body)", fontSize: "1rem", color: "#333", lineHeight: 1.8, paddingLeft: "1.25rem" }}>
+            <li><Go href="/heart-shape-diamond">Heart shape diamond guide</Go></li>
+            <li><Go href="/round-diamond-vs-heart-shape">Round vs heart shape</Go></li>
+            <li><Go href="/hearts-and-arrows-diamond">Hearts and arrows diamonds</Go></li>
+            <li><Go href="/diamond-4cs">The diamond 4Cs</Go></li>
+            <li><Go href="/diamond-cut-guide">Diamond cut guide</Go></li>
+            <li><Go href="/diamond-prices">Diamond prices</Go></li>
+            <li><Go href="/diamond-price-calculator">Diamond price calculator</Go></li>
+            <li><Go href="/calculators">All diamond and gemstone calculators</Go></li>
           </ul>
         </div>
       </div>
