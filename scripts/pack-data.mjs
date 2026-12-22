@@ -17,7 +17,7 @@ const SRC = path.join(ROOT, "data-private");
 const OUT = path.join(ROOT, "public/d");
 const MANIFEST = path.join(ROOT, "src/data/data-pack.json");
 // only what the browser calculators load (rapi-prices.json and anything else stays private)
-const BROWSER = /^((natural-stones|lab-stones|natural-details|colored-stones)-[a-z-]+|natural-detail-model|calc-stones|sapphire-stones|ruby-stones|emerald-stones|pearl-pieces)\.json$/;
+const BROWSER = /^((natural-stones|lab-stones|natural-details|colored-stones)-[a-z-]+|natural-detail-model|calc-stones|sapphire-stones|ruby-stones|emerald-stones|pearl-pieces|ring-settings)\.json$/;
 
 /** XOR with a xorshift32 key stream, 4 bytes per step. Same function as src/lib/packedData.ts (it undoes itself). */
 export function scramble(bytes, key) {

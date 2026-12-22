@@ -80,6 +80,7 @@ const nav: NavItem[] = [
             { label: "Lab vs Natural", href: "/lab-grown-vs-natural-diamond-price" },
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
+            { label: "Engagement Ring Cost Calculator", href: "/engagement-ring-cost-calculator" },
             { label: "Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "All Calculators", href: "/calculators" },
           ],
@@ -435,6 +436,7 @@ const nav: NavItem[] = [
           heading: "Main Calculators",
           links: [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
+            { label: "Engagement Ring Cost Calculator", href: "/engagement-ring-cost-calculator" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
             { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },

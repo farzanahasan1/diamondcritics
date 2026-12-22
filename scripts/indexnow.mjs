@@ -44,6 +44,11 @@ function appSlugsFromDir() {
     for (const s of readdirSync(path.join(dir, d.name), { withFileTypes: true }).filter(ok))
       if (existsSync(path.join(dir, d.name, s.name, "page.tsx"))) out.push(`${d.name}/${s.name}`);
   }
+  // the 20 diamond price pages live under a [origin]/[shape] route, so list them by hand
+  if (existsSync(path.join(dir, "diamond-prices/[origin]/[shape]/page.tsx")))
+    for (const o of ["natural", "lab-grown"])
+      for (const sh of ["round", "oval", "emerald", "cushion", "princess", "pear", "radiant", "asscher", "marquise", "heart"])
+        out.push(`diamond-prices/${o}/${sh}`);
   return out;
 }
 

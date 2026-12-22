@@ -6,6 +6,8 @@ import pModel from "@/data/pearl-model.json";
 import lModel from "@/data/lab-model.json";
 import cModel from "@/data/colored-model.json";
 import nModel from "@/data/natural-model.json";
+// settings summary (server only, like the rest of this file's users: the hub page and the homepage)
+import ringFacts from "../../data-private/ring-facts.json";
 
 const n = (m: unknown, key: string) => (m as { colors: Record<string, { n: number }> }).colors[key].n;
 // The diamond price calculator now runs on the fresh natural + lab models (src/lib/diamondPrice.ts).
@@ -40,6 +42,8 @@ export interface CalcInfo {
 export const CALCULATORS: CalcInfo[] = [
   { href: "/diamond-price-calculator", name: "Diamond Price Calculator", image: "/images/diamond-price-calculator.jpg", kind: "Diamond", listings: diamondN,
     blurb: "Price a natural or lab-grown diamond by shape, carat, color and clarity." },
+  { href: "/engagement-ring-cost-calculator", name: "Engagement Ring Cost Calculator", image: "/images/engagement-ring-cost-calculator.jpg", kind: "Diamond", listings: (ringFacts as { items: number }).items + diamondN + coloredN + sapphireN + rubyN + emeraldN,
+    blurb: "Build a ring from a real setting and a diamond, sapphire, ruby or emerald, and see the full price and true size." },
   { href: "/diamond-resale-value-calculator", name: "Diamond Resale Value Calculator", image: "/images/diamond-resale-value-calculator.jpg", kind: "Diamond", listings: diamondN,
     blurb: "See what a diamond would likely resell for, from published resale ranges." },
   { href: "/lab-diamond-price-calculator", name: "Lab Diamond Price Calculator", image: "/images/lab-diamond-price-calculator.jpg", kind: "Diamond", listings: labN,

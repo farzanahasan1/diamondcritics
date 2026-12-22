@@ -1,4 +1,4 @@
-// Feature + OG images (1500x1000 JPG) for /diamond-prices and its 20 shape price pages.
+// Feature + OG images (1500x1000 JPG) for /diamond-prices, its 20 shape price pages and the engagement ring cost calculator.
 // Minimal: warm white, IvyPresto Headline Light headline, thin gold rule, the real shape photo. Run locally, commit output.
 //   node scripts/make-price-images.mjs
 import fs from "node:fs";
@@ -61,6 +61,24 @@ async function shapePage(origin, shape) {
     images: [{ input: await photo(shape, S), left: W - 110 - S, top: (H - S) / 2 }] });
 }
 
+/** the engagement ring cost calculator: a diamond photo and three drawn gems (sapphire, ruby, emerald) */
+async function ringCost() {
+  const S = 380, g = 150, gap = 40;
+  const gemSvg = (light, dark) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${g}" height="${g}" viewBox="-50 -50 100 100">
+    <defs><radialGradient id="a" cx="0.36" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.3" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></radialGradient></defs>
+    <ellipse cx="0" cy="0" rx="34" ry="44" fill="url(#a)" stroke="${dark}" stroke-width="1"/>
+    <ellipse cx="0" cy="0" rx="18" ry="23" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="0.8"/>
+    ${[0, 45, 90, 135].map((d) => { const r = (d * Math.PI) / 180; return `<line x1="${-Math.cos(r) * 33}" y1="${-Math.sin(r) * 43}" x2="${Math.cos(r) * 33}" y2="${Math.sin(r) * 43}" stroke="#fff" stroke-opacity="0.35" stroke-width="0.6"/>`; }).join("")}
+  </svg>`);
+  const gems = await Promise.all([["#5f8ff0", "#122e86"], ["#ff6b7f", "#8a0a20"], ["#5fd39b", "#0a5c37"]].map(([l, d]) => sharp(gemSvg(l, d)).png().toBuffer()));
+  const x = W - 110 - S, y = (H - (S + gap + g)) / 2;
+  const gx = x + (S - (3 * g + 2 * 20)) / 2;
+  await card("engagement-ring-cost-calculator", { kicker: `ENGAGEMENT RING COST · ${MONTH}`, title: "Engagement Ring Cost Calculator", sub: "Real settings and any center stone, priced live", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: await photo("round", S), left: x, top: Math.round(y) }, ...gems.map((input, i) => ({ input, left: Math.round(gx + i * (g + 20)), top: Math.round(y + S + gap) }))] });
+}
+
 const only = process.argv[2];
+if (only === "ring") await ringCost();
 if (!only || only === "hub") await hub();
+if (!only) await ringCost();
 if (!only || only === "shapes") for (const o of ["natural", "lab-grown"]) for (const sh of Object.keys(FILE)) await shapePage(o, sh);

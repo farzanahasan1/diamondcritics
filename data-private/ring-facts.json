@@ -1,0 +1,476 @@
+{
+ "date": "2026-12-23",
+ "designs": 340,
+ "items": 1356,
+ "skipped": 0,
+ "price": {
+  "min": 790,
+  "p10": 1320,
+  "p25": 1700,
+  "median": 2285,
+  "p75": 3370,
+  "p90": 4730,
+  "max": 27485
+ },
+ "byStyle": [
+  {
+   "name": "Solitaire",
+   "designs": 59,
+   "items": 236,
+   "min": 790,
+   "median": 1500,
+   "max": 3450,
+   "byMetal": [
+    1325,
+    1340,
+    1325,
+    1880
+   ]
+  },
+  {
+   "name": "Pavé",
+   "designs": 52,
+   "items": 208,
+   "min": 1050,
+   "median": 1975,
+   "max": 4780,
+   "byMetal": [
+    1920,
+    1950,
+    1950,
+    2600
+   ]
+  },
+  {
+   "name": "Side Stone",
+   "designs": 89,
+   "items": 356,
+   "min": 990,
+   "median": 2735,
+   "max": 10815,
+   "byMetal": [
+    2405,
+    2405,
+    2470,
+    3165
+   ]
+  },
+  {
+   "name": "Halo",
+   "designs": 42,
+   "items": 168,
+   "min": 1255,
+   "median": 2775,
+   "max": 6750,
+   "byMetal": [
+    2605,
+    2605,
+    2605,
+    3275
+   ]
+  },
+  {
+   "name": "Three Stone",
+   "designs": 40,
+   "items": 160,
+   "min": 1620,
+   "median": 3325,
+   "max": 12350,
+   "byMetal": [
+    3040,
+    3040,
+    3055,
+    3780
+   ]
+  },
+  {
+   "name": "Vintage",
+   "designs": 26,
+   "items": 104,
+   "min": 1190,
+   "median": 2120,
+   "max": 5495,
+   "byMetal": [
+    1910,
+    1940,
+    1910,
+    2465
+   ]
+  },
+  {
+   "name": "Designer",
+   "designs": 24,
+   "items": 92,
+   "min": 1250,
+   "median": 3295,
+   "max": 27485,
+   "byMetal": [
+    3140,
+    3160,
+    3160,
+    4130
+   ]
+  },
+  {
+   "name": "Men's",
+   "designs": 8,
+   "items": 32,
+   "min": 1250,
+   "median": 2620,
+   "max": 5340,
+   "byMetal": [
+    2610,
+    2610,
+    2610,
+    3650
+   ]
+  }
+ ],
+ "byMetal": [
+  {
+   "name": "14K White Gold",
+   "items": 334,
+   "median": 2080
+  },
+  {
+   "name": "14K Yellow Gold",
+   "items": 333,
+   "median": 2095
+  },
+  {
+   "name": "14K Rose Gold",
+   "items": 339,
+   "median": 2100
+  },
+  {
+   "name": "Platinum",
+   "items": 338,
+   "median": 2720
+  },
+  {
+   "name": "18K White Gold",
+   "items": 6,
+   "median": 6020
+  },
+  {
+   "name": "18K Yellow Gold",
+   "items": 6,
+   "median": 4670
+  }
+ ],
+ "fit": {
+  "round": 325,
+  "oval": 299,
+  "cushion": 294,
+  "emerald": 280,
+  "pear": 264,
+  "princess": 292,
+  "radiant": 249,
+  "asscher": 257,
+  "marquise": 268,
+  "heart": 220
+ },
+ "platinumPremium": {
+  "designs": 332,
+  "median": 0.2881720430107526,
+  "min": -0.009090909090909038,
+  "max": 0.9361702127659575
+ },
+ "goldSamePrice": {
+  "same": 285,
+  "of": 330
+ },
+ "labAccents": {
+  "items": 6,
+  "medianSave": 250,
+  "medianPct": 0.11627906976744184
+ },
+ "under1500": 204,
+ "under1000": 36,
+ "topReviewed": [
+  {
+   "name": "Classic Six-Prong Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 1000,
+   "rating": 4.8,
+   "reviews": 2101,
+   "url": "design-your-own-ring/classic-six-prong-solitaire-engagement-ring-in-14k-white-gold-item-194359",
+   "img": "~BrioPackshotBox/Rings/501140/501140_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Classic Four Prong Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 870,
+   "rating": 4.8,
+   "reviews": 1818,
+   "url": "design-your-own-ring/classic-four-prong-solitaire-engagement-ring-in-14k-white-gold-item-194360",
+   "img": "~BrioPackshotBox/Rings/500000/500000_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 1000,
+   "rating": 4.9,
+   "reviews": 1188,
+   "url": "design-your-own-ring/petite-solitaire-engagement-ring-in-14k-white-gold-item-194386",
+   "img": "~BrioPackshotBox/Rings/501130/501130_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Pavé Lab-Grown Diamond Engagement Ring",
+   "style": "Pavé",
+   "metal": "14K White Gold",
+   "price": 1400,
+   "rating": 4.8,
+   "reviews": 1150,
+   "url": "design-your-own-ring/petite-pave-lab-grown-diamond-engagement-ring-in-14k-white-gold-by-james-allen-item-315080",
+   "img": "~BrioPackshotBox/Rings/505089/505089_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Comfort Fit Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 1240,
+   "rating": 4.8,
+   "reviews": 1107,
+   "url": "design-your-own-ring/comfort-fit-solitaire-engagement-ring-in-14k-white-gold-by-james-allen-item-316238",
+   "img": "~BrioPackshotBox/Rings/505097/505097_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Knife Edge Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 925,
+   "rating": 4.9,
+   "reviews": 982,
+   "url": "design-your-own-ring/knife-edge-solitaire-engagement-ring-in-14k-white-gold-by-james-allen-item-316048",
+   "img": "~BrioPackshotBox/Rings/505060/505060_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Riviera Pavé Diamond Engagement Ring (1/6 ct. tw.)",
+   "style": "Pavé",
+   "metal": "14K White Gold",
+   "price": 1250,
+   "rating": 4.8,
+   "reviews": 740,
+   "url": "design-your-own-ring/riviera-pave-lab-grown-diamond-engagement-ring-in-14k-white-gold-1-6-ct-tw-item-302867",
+   "img": "~BrioPackshotBox/Rings/501590/501590_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Micropavé Lab-Grown Diamond Engagement Ring (1/10 ct. tw.)",
+   "style": "Pavé",
+   "metal": "14K White Gold",
+   "price": 1050,
+   "rating": 4.9,
+   "reviews": 740,
+   "url": "design-your-own-ring/petite-micropave-lab-grown-diamond-engagement-ring-in-14k-white-gold-1-10-ct-tw-item-302868",
+   "img": "~BrioPackshotBox/Rings/501480/501480_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Comfort Fit Six Prong Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 1240,
+   "rating": 4.8,
+   "reviews": 688,
+   "url": "design-your-own-ring/comfort-fit-six-prong-solitaire-engagement-ring-in-14k-white-gold-by-james-allen-item-316245",
+   "img": "~BrioPackshotBox/Rings/505104/505104_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "French Pavé Diamond Engagement Ring (1/4 ct. tw.)",
+   "style": "Pavé",
+   "metal": "14K White Gold",
+   "price": 1550,
+   "rating": 4.9,
+   "reviews": 580,
+   "url": "design-your-own-ring/french-pave-lab-grown-diamond-engagement-ring-in-14k-white-gold-1-4-ct-tw-item-309316",
+   "img": "~BrioPackshotBox/Rings/501410/501410_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Knife Edge Six Prong Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 1045,
+   "rating": 4.8,
+   "reviews": 568,
+   "url": "design-your-own-ring/knife-edge-six-prong-solitaire-engagement-ring-in-14k-white-gold-by-james-allen-item-316053",
+   "img": "~BrioPackshotBox/Rings/505103/505103_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Twist Diamond Engagement Ring (1/10 ct. tw.)",
+   "style": "Side Stone",
+   "metal": "14K White Gold",
+   "price": 1500,
+   "rating": 4.9,
+   "reviews": 507,
+   "url": "design-your-own-ring/petite-twist-diamond-engagement-ring-in-14k-white-gold-1-10-ct-tw-item-195314",
+   "img": "~BrioPackshotBox/Rings/501680/501680_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  }
+ ],
+ "cheapestByStyle": [
+  {
+   "name": "Split Shank Double Claw Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 790,
+   "rating": 5,
+   "reviews": 28,
+   "url": "design-your-own-ring/split-shank-double-claw-solitaire-engagement-ring-in-14k-white-gold-by-james-allen-item-315290",
+   "img": "~BrioPackshotBox/Rings/505073/505073_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Micropavé Lab-Grown Diamond Engagement Ring (1/10 ct. tw.)",
+   "style": "Pavé",
+   "metal": "14K White Gold",
+   "price": 1050,
+   "rating": 4.9,
+   "reviews": 740,
+   "url": "design-your-own-ring/petite-micropave-lab-grown-diamond-engagement-ring-in-14k-white-gold-1-10-ct-tw-item-302868",
+   "img": "~BrioPackshotBox/Rings/501480/501480_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Scattered Diamond Wave Side Stone Diamond Engagement Ring",
+   "style": "Side Stone",
+   "metal": "14K White Gold",
+   "price": 990,
+   "rating": 4.5,
+   "reviews": 20,
+   "url": "design-your-own-ring/scattered-diamond-wave-side-stone-diamond-engagement-ring-in-14k-white-gold-by-james-allen-item-316197",
+   "img": "~BrioPackshotBox/Rings/505121/505121_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Hidden Halo Solitaire Plus Diamond Engagement Ring",
+   "style": "Halo",
+   "metal": "14K White Gold",
+   "price": 1255,
+   "rating": 4.9,
+   "reviews": 107,
+   "url": "design-your-own-ring/petite-hidden-halo-solitaire-plus-diamond-engagement-ring-in-14k-white-gold-item-192505",
+   "img": "~BrioPackshotBox/Rings/502250/502250_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Marquise Cut Lab-Grown Diamond Three Stone Engagement Ring",
+   "style": "Three Stone",
+   "metal": "14K White Gold",
+   "price": 1620,
+   "rating": 4.9,
+   "reviews": 152,
+   "url": "design-your-own-ring/marquise-cut-lab-grown-diamond-three-stone-engagement-ring-in-14k-white-gold-by-james-allen-item-315104",
+   "img": "~BrioPackshotBox/Rings/505096/505096_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Art Deco Inspired Fleur-De-Lis Pavé Vintage-Style Engagement Ring",
+   "style": "Vintage",
+   "metal": "14K White Gold",
+   "price": 1190,
+   "rating": 4.8,
+   "reviews": 104,
+   "url": "design-your-own-ring/art-deco-inspired-fleur-de-lis-pave-vintage-style-engagement-ring-in-14k-white-gold-by-james-allen-item-315298",
+   "img": "~BrioPackshotBox/Rings/505072/505072_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Solitaire Engagement Ring 4-Prong Nouveau Head",
+   "style": "Designer",
+   "metal": "14K White Gold",
+   "price": 1250,
+   "rating": 5,
+   "reviews": 4,
+   "url": "custom-engagement-rings/solitaire-engagement-ring-4-prong-nouveau-head-item-292565",
+   "img": "~BrioPackshot/Custom/BNS01xBNH01/BNS01xBNH01_RND/BNS01xBNH01_M1_RND_DIM_wht_0100CT_W_W/thumb.jpg"
+  },
+  {
+   "name": "Men's Tapered Grooved Solitaire Engagement Ring",
+   "style": "Men's",
+   "metal": "14K White Gold",
+   "price": 1250,
+   "rating": 4.7,
+   "reviews": 3,
+   "url": "design-your-own-ring/mens-tapered-grooved-solitaire-engagement-ring-in-14k-white-gold-item-147386",
+   "img": "~BrioPackshotBox/Rings/503320/503320_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  }
+ ],
+ "bestByStyle": [
+  {
+   "name": "Infinity Solitaire Engagement Ring",
+   "style": "Solitaire",
+   "metal": "14K White Gold",
+   "price": 1670,
+   "rating": 5,
+   "reviews": 50,
+   "url": "design-your-own-ring/infinity-solitaire-engagement-ring-in-14k-white-gold-by-james-allen-item-316148",
+   "img": "~BrioPackshotBox/Rings/505086/505086_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Eternal Riviera Lab-Grown Diamond Engagement Ring (1/6 ct. tw.)",
+   "style": "Pavé",
+   "metal": "14K White Gold",
+   "price": 1200,
+   "rating": 5,
+   "reviews": 36,
+   "url": "design-your-own-ring/eternal-riviera-lab-grown-diamond-engagement-ring-in-14k-white-gold-1-6-ct-tw-item-302858",
+   "img": "~BrioPackshotBox/Rings/502680/502680_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Tapered Pavé Side Stone Diamond Engagement Ring",
+   "style": "Side Stone",
+   "metal": "14K White Gold",
+   "price": 1700,
+   "rating": 5,
+   "reviews": 112,
+   "url": "design-your-own-ring/tapered-pave-side-stone-diamond-engagement-ring-in-14k-white-gold-by-james-allen-item-315095",
+   "img": "~BrioPackshotBox/Rings/505091/505091_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Royal Crown Halo Diamond Engagement Ring",
+   "style": "Halo",
+   "metal": "14K White Gold",
+   "price": 3600,
+   "rating": 5,
+   "reviews": 27,
+   "url": "design-your-own-ring/royal-crown-halo-diamond-engagement-ring-in-14k-white-gold-item-203799",
+   "img": "~BrioPackshotBox/Rings/503910/503910_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Petite Three-Stone Lab-Grown Diamond Engagement Ring",
+   "style": "Three Stone",
+   "metal": "14K White Gold",
+   "price": 1700,
+   "rating": 5,
+   "reviews": 26,
+   "url": "design-your-own-ring/petite-three-stone-lab-grown-diamond-engagement-ring-in-14k-white-gold-item-309393",
+   "img": "~BrioPackshotBox/Rings/502350/502350_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Vintage-Inspired Milgrain Diamond Engagement Ring",
+   "style": "Vintage",
+   "metal": "14K White Gold",
+   "price": 1950,
+   "rating": 5,
+   "reviews": 45,
+   "url": "design-your-own-ring/vintage-inspired-milgrain-diamond-engagement-ring-in-14k-white-gold-by-james-allen-item-315113",
+   "img": "~BrioPackshotBox/Rings/505098/505098_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "The Gallery Collection Six-Prong Trellis Solitaire Diamond Engagement Ring",
+   "style": "Designer",
+   "metal": "14K White Gold",
+   "price": 1445,
+   "rating": 5,
+   "reviews": 43,
+   "url": "design-your-own-ring/the-gallery-collection-six-prong-trellis-solitaire-diamond-engagement-ring-in-14k-white-gold-item-203341",
+   "img": "~BrioPackshotBox/Rings/502090/502090_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  },
+  {
+   "name": "Men's Tapered Grooved Solitaire Engagement Ring",
+   "style": "Men's",
+   "metal": "14K White Gold",
+   "price": 1250,
+   "rating": 4.7,
+   "reviews": 3,
+   "url": "design-your-own-ring/mens-tapered-grooved-solitaire-engagement-ring-in-14k-white-gold-item-147386",
+   "img": "~BrioPackshotBox/Rings/503320/503320_M1_RND_DIM_wht_0100CT_W_Box4_003_800X800.jpg"
+  }
+ ]
+}
