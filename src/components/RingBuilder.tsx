@@ -3,7 +3,7 @@
 // colored diamond, sapphire, ruby or emerald) and see the full price live, the ring at true size on a finger,
 // real stones and settings to buy, the same ring with other stones, and a budget fit. The ring is shareable by link.
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import RingTrueSize, { shapePath, stoneTint } from "@/components/RingTrueSize";
+import RingTrueSize, { shapePath, stoneTint, SKIN } from "@/components/RingTrueSize";
 import {
   FAMILIES, SHAPES, SHAPE_LABEL, D_COLORS, D_CLARITIES, COLORED_KEYS, SAPPHIRE_KEYS, GEM_TIERS, INTENSITY_LABEL, RING_SIZES,
   priceStone, shapesForStone, caratRangeFor, stoneAvailable, stoneLabel, stoneMM, fingerMM, type Family, type StoneSpec,
@@ -18,11 +18,23 @@ const METALS = ["14K White Gold", "14K Yellow Gold", "14K Rose Gold", "Platinum"
 const METAL_SHORT = ["White gold", "Yellow gold", "Rose gold", "Platinum"];
 const METAL_DOT = ["linear-gradient(135deg,#fafbfc,#aab2bc)", "linear-gradient(135deg,#f9e3a6,#b98a2e)", "linear-gradient(135deg,#f8d4c6,#b97660)", "linear-gradient(135deg,#f1f3f5,#7f8994)"];
 const QUICK_CT = [0.5, 0.75, 1, 1.5, 2, 2.5, 3];
+// ring photos are named by center shape (…_M1_RND_…); most settings have a photo for each shape they hold
+const PHOTO_CODE: Record<string, string> = { round: "RND", oval: "OVL", cushion: "CSH", emerald: "EMR", pear: "PER", princess: "PRN", radiant: "RAD", asscher: "ASH", marquise: "MRQ", heart: "HRT" };
+const shapePhoto = (url: string, shape: string) => url.replace(/_M1_[A-Z]{3}_/, `_M1_${PHOTO_CODE[shape] ?? "RND"}_`);
+/** the setting's photo with this center shape, or its usual photo when it has none */
+function RingPhoto({ src, shape, alt, size, lazy, onShape }: { src: string; shape: string; alt: string; size: number; lazy?: boolean; onShape?: (ok: boolean) => void }) {
+  const want = shapePhoto(src, shape);
+  const [failed, setFailed] = useState<string | null>(null);
+  const use = want !== src && failed !== want ? want : src;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={use} alt={alt} width={size} height={size} loading={lazy ? "lazy" : undefined}
+    onLoad={() => onShape?.(use === want)} onError={() => { if (use === want && want !== src) { setFailed(want); onShape?.(false); } }} />;
+}
 const SHOW = 6;
 
 export type Fallback = { name: string; style: number; price: number; img: string; url: string; rating: number; reviews: number };
-type State = { f: Family; sh: string; ct: number; c: string; q: string; ck: ColorKey; k: Kind; i: string; sc: string; t: Tier; st: number; m: number; r: number; sz: number };
-const START: State = { f: "natural", sh: "round", ct: 1, c: "G", q: "VS2", ck: "pink", k: "lab", i: "Fancy Intense", sc: "blue", t: "p50", st: -1, m: 0, r: 0, sz: 6 };
+type State = { f: Family; sh: string; ct: number; c: string; q: string; ck: ColorKey; k: Kind; i: string; sc: string; t: Tier; st: number; m: number; r: number; sz: number; sk: number };
+const START: State = { f: "natural", sh: "round", ct: 1, c: "G", q: "VS2", ck: "pink", k: "lab", i: "Fancy Intense", sc: "blue", t: "p50", st: -1, m: 0, r: 0, sz: 6, sk: 1 };
 
 const specOf = (s: State, carat = s.ct): StoneSpec => ({
   family: s.f, shape: s.sh, carat, kind: s.k, intensity: s.i, tier: s.t, clarity: s.q,
@@ -47,7 +59,7 @@ function readUrl(): Partial<State> {
   str("c", (v) => D_COLORS.includes(v)); str("q", (v) => D_CLARITIES.includes(v)); str("ck", (v) => (COLORED_KEYS as string[]).includes(v));
   str("k", (v) => v === "lab" || v === "natural"); str("i", (v) => v in INTENSITY_LABEL); str("sc", (v) => (SAPPHIRE_KEYS as string[]).includes(v));
   str("t", (v) => ["p25", "p50", "p75", "p90"].includes(v));
-  num("ct", 0.2, 11); num("st", -1, 7); num("m", 0, 3); num("r", 0, 1e9); num("sz", 3, 13);
+  num("ct", 0.2, 11); num("st", -1, 7); num("m", 0, 3); num("r", 0, 1e9); num("sz", 3, 13); num("sk", 0, 3);
   return o;
 }
 
@@ -72,6 +84,7 @@ export default function RingBuilder({ fallback, updated, settingsDate }: { fallb
   const [more, setMore] = useState(false);
   const [budget, setBudget] = useState("");
   const [copied, setCopied] = useState(false);
+  const [shown, setShown] = useState(false); // the big photo shows the chosen center shape
   const [links, setLinks] = useState<{ key: string; v: StoneLinks } | null>(null);
   const first = useRef(true);
   const set = (p: Partial<State>) => setS((o) => norm({ ...o, ...p }));
@@ -179,28 +192,30 @@ export default function RingBuilder({ fallback, updated, settingsDate }: { fallb
               {view === "photo" ? (
                 setting ? (
                   <a href={setting.url} target="_blank" rel="sponsored noopener noreferrer" className="rb-photo" aria-label={`See the ${setting.name}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={setting.img} alt={`${setting.name} in ${METALS[s.m] ?? "14K White Gold"}`} width={800} height={800} />
+                    <RingPhoto key={setting.img} src={setting.img} shape={s.sh} size={800} alt={`${setting.name} with a ${SHAPE_LABEL[s.sh].toLowerCase()} center, in ${METALS[s.m] ?? "14K White Gold"}`} onShape={setShown} />
                     <span className="rb-badge"><StoneIcon shape={s.sh} family={s.f} color={spec.color} intensity={s.i} size={26} /> Your {SHAPE_LABEL[s.sh].toLowerCase()} {s.f === "natural" || s.f === "lab" ? "diamond" : stoneLabel(spec, true).split(" ").slice(-1)[0]} sits here</span>
                   </a>
                 ) : <div className="rb-empty">No setting in this style fits a {s.ct.toFixed(2)} ct {SHAPE_LABEL[s.sh].toLowerCase()}. Try another style or size.</div>
               ) : (
                 <div className="rb-size">
-                  <RingTrueSize family={s.f} shape={s.sh} carat={s.ct} color={spec.color} intensity={s.i} style={setting?.style ?? 0} metal={s.m} size={s.sz} />
+                  <RingTrueSize family={s.f} shape={s.sh} carat={s.ct} color={spec.color} intensity={s.i} style={setting?.style ?? 0} metal={s.m} size={s.sz} skin={s.sk} />
                 </div>
               )}
             </div>
             {view === "size" ? (
               <div className="rb-sizebar">
                 <span>{len.toFixed(1)} × {wid.toFixed(1)} mm · covers {fingerPct}% of the finger&apos;s width</span>
+                <div className="rb-skin" role="group" aria-label="Skin tone">
+                  {SKIN.map((k, i) => <button key={k.key} className={s.sk === i ? "on" : ""} aria-pressed={s.sk === i} title={k.label} aria-label={`${k.label} skin`} style={{ background: k.base }} onClick={() => set({ sk: i })} />)}
+                </div>
                 <label>Ring size{" "}
                   <select value={s.sz} onChange={(e) => set({ sz: Number(e.target.value) })}>{RING_SIZES.map((z) => <option key={z} value={z}>{z}</option>)}</select>
                 </label>
               </div>
             ) : (
-              <p className="rb-caption">{setting ? <>Photo shows the setting with a round center. {s.sh !== "round" && <>It also holds your {SHAPE_LABEL[s.sh].toLowerCase()}. </>}Tap it to see every angle.</> : null}</p>
+              <p className="rb-caption">{setting ? <>{shown || s.sh === "round" ? `Shown with ${/^[aeiou]/i.test(s.sh) ? "an" : "a"} ${SHAPE_LABEL[s.sh].toLowerCase()} center, as you picked.` : `No ${SHAPE_LABEL[s.sh].toLowerCase()} photo for this setting, so it shows its usual center. It holds your ${SHAPE_LABEL[s.sh].toLowerCase()}.`} Tap it to see every angle.</> : null}</p>
             )}
-            {view === "size" && Math.abs(s.ct - 1) > 0.04 && <p className="rb-caption">Dashed outline: a 1 ct {SHAPE_LABEL[s.sh].toLowerCase()} for scale.</p>}
+            {view === "size" && <p className="rb-caption">Drawn to scale in millimeters.{Math.abs(s.ct - 1) > 0.04 ? ` A 1 ct ${SHAPE_LABEL[s.sh].toLowerCase()} would measure ${stoneMM(s.f, s.sh, 1)[0].toFixed(1)} × ${stoneMM(s.f, s.sh, 1)[1].toFixed(1)} mm.` : ""}</p>}
           </div>
 
           <div className="rb-card rb-total" id="rb-total" aria-live="polite">
@@ -320,8 +335,7 @@ export default function RingBuilder({ fallback, updated, settingsDate }: { fallb
                 const on = chosen?.v[1] === v[1];
                 return (
                   <button key={v[1]} className={`rb-set${on ? " on" : ""}`} aria-pressed={on} onClick={() => set({ r: v[1] })}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imgUrl(data!, v[5])} alt={`${d[0]} in ${METALS[s.m]}`} width={160} height={160} loading="lazy" />
+                    <RingPhoto key={v[5] + s.sh} src={imgUrl(data!, v[5])} shape={s.sh} alt={`${d[0]} in ${METALS[s.m]}`} size={160} lazy />
                     <span className="n">{d[0].replace(/ Engagement Ring/i, "").replace(/\s*\(.*\)$/, "")}</span>
                     <span className="m">{d[6] ? <>★ {d[5].toFixed(1)} <small>({d[6].toLocaleString("en-US")})</small></> : STYLES[d[1]]}</span>
                     <span className="p">{fmt(v[2])}</span>
@@ -417,6 +431,9 @@ const CSS = `
 .rb-size{height:100%;padding:8px;background:linear-gradient(180deg,#f5efe6,#efe6da)}
 .rb-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem;color:var(--muted);font-size:.9rem}
 .rb-sizebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;color:var(--muted)}
+.rb-skin{display:flex;gap:6px}
+.rb-skin button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
+.rb-skin button.on{box-shadow:0 0 0 2px var(--ink)}
 .rb-sizebar select{margin-left:6px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-family:inherit}
 .rb-caption{font-size:.76rem;color:var(--muted);margin:10px 2px 0;line-height:1.5}
 .rb-kicker{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 4px}

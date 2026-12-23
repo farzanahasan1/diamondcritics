@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CALCULATORS, TOTAL_LISTINGS } from "@/lib/calculators";
+import { CALCULATORS, CALC_GROUPS, TOTAL_LISTINGS } from "@/lib/calculators";
 
 const URL = "https://diamondcritics.com/calculators";
 const TOTAL = TOTAL_LISTINGS.toLocaleString("en-US");
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const FAQS = [
   { q: "Are these diamond and gemstone calculators free?", a: "Yes. Every calculator is free to use, with no sign-up. Some links go to retailer listings, and we may earn a commission if you buy." },
   { q: "Where do the prices come from?", a: `From ${TOTAL} real retail listings we checked by hand. Each calculator shows the range real stones list for, not a made-up formula.` },
-  { q: "Which calculator should I use?", a: "Use the diamond price calculator to price a diamond you want to buy. Use the resale calculator if you plan to sell one. For colored stones, pick the sapphire, ruby or emerald calculator. For pearl jewelry, use the pearl calculator." },
+  { q: "Which calculator should I use?", a: "Got a quote already? Use the diamond price checker. Use the diamond price calculator to price a diamond you want to buy. Use the resale calculator if you plan to sell one. For colored stones, pick the sapphire, ruby or emerald calculator. For pearl jewelry, use the pearl calculator." },
   { q: "Are the results an appraisal?", a: "No. They show fair retail ranges for similar stones. An appraisal needs someone to examine your actual stone and its lab report." },
   { q: "How often are the prices updated?", a: "We add fresh listings regularly and rebuild the calculators each time. Each calculator page shows the date of its newest prices." },
 ];
@@ -74,23 +74,34 @@ export default function CalculatorsHubPage() {
         </div>
       </div>
 
-      <div style={{ background: "#f6f4ef", padding: "3rem 0" }}>
-        <div className="calc-grid" style={{ maxWidth: "1180px", margin: "0 auto", padding: "0 1.25rem", display: "grid", gap: "1.5rem" }}>
-          {CALCULATORS.map((c) => (
-            <Link key={c.href} href={c.href} style={{ display: "block", background: "#fff", border: "1px solid #ebe7df", textDecoration: "none", color: "#222" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.image} alt={c.name} width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
-              <div style={{ padding: "1.25rem 1.4rem 1.5rem" }}>
-                <p style={{ fontFamily: "var(--body)", fontSize: "0.64rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", margin: "0 0 0.4rem" }}>
-                  {c.kind} · {c.listings.toLocaleString("en-US")} listings
-                </p>
-                <h2 style={{ fontFamily: "var(--heading)", fontSize: "1.45rem", fontWeight: 300, color: "#111", margin: "0 0 0.5rem" }}>{c.name}</h2>
-                <p style={{ fontFamily: "var(--body)", fontSize: "0.9rem", color: "#555", lineHeight: 1.6, margin: "0 0 0.9rem" }}>{c.blurb}</p>
-                <span style={{ fontFamily: "var(--body)", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#111" }}>Open calculator →</span>
-              </div>
-            </Link>
+      <div style={{ background: "#f6f4ef", padding: "2rem 0 3rem" }}>
+        <nav aria-label="Tool groups" style={{ maxWidth: "1180px", margin: "0 auto 1rem", padding: "0 1.25rem", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+          {CALC_GROUPS.map((g) => (
+            <a key={g.id} href={`#${g.id}`} style={{ fontFamily: "var(--body)", fontSize: "0.8rem", fontWeight: 600, color: "#141414", background: "#fff", border: "1px solid #e2dccf", borderRadius: 999, padding: "0.5rem 1rem", textDecoration: "none" }}>{g.name} <span style={{ color: "#a8864a" }}>{g.hrefs.length}</span></a>
           ))}
-        </div>
+        </nav>
+        {CALC_GROUPS.map((g) => (
+          <section key={g.id} id={g.id} style={{ maxWidth: "1180px", margin: "0 auto", padding: "1.5rem 1.25rem 0", scrollMarginTop: "90px" }}>
+            <h2 style={{ fontFamily: "var(--heading)", fontWeight: 300, fontSize: "clamp(1.6rem, 3vw, 2.2rem)", color: "#111", margin: "0 0 0.3rem" }}>{g.name}</h2>
+            <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#5d5850", margin: "0 0 1.25rem" }}>{g.intro}</p>
+            <div className="calc-grid" style={{ display: "grid", gap: "1.5rem" }}>
+              {g.hrefs.map((h) => CALCULATORS.find((c) => c.href === h)!).map((c) => (
+                <Link key={c.href} href={c.href} style={{ display: "block", background: "#fff", border: "1px solid #ebe7df", textDecoration: "none", color: "#222" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.image} alt={c.name} width={1500} height={1000} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
+                  <div style={{ padding: "1.25rem 1.4rem 1.5rem" }}>
+                    <p style={{ fontFamily: "var(--body)", fontSize: "0.64rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--gold)", margin: "0 0 0.4rem" }}>
+                      {c.listings ? `${c.kind} · ${c.listings.toLocaleString("en-US")} listings` : "Free tool"}
+                    </p>
+                    <h3 style={{ fontFamily: "var(--heading)", fontSize: "1.45rem", fontWeight: 300, color: "#111", margin: "0 0 0.5rem" }}>{c.name}</h3>
+                    <p style={{ fontFamily: "var(--body)", fontSize: "0.9rem", color: "#555", lineHeight: 1.6, margin: "0 0 0.9rem" }}>{c.blurb}</p>
+                    <span style={{ fontFamily: "var(--body)", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#111" }}>Open tool →</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
         <style>{`
           .calc-grid { grid-template-columns: 1fr; }
           @media (min-width: 700px) { .calc-grid { grid-template-columns: 1fr 1fr; } }
@@ -107,6 +118,10 @@ export default function CalculatorsHubPage() {
               <thead><tr style={{ background: "#111", color: "#fff" }}><th style={th}>You want to…</th><th style={th}>Use</th><th style={th}>What this means</th></tr></thead>
               <tbody>
                 {[
+                  ["Price a whole engagement ring", "/engagement-ring-cost-calculator", "Engagement Ring Cost Calculator", "A real setting plus any center stone, priced together."],
+                  ["Check a quote you were given", "/diamond-price-checker", "Diamond Price Checker", "Tells you if it's a good price and what to ask for."],
+                  ["See how big a carat looks", "/diamond-size-on-hand", "Diamond Size on Hand", "Any carat and shape, true to scale on your hand."],
+                  ["Find your ring size", "/ring-size-chart", "Ring Size Chart & Finder", "Measures on your screen, with string, or on paper."],
                   ["Buy a diamond at a fair price", "/diamond-price-calculator", "Diamond Price Calculator", "Shows the fair range for your exact specs."],
                   ["Sell a diamond you own", "/diamond-resale-value-calculator", "Diamond Resale Value Calculator", "Sets honest expectations before you get offers."],
                   ["Price a lab-grown diamond", "/lab-diamond-price-calculator", "Lab Diamond Price Calculator", "Today's lab prices, with natural and resale side by side."],

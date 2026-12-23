@@ -134,6 +134,9 @@ export function stoneMM(family: Family, shape: string, carat: number): [number, 
   const k = Math.cbrt(carat) * Math.cbrt(3.52 / DENSITY[family]);
   return [l * k, w * k];
 }
+/** Face-up area of a stone's outline, mm² (shape fill factor × length × width). */
+const AREA_K: Record<string, number> = { round: Math.PI / 4, oval: Math.PI / 4, cushion: 0.92, emerald: 0.93, asscher: 0.9, princess: 0.99, radiant: 0.96, marquise: 0.67, pear: 0.68, heart: 0.75 };
+export const faceArea = (shape: string, ct: number, family: Family = "natural") => { const [l, w] = stoneMM(family, shape, ct); return l * w * (AREA_K[shape] ?? 0.8); };
 /** US ring size → inside diameter in mm (about the finger's width). */
 export const fingerMM = (size: number) => 11.63 + 0.8128 * size;
 export const RING_SIZES = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 11];

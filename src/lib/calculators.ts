@@ -40,6 +40,12 @@ export interface CalcInfo {
 }
 
 export const CALCULATORS: CalcInfo[] = [
+  { href: "/diamond-price-checker", name: "Diamond Price Checker", image: "/images/diamond-price-checker.jpg", kind: "Diamond", listings: diamondN,
+    blurb: "Got a quote? See if it's a good price, what to ask for, and cheaper real diamonds with the same grades." },
+  { href: "/diamond-size-on-hand", name: "Diamond Size on Hand", image: "/images/diamond-size-on-hand.jpg", kind: "Diamond", listings: natN,
+    blurb: "See any carat and shape at true size on your ring size and skin tone, and compare two diamonds." },
+  { href: "/ring-size-chart", name: "Ring Size Chart & Finder", image: "/images/ring-size-chart.jpg", kind: "Diamond", listings: 0,
+    blurb: "Find your ring size on screen at true size, with string, or with a printable sizer. US, UK, EU and mm." },
   { href: "/diamond-price-calculator", name: "Diamond Price Calculator", image: "/images/diamond-price-calculator.jpg", kind: "Diamond", listings: diamondN,
     blurb: "Price a natural or lab-grown diamond by shape, carat, color and clarity." },
   { href: "/engagement-ring-cost-calculator", name: "Engagement Ring Cost Calculator", image: "/images/engagement-ring-cost-calculator.jpg", kind: "Diamond", listings: (ringFacts as { items: number }).items + diamondN + coloredN + sapphireN + rubyN + emeraldN,
@@ -82,3 +88,15 @@ export const CALCULATORS: CalcInfo[] = [
 
 /** Unique listings behind all calculators (the resale tool reuses the diamond data). */
 export const TOTAL_LISTINGS = natN + labN + sapphireN + rubyN + emeraldN + pearlN + coloredN; // lab stones counted once
+
+/** How the hub groups the tools, in this order. */
+export const CALC_GROUPS: { id: string; name: string; intro: string; hrefs: string[] }[] = [
+  { id: "ring-tools", name: "Engagement Ring and Buying Tools", intro: "Plan a ring, check a quote, see the size on your hand, and find your ring size.",
+    hrefs: ["/engagement-ring-cost-calculator", "/diamond-price-checker", "/diamond-size-on-hand", "/ring-size-chart"] },
+  { id: "diamond-calculators", name: "Natural, Lab and Colored Diamond Calculators", intro: "Price any natural, lab-grown or colored diamond, or check what one would resell for.",
+    hrefs: ["/diamond-price-calculator", "/lab-diamond-price-calculator", "/colored-diamond-price-calculator", "/diamond-resale-value-calculator"] },
+  { id: "shape-calculators", name: "Price a Diamond by Shape", intro: "One calculator per shape, each with its own price chart and buying advice.",
+    hrefs: ["/round-diamond-price-calculator", "/oval-diamond-price-calculator", "/cushion-cut-diamond-price-calculator", "/emerald-cut-diamond-price-calculator", "/pear-diamond-price-calculator", "/princess-cut-diamond-price-calculator", "/radiant-cut-diamond-price-calculator", "/asscher-cut-diamond-price-calculator", "/marquise-diamond-price-calculator", "/heart-diamond-price-calculator"] },
+  { id: "gemstone-calculators", name: "Gemstone and Pearl Value Calculators", intro: "Price sapphires, rubies, emeralds and pearl jewelry from real listings.",
+    hrefs: ["/sapphire-value-calculator", "/ruby-value-calculator", "/emerald-value-calculator", "/pearl-value-calculator"] },
+];

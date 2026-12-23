@@ -77,8 +77,37 @@ async function ringCost() {
     images: [{ input: await photo("round", S), left: x, top: Math.round(y) }, ...gems.map((input, i) => ({ input, left: Math.round(gx + i * (g + 20)), top: Math.round(y + S + gap) }))] });
 }
 
+/** the three ring tools: ring size, diamond size on hand, price checker */
+async function ringTools() {
+  const svg = (w, h, body) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)).png().toBuffer();
+  // ring size: concentric true-ratio circles (US 4 to 10) with labels
+  const sizes = [3, 6, 9, 12], dia = (s) => 11.63 + 0.8128 * s, K = 20;
+  // labels fan out around the top-right so they never touch
+  const rings = await svg(520, 520, sizes.map((s, i) => { const r = (dia(s) * K) / 2, t = (-80 + i * 22) * Math.PI / 180; return `<circle cx="260" cy="260" r="${r}" fill="none" stroke="${i % 2 ? GOLD : INK}" stroke-width="3"/><text x="${260 + Math.cos(t) * (r + 18)}" y="${268 + Math.sin(t) * (r + 18)}" text-anchor="middle" font-family="Helvetica Neue" font-size="24" fill="${i % 2 ? GOLD : INK}">${s}</text>`; }).join(""));
+  await card("ring-size-chart", { kicker: `RING SIZE FINDER · ${MONTH}`, title: "Ring Size Chart & Finder", sub: "True size on your screen. US, UK, EU and mm", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: rings, left: W - 110 - 520, top: (H - 520) / 2 }] });
+  // size on hand: the same round photo at 0.5, 1, 2 and 3 carats, sized by the cube root of weight
+  // 2 × 2 grid on the right, each stone sized by the cube root of its weight
+  const cts = [0.5, 1, 2, 3], base = 165, cell = Math.round(base * Math.cbrt(3)) + 30, gx = W - 110 - 2 * cell, gy = (H - 2 * (cell + 40)) / 2;
+  const layers = [];
+  for (let i = 0; i < cts.length; i++) {
+    const sz = Math.round(base * Math.cbrt(cts[i])), cx = gx + (i % 2) * cell + cell / 2, by = gy + Math.floor(i / 2) * (cell + 40) + cell;
+    layers.push({ input: await photo("round", sz), left: Math.round(cx - sz / 2), top: Math.round(by - sz) });
+    layers.push({ input: await sans(`${cts[i]} ct`, 26, INK, 0, "Medium"), left: Math.round(cx - 30), top: Math.round(by + 8) });
+  }
+  await card("diamond-size-on-hand", { kicker: `CARAT SIZE ON HAND · ${MONTH}`, title: "Diamond Size on Hand", sub: "Any carat, true to scale on your finger", foot: "DIAMONDCRITICS.COM", images: layers });
+  // price checker: a diamond photo above a verdict gauge
+  const gauge = await svg(520, 120, `<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#1f7a4d"/><stop offset="0.45" stop-color="#e6d7b4"/><stop offset="0.8" stop-color="#c25b1f"/><stop offset="1" stop-color="#b3261e"/></linearGradient></defs>
+    <rect x="10" y="50" width="500" height="18" rx="9" fill="url(#g)"/><circle cx="190" cy="59" r="20" fill="#1f7a4d" stroke="#fff" stroke-width="6"/>
+    <text x="10" y="110" font-family="Helvetica Neue" font-size="22" fill="#1f7a4d">GREAT DEAL</text><text x="510" y="110" text-anchor="end" font-family="Helvetica Neue" font-size="22" fill="#b3261e">OVERPRICED</text>`);
+  await card("diamond-price-checker", { kicker: `IS THIS A GOOD PRICE? · ${MONTH}`, title: "Diamond Price Checker", sub: "Enter the quote. Get a verdict in seconds", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: await photo("round", 340), left: W - 110 - 430, top: 200 }, { input: gauge, left: W - 110 - 520, top: 590 }] });
+}
+
 const only = process.argv[2];
+if (only === "tools") await ringTools();
 if (only === "ring") await ringCost();
 if (!only || only === "hub") await hub();
 if (!only) await ringCost();
+if (!only) await ringTools();
 if (!only || only === "shapes") for (const o of ["natural", "lab-grown"]) for (const sh of Object.keys(FILE)) await shapePage(o, sh);

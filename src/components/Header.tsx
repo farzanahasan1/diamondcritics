@@ -427,16 +427,19 @@ const nav: NavItem[] = [
     label: "Calculators",
     mega: {
       featured: [
-        { src: "emerald-cut-diamond-price-calculator.jpg", alt: "Emerald cut diamond prices by carat, color, clarity and cut, natural and lab", href: "/emerald-cut-diamond-price-calculator", label: "Emerald Cut Diamond Price Calculator" },
-        { src: "oval-diamond-price-calculator.jpg", alt: "Oval diamond prices by carat, color, clarity and cut, natural and lab", href: "/oval-diamond-price-calculator", label: "Oval Diamond Price Calculator" },
-        { src: "cushion-cut-diamond-price-calculator.jpg", alt: "Cushion cut diamond prices for modified and brilliant cushions, natural and lab", href: "/cushion-cut-diamond-price-calculator", label: "Cushion Cut Diamond Price Calculator" },
+        { src: "engagement-ring-cost-calculator.jpg", alt: "Engagement ring cost calculator: a real setting and any center stone, priced together", href: "/engagement-ring-cost-calculator", label: "Engagement Ring Cost Calculator" },
+        { src: "diamond-price-checker.jpg", alt: "Diamond price checker: is this a good price for a diamond", href: "/diamond-price-checker", label: "Diamond Price Checker" },
+        { src: "diamond-size-on-hand.jpg", alt: "Diamond size on hand, true to scale", href: "/diamond-size-on-hand", label: "Diamond Size on Hand" },
       ],
       sections: [
         {
-          heading: "Main Calculators",
+          heading: "Main Calculators & Tools",
           links: [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
             { label: "Engagement Ring Cost Calculator", href: "/engagement-ring-cost-calculator" },
+            { label: "Diamond Price Checker", href: "/diamond-price-checker" },
+            { label: "Diamond Size on Hand", href: "/diamond-size-on-hand" },
+            { label: "Ring Size Chart & Finder", href: "/ring-size-chart" },
             { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
             { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
             { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
