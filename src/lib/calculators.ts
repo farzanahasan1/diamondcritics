@@ -102,15 +102,3 @@ export const CALCULATORS: CalcInfo[] = [
 export const TOTAL_LISTINGS = natN + labN + sapphireN + rubyN + emeraldN + pearlN + coloredN; // lab stones counted once
 
 /** How the hub groups the tools, in this order. */
-export const CALC_GROUPS: { id: string; name: string; intro: string; hrefs: string[] }[] = [
-  { id: "ring-tools", name: "Engagement Ring and Buying Tools", intro: "Plan and pay for a ring, check a quote, compare diamonds, see the size on your hand, and find your ring size.",
-    hrefs: ["/engagement-ring-cost-calculator", "/diamond-price-checker", "/diamond-comparison-tool", "/engagement-ring-payment-calculator", "/diamond-size-on-hand", "/ring-size-chart"] },
-  { id: "jewelry-calculators", name: "Jewelry and Wedding Band Calculators", intro: "Price diamond stud earrings, tennis necklaces and wedding bands from real listings.",
-    hrefs: ["/diamond-stud-earrings-price-calculator", "/tennis-necklace-price-calculator", "/wedding-band-price-calculator"] },
-  { id: "diamond-calculators", name: "Natural, Lab and Colored Diamond Calculators", intro: "Price any natural, lab-grown or colored diamond, or check what one would resell for.",
-    hrefs: ["/diamond-price-calculator", "/lab-diamond-price-calculator", "/colored-diamond-price-calculator", "/diamond-resale-value-calculator"] },
-  { id: "shape-calculators", name: "Price a Diamond by Shape", intro: "One calculator per shape, each with its own price chart and buying advice.",
-    hrefs: ["/round-diamond-price-calculator", "/oval-diamond-price-calculator", "/cushion-cut-diamond-price-calculator", "/emerald-cut-diamond-price-calculator", "/pear-diamond-price-calculator", "/princess-cut-diamond-price-calculator", "/radiant-cut-diamond-price-calculator", "/asscher-cut-diamond-price-calculator", "/marquise-diamond-price-calculator", "/heart-diamond-price-calculator"] },
-  { id: "gemstone-calculators", name: "Gemstone and Pearl Value Calculators", intro: "Price sapphires, rubies, emeralds and pearl jewelry from real listings.",
-    hrefs: ["/sapphire-value-calculator", "/ruby-value-calculator", "/emerald-value-calculator", "/pearl-value-calculator"] },
-];

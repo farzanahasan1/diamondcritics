@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, useRef, useCallback } from "react";
+import { CalcMega, CalcMegaMobile } from "@/components/CalcMegaMenu";
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const SITE = "https://diamondcritics.com";
@@ -29,11 +30,11 @@ type Img = {
   href: string;
   label: string;
 };
-type Section = { heading: string; links: { label: string; href: string }[] };
+type Section = { heading: string; grid2?: boolean; links: { label: string; href: string }[] };
 type NavItem = {
   label: string;
   href?: string;
-  mega?: { featured: Img[]; sections: Section[]; viewAll?: { label: string; href: string } };
+  mega?: { featured: Img[]; sections: Section[]; viewAll?: { label: string; href: string }; calc?: boolean };
 };
 
 // ─── NAV DATA ─────────────────────────────────────────────────────────────────
@@ -426,43 +427,51 @@ const nav: NavItem[] = [
   {
     label: "Calculators",
     mega: {
-      featured: [
-        { src: "engagement-ring-cost-calculator.jpg", alt: "Engagement ring cost calculator: a real setting and any center stone, priced together", href: "/engagement-ring-cost-calculator", label: "Engagement Ring Cost Calculator" },
-        { src: "diamond-price-checker.jpg", alt: "Diamond price checker: is this a good price for a diamond", href: "/diamond-price-checker", label: "Diamond Price Checker" },
-        { src: "diamond-size-on-hand.jpg", alt: "Diamond size on hand, true to scale", href: "/diamond-size-on-hand", label: "Diamond Size on Hand" },
-      ],
+      calc: true,
+      featured: [],
       sections: [
         {
-          heading: "Main Calculators & Tools",
+          heading: "Diamond Prices",
           links: [
             { label: "Diamond Price Calculator", href: "/diamond-price-calculator" },
-            { label: "Engagement Ring Cost Calculator", href: "/engagement-ring-cost-calculator" },
+            { label: "Lab Diamond Prices", href: "/lab-diamond-price-calculator" },
+            { label: "Colored Diamond Prices", href: "/colored-diamond-price-calculator" },
             { label: "Diamond Price Checker", href: "/diamond-price-checker" },
             { label: "Diamond Comparison Tool", href: "/diamond-comparison-tool" },
-            { label: "Engagement Ring Payment Calculator", href: "/engagement-ring-payment-calculator" },
+            { label: "Resale Value Calculator", href: "/diamond-resale-value-calculator" },
+          ],
+        },
+        {
+          heading: "Rings",
+          links: [
+            { label: "Engagement Ring Cost", href: "/engagement-ring-cost-calculator" },
+            { label: "Ring Payment Calculator", href: "/engagement-ring-payment-calculator" },
+            { label: "Wedding Band Prices", href: "/wedding-band-price-calculator" },
+            { label: "Ring Size Finder", href: "/ring-size-chart" },
             { label: "Diamond Size on Hand", href: "/diamond-size-on-hand" },
-            { label: "Ring Size Chart & Finder", href: "/ring-size-chart" },
-            { label: "Diamond Stud Earrings Price Calculator", href: "/diamond-stud-earrings-price-calculator" },
-            { label: "Tennis Necklace Price Calculator", href: "/tennis-necklace-price-calculator" },
-            { label: "Wedding Band Price Calculator", href: "/wedding-band-price-calculator" },
-            { label: "Lab Diamond Price Calculator", href: "/lab-diamond-price-calculator" },
-            { label: "Diamond Resale Value Calculator", href: "/diamond-resale-value-calculator" },
-            { label: "Colored Diamond Price Calculator", href: "/colored-diamond-price-calculator" },
-            { label: "Sapphire Value Calculator", href: "/sapphire-value-calculator" },
-            { label: "Ruby Value Calculator", href: "/ruby-value-calculator" },
-            { label: "Emerald Value Calculator", href: "/emerald-value-calculator" },
-            { label: "Pearl Value Calculator", href: "/pearl-value-calculator" },
+          ],
+        },
+        {
+          heading: "Jewelry & Gemstones",
+          links: [
+            { label: "Stud Earrings Prices", href: "/diamond-stud-earrings-price-calculator" },
+            { label: "Tennis Necklace Prices", href: "/tennis-necklace-price-calculator" },
+            { label: "Sapphire Value", href: "/sapphire-value-calculator" },
+            { label: "Ruby Value", href: "/ruby-value-calculator" },
+            { label: "Emerald Value", href: "/emerald-value-calculator" },
+            { label: "Pearl Value", href: "/pearl-value-calculator" },
           ],
         },
         {
           heading: "Price by Shape",
+          grid2: true,
           links: [
             { label: "Round", href: "/round-diamond-price-calculator" },
             { label: "Oval", href: "/oval-diamond-price-calculator" },
             { label: "Cushion", href: "/cushion-cut-diamond-price-calculator" },
             { label: "Pear", href: "/pear-diamond-price-calculator" },
             { label: "Princess", href: "/princess-cut-diamond-price-calculator" },
-            { label: "Emerald Cut", href: "/emerald-cut-diamond-price-calculator" },
+            { label: "Emerald", href: "/emerald-cut-diamond-price-calculator" },
             { label: "Radiant", href: "/radiant-cut-diamond-price-calculator" },
             { label: "Asscher", href: "/asscher-cut-diamond-price-calculator" },
             { label: "Marquise", href: "/marquise-diamond-price-calculator" },
@@ -649,7 +658,8 @@ export default function Header() {
             zIndex: 200,
           }}
         >
-          <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "2rem 2rem 2.25rem" }}>
+          <div style={{ maxWidth: "1280px", margin: "0 auto", padding: activeMega.calc ? "1.5rem 2rem 1.4rem" : "2rem 2rem 2.25rem" }}>
+            {activeMega.calc ? <CalcMega onPick={closeAll} /> : (
                         <div style={{ display: "grid", gridTemplateColumns: activeMega.featured.length > 0 ? "2fr 1px 1fr" : "1fr", gap: "0 2.5rem" }}>
 
               {/* Left — featured image cards (hidden when empty) */}
@@ -703,7 +713,7 @@ export default function Header() {
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{
                   display: "grid",
-                  gridTemplateColumns: activeMega.featured.length === 0 && activeMega.sections.length === 3 ? "1fr 1fr 1fr" : "1fr 1fr",
+                  gridTemplateColumns: activeMega.featured.length === 0 && activeMega.sections.length === 4 ? "1fr 1fr 1fr 1.15fr" : activeMega.featured.length === 0 && activeMega.sections.length === 3 ? "1fr 1fr 1fr" : "1fr 1fr",
                   gap: "1.25rem 1.5rem",
                   flex: 1,
                   overflowY: activeMega.sections.length > 6 ? "auto" : "visible",
@@ -717,6 +727,7 @@ export default function Header() {
                       }}>
                         {section.heading}
                       </p>
+                      <div style={section.grid2 ? { display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "1rem" } : undefined}>
                       {section.links.map((link) => (
                         <Link
                           key={link.href}
@@ -727,6 +738,7 @@ export default function Header() {
                           {link.label}
                         </Link>
                       ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -752,6 +764,7 @@ export default function Header() {
               </div>
 
             </div>
+            )}
           </div>
         </div>
       )}
@@ -791,7 +804,8 @@ export default function Header() {
                   </button>
 
                   {/* Accordion content */}
-                  {mobileExpanded === item.label && (
+                  {mobileExpanded === item.label && item.mega.calc && <div style={{ background: "#fafafa" }}><CalcMegaMobile onPick={() => { setMobileOpen(false); setMobileExpanded(null); }} /></div>}
+                  {mobileExpanded === item.label && !item.mega.calc && (
                     <div style={{ background: "#fafafa", paddingBottom: "8px" }}>
                       {/* featured images: a swipeable row, same pictures as the desktop menu */}
                       {item.mega.featured.length > 0 && (
