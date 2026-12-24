@@ -104,10 +104,50 @@ async function ringTools() {
     images: [{ input: await photo("round", 340), left: W - 110 - 430, top: 200 }, { input: gauge, left: W - 110 - 520, top: 590 }] });
 }
 
+/** diamond comparison tool + engagement ring payment calculator */
+async function buyTools() {
+  const svg = (w, h, body) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)).png().toBuffer();
+  // comparison: two diamonds side by side with A / B labels and a "best value" tag on B
+  const a = await photo("round", 210), b = await photo("oval", 250);
+  const tags = await svg(490, 80, `<text x="105" y="40" text-anchor="middle" font-family="Helvetica Neue" font-size="40" font-weight="bold" fill="${INK}">A</text><text x="365" y="40" text-anchor="middle" font-family="Helvetica Neue" font-size="40" font-weight="bold" fill="${INK}">B</text>`);
+  const best = await svg(240, 50, `<rect width="240" height="50" rx="25" fill="#e9d3a6"/><text x="120" y="33" text-anchor="middle" font-family="Helvetica Neue" font-size="22" font-weight="bold" fill="#5a4410">BEST VALUE</text>`);
+  await card("diamond-comparison-tool", { kicker: `COMPARE DIAMONDS · ${MONTH}`, title: "Diamond Comparison Tool", sub: "Side by side: fair price, real size, best value", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: tags, left: W - 110 - 490, top: 300 }, { input: a, left: W - 110 - 490, top: 380 }, { input: b, left: W - 110 - 250, top: 360 }, { input: best, left: W - 110 - 245, top: 640 }] });
+  // payment: a monthly payment figure over a diamond photo
+  const big = await sharp({ text: { text: `<span foreground="${INK}">$542</span>`, font: "IvyPresto Headline Light 150", fontfile: IVY, rgba: true, dpi: 72 } }).png().toBuffer();
+  const mo = await sans("PER MONTH · 12 MONTHS · 0% APR", 22, GOLD, 3000);
+  await card("engagement-ring-payment-calculator", { kicker: `RING FINANCING · ${MONTH}`, title: "Engagement Ring Payment Calculator", sub: "Monthly cost for any ring, rate and term", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: await photo("round", 280), left: W - 110 - 400, top: 210 }, { input: big, left: W - 110 - 430, top: 520 }, { input: mo, left: W - 110 - 430, top: 700 }] });
+}
+
+/** stud earrings, tennis necklace, wedding band calculators */
+async function jewelryTools() {
+  const svg = (w, h, body) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)).png().toBuffer();
+  // studs: a matching pair
+  const st = await photo("round", 230);
+  await card("diamond-stud-earrings-price-calculator", { kicker: `DIAMOND STUDS · ${MONTH}`, title: "Diamond Stud Earrings Price Calculator", sub: "Natural and lab-grown studs by carat weight", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: st, left: W - 110 - 500, top: 380 }, { input: st, left: W - 110 - 230, top: 380 }] });
+  // tennis: a gentle arc of small diamonds
+  const small = await photo("round", 70), arc = [];
+  for (let i = 0; i < 9; i++) { const t = (i / 8) * Math.PI; arc.push({ input: small, left: Math.round(W - 110 - 470 + 200 - Math.cos(t) * 200), top: Math.round(330 + Math.sin(t) * 210) }); }
+  await card("tennis-necklace-price-calculator", { kicker: `TENNIS NECKLACES · ${MONTH}`, title: "Tennis Necklace Price Calculator", sub: "Natural and lab-grown, by carat weight", foot: "DIAMONDCRITICS.COM", images: arc });
+  // wedding band: two drawn bands, gold and platinum
+  const ring = (c1, c2, w) => `<ellipse cx="0" cy="0" rx="150" ry="150" fill="none" stroke="url(#${c1})" stroke-width="${w}"/>`;
+  const bands = await svg(520, 420, `<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff3c9"/><stop offset="0.5" stop-color="#e2b552"/><stop offset="1" stop-color="#9a6a12"/></linearGradient>
+    <linearGradient id="p" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#cfd5db"/><stop offset="1" stop-color="#7f8892"/></linearGradient></defs>
+    <g transform="translate(190 210)">${ring("g", "g", 30)}</g><g transform="translate(330 210)">${ring("p", "p", 22)}</g>`);
+  await card("wedding-band-price-calculator", { kicker: `WEDDING BANDS · ${MONTH}`, title: "Wedding Band Price Calculator", sub: "Women's and men's bands by style and metal", foot: "DIAMONDCRITICS.COM",
+    images: [{ input: bands, left: W - 110 - 520, top: (H - 420) / 2 }] });
+}
+
 const only = process.argv[2];
+if (only === "jewelry") await jewelryTools();
+if (only === "buy") await buyTools();
 if (only === "tools") await ringTools();
 if (only === "ring") await ringCost();
 if (!only || only === "hub") await hub();
 if (!only) await ringCost();
 if (!only) await ringTools();
+if (!only) await buyTools();
+if (!only) await jewelryTools();
 if (!only || only === "shapes") for (const o of ["natural", "lab-grown"]) for (const sh of Object.keys(FILE)) await shapePage(o, sh);

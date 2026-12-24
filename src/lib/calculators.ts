@@ -8,6 +8,8 @@ import cModel from "@/data/colored-model.json";
 import nModel from "@/data/natural-model.json";
 // settings summary (server only, like the rest of this file's users: the hub page and the homepage)
 import ringFacts from "../../data-private/ring-facts.json";
+import jewelryFacts from "../../data-private/jewelry-facts.json";
+const JC = (jewelryFacts as { counts: { studs: number; tennis: number; bands: number } }).counts;
 
 const n = (m: unknown, key: string) => (m as { colors: Record<string, { n: number }> }).colors[key].n;
 // The diamond price calculator now runs on the fresh natural + lab models (src/lib/diamondPrice.ts).
@@ -42,6 +44,10 @@ export interface CalcInfo {
 export const CALCULATORS: CalcInfo[] = [
   { href: "/diamond-price-checker", name: "Diamond Price Checker", image: "/images/diamond-price-checker.jpg", kind: "Diamond", listings: diamondN,
     blurb: "Got a quote? See if it's a good price, what to ask for, and cheaper real diamonds with the same grades." },
+  { href: "/diamond-comparison-tool", name: "Diamond Comparison Tool", image: "/images/diamond-comparison-tool.jpg", kind: "Diamond", listings: diamondN,
+    blurb: "Compare 2 to 4 diamonds side by side by fair price, real size and size per dollar. See which is the best value." },
+  { href: "/engagement-ring-payment-calculator", name: "Engagement Ring Payment Calculator", image: "/images/engagement-ring-payment-calculator.jpg", kind: "Diamond", listings: 0,
+    blurb: "Monthly payment, interest and payoff date for any ring, rate and term, or the ring your monthly budget covers." },
   { href: "/diamond-size-on-hand", name: "Diamond Size on Hand", image: "/images/diamond-size-on-hand.jpg", kind: "Diamond", listings: natN,
     blurb: "See any carat and shape at true size on your ring size and skin tone, and compare two diamonds." },
   { href: "/ring-size-chart", name: "Ring Size Chart & Finder", image: "/images/ring-size-chart.jpg", kind: "Diamond", listings: 0,
@@ -50,6 +56,12 @@ export const CALCULATORS: CalcInfo[] = [
     blurb: "Price a natural or lab-grown diamond by shape, carat, color and clarity." },
   { href: "/engagement-ring-cost-calculator", name: "Engagement Ring Cost Calculator", image: "/images/engagement-ring-cost-calculator.jpg", kind: "Diamond", listings: (ringFacts as { items: number }).items + diamondN + coloredN + sapphireN + rubyN + emeraldN,
     blurb: "Build a ring from a real setting and a diamond, sapphire, ruby or emerald, and see the full price and true size." },
+  { href: "/diamond-stud-earrings-price-calculator", name: "Diamond Stud Earrings Price Calculator", image: "/images/diamond-stud-earrings-price-calculator.jpg", kind: "Diamond", listings: JC.studs,
+    blurb: "What natural and lab-grown diamond studs cost by total carat weight, shape, setting and metal." },
+  { href: "/tennis-necklace-price-calculator", name: "Tennis Necklace Price Calculator", image: "/images/tennis-necklace-price-calculator.jpg", kind: "Diamond", listings: JC.tennis,
+    blurb: "What a natural or lab-grown diamond tennis necklace costs by carat weight and metal." },
+  { href: "/wedding-band-price-calculator", name: "Wedding Band Price Calculator", image: "/images/wedding-band-price-calculator.jpg", kind: "Diamond", listings: JC.bands,
+    blurb: "What women's and men's wedding bands cost by style, metal, width and carat weight." },
   { href: "/diamond-resale-value-calculator", name: "Diamond Resale Value Calculator", image: "/images/diamond-resale-value-calculator.jpg", kind: "Diamond", listings: diamondN,
     blurb: "See what a diamond would likely resell for, from published resale ranges." },
   { href: "/lab-diamond-price-calculator", name: "Lab Diamond Price Calculator", image: "/images/lab-diamond-price-calculator.jpg", kind: "Diamond", listings: labN,
@@ -91,8 +103,10 @@ export const TOTAL_LISTINGS = natN + labN + sapphireN + rubyN + emeraldN + pearl
 
 /** How the hub groups the tools, in this order. */
 export const CALC_GROUPS: { id: string; name: string; intro: string; hrefs: string[] }[] = [
-  { id: "ring-tools", name: "Engagement Ring and Buying Tools", intro: "Plan a ring, check a quote, see the size on your hand, and find your ring size.",
-    hrefs: ["/engagement-ring-cost-calculator", "/diamond-price-checker", "/diamond-size-on-hand", "/ring-size-chart"] },
+  { id: "ring-tools", name: "Engagement Ring and Buying Tools", intro: "Plan and pay for a ring, check a quote, compare diamonds, see the size on your hand, and find your ring size.",
+    hrefs: ["/engagement-ring-cost-calculator", "/diamond-price-checker", "/diamond-comparison-tool", "/engagement-ring-payment-calculator", "/diamond-size-on-hand", "/ring-size-chart"] },
+  { id: "jewelry-calculators", name: "Jewelry and Wedding Band Calculators", intro: "Price diamond stud earrings, tennis necklaces and wedding bands from real listings.",
+    hrefs: ["/diamond-stud-earrings-price-calculator", "/tennis-necklace-price-calculator", "/wedding-band-price-calculator"] },
   { id: "diamond-calculators", name: "Natural, Lab and Colored Diamond Calculators", intro: "Price any natural, lab-grown or colored diamond, or check what one would resell for.",
     hrefs: ["/diamond-price-calculator", "/lab-diamond-price-calculator", "/colored-diamond-price-calculator", "/diamond-resale-value-calculator"] },
   { id: "shape-calculators", name: "Price a Diamond by Shape", intro: "One calculator per shape, each with its own price chart and buying advice.",

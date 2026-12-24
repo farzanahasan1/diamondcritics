@@ -139,7 +139,7 @@ export default function AboutFarzana() {
       <div style={{ fontFamily: "var(--body)", color: "#111", background: "#fff" }}>
 
         {/* ── Hero ── */}
-        <section style={{ background: "#0d0d0d", color: "#fff", padding: "0 0 0" }}>
+        <section style={{ background: "#0d0d0d", color: "#fff", padding: "0 0 0", overflow: "hidden" }}>
           <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 2rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0", alignItems: "stretch", minHeight: "600px" }} className="about-hero-grid">
 
             {/* Left: Text */}
@@ -166,7 +166,7 @@ export default function AboutFarzana() {
                 For over a decade, Farzana has been the diamond industry&apos;s quiet disruptor — combining technical gemology with an unwavering commitment to the buyer.
               </p>
               <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-                <Link href="/round-cut-diamond" style={{
+                <Link href="/blog" style={{
                   display: "inline-block",
                   padding: "14px 36px",
                   background: "var(--gold)",
@@ -400,6 +400,10 @@ export default function AboutFarzana() {
       </div>
 
       <style>{`
+        /* desktop: the photo runs to the right edge of the screen instead of stopping at the content width */
+        @media (min-width: 769px) {
+          .about-hero-image-wrap { margin-right: calc(-2rem - max(0px, (100vw - 1280px) / 2)); }
+        }
         @media (max-width: 768px) {
           .about-hero-grid { grid-template-columns: 1fr !important; }
           .about-hero-grid > div:first-child { padding-right: 0 !important; }

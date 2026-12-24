@@ -237,6 +237,7 @@ export default function RingBuilder({ fallback, updated, settingsDate }: { fallb
                   <a className="rb-btn dark" href={setting.url} target="_blank" rel="sponsored noopener noreferrer">See this setting</a>
                   <a className="rb-btn" href={live?.search ?? "#"} target="_blank" rel="sponsored noopener noreferrer" aria-disabled={!live}>Find this stone</a>
                 </div>
+                <a className="rb-pay" href={`/engagement-ring-payment-calculator?total=${total}`}>See monthly payments for {fmt(total)}</a>
                 <button className="rb-share" onClick={share}>{copied ? "Link copied" : "Copy a link to this ring"}</button>
               </>
             ) : (
@@ -453,6 +454,7 @@ const CSS = `
 .rb-btn.dark{background:var(--ink);color:#fff}
 .rb-btn:hover{opacity:.88}
 .rb-btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.rb-pay{display:block;text-align:center;margin-top:10px;font-size:.8rem;font-weight:700;color:var(--ink)}
 .rb-share{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);font-size:.78rem;text-decoration:underline;text-underline-offset:3px}
 .rb-right{display:flex;flex-direction:column;gap:14px}
 .rb-step{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 20px 18px}

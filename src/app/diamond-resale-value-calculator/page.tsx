@@ -3,6 +3,11 @@ import Link from "next/link";
 import ResaleCalculator from "@/components/ResaleCalculator";
 import { SOURCES, NATURAL, NATURAL_OFFER_EXAMPLES } from "@/lib/resale";
 import { NM, LM } from "@/lib/diamondPrice";
+import { shapeKit, fmt } from "@/lib/shapePageKit";
+
+// today's 1 ct round (G VS2) prices from the live models, linked to real stones
+const RK = shapeKit("round");
+const LAB1 = RK.lab(1, "G", "VS2"), NAT1 = RK.nat(1, "G", "VS2");
 
 // today's prices come from the same natural and lab models as the Diamond Price Calculator
 const LISTINGS = `${(Math.floor((NM.total + LM.total) / 1000) * 1000).toLocaleString("en-US")}+`;
@@ -104,7 +109,7 @@ const schema = {
       ],
       "author": { "@type": "Person", "name": "Farzana Hasan", "url": "https://diamondcritics.com/about-farzana", "jobTitle": "Diamond Expert" },
       "datePublished": "2024-06-01",
-      "dateModified": "2026-12-13",
+      "dateModified": "2026-12-24",
     },
     {
       "@type": "FAQPage",
@@ -225,10 +230,10 @@ export default function DiamondResaleCalculatorPage() {
             Simple answer: very little, and sometimes nothing. GoBankingRates reports that lab-grown diamonds often lose up to 90% of the purchase price. {ext(SOURCES.jck)} found that many resale buyers and trade-in programs don&apos;t accept lab-grown stones at all.
           </p>
           <p style={pStyle}>
-            Falling prices are a big reason. In our own price checks, one IGI 3.00ct D-VVS1 lab-grown cushion dropped from $6,215 to $4,230, about 32%, between two checks. A buyer can get a new lab stone for less than yours cost.
+            Falling prices are a big reason. A new 1 carat lab-grown round (G, VS2) now lists for about <a href={RK.labUrl(1, "G", "VS2")} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--gold)" }}>{fmt(LAB1.typical)}</a>. A buyer can get a new lab stone for less than yours cost.
           </p>
           <p style={pStyle}>
-            That doesn&apos;t make lab-grown a bad buy. It costs far less up front. Our <Link href="/diamond-price-calculator" style={{ color: "var(--gold)" }}>diamond price calculator</Link> shows lab-grown stones at about 80% to 97% below natural ones with the same specs. Just don&apos;t buy one expecting to sell it later.
+            That doesn&apos;t make lab-grown a bad buy. It costs far less up front. The same 1 carat round costs about <a href={RK.natUrl(1, "G", "VS2")} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--gold)" }}>{fmt(NAT1.typical)}</a> natural, so lab-grown is {Math.round((1 - LAB1.typical / NAT1.typical) * 100)}% less. Compare any specs in our <Link href="/diamond-price-calculator" style={{ color: "var(--gold)" }}>diamond price calculator</Link>. Just don&apos;t buy one expecting to sell it later.
           </p>
           <blockquote style={quoteStyle}>
             <p style={{ fontFamily: "var(--body)", fontSize: "0.95rem", color: "#333", lineHeight: 1.7, marginBottom: "0.5rem" }}>

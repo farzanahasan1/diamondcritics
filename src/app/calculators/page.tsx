@@ -120,6 +120,11 @@ export default function CalculatorsHubPage() {
                 {[
                   ["Price a whole engagement ring", "/engagement-ring-cost-calculator", "Engagement Ring Cost Calculator", "A real setting plus any center stone, priced together."],
                   ["Check a quote you were given", "/diamond-price-checker", "Diamond Price Checker", "Tells you if it's a good price and what to ask for."],
+                  ["Compare diamonds side by side", "/diamond-comparison-tool", "Diamond Comparison Tool", "Names the best value among 2 to 4 diamonds."],
+                  ["Plan monthly payments", "/engagement-ring-payment-calculator", "Engagement Ring Payment Calculator", "Monthly cost, interest and what your budget buys."],
+                  ["Price diamond stud earrings", "/diamond-stud-earrings-price-calculator", "Diamond Stud Earrings Price Calculator", "Natural or lab-grown studs by total carat weight."],
+                  ["Price a tennis necklace", "/tennis-necklace-price-calculator", "Tennis Necklace Price Calculator", "Natural or lab-grown, by carat weight."],
+                  ["Price a wedding band", "/wedding-band-price-calculator", "Wedding Band Price Calculator", "Women's and men's bands by style, metal and width."],
                   ["See how big a carat looks", "/diamond-size-on-hand", "Diamond Size on Hand", "Any carat and shape, true to scale on your hand."],
                   ["Find your ring size", "/ring-size-chart", "Ring Size Chart & Finder", "Measures on your screen, with string, or on paper."],
                   ["Buy a diamond at a fair price", "/diamond-price-calculator", "Diamond Price Calculator", "Shows the fair range for your exact specs."],
