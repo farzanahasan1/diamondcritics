@@ -268,6 +268,10 @@ body {
   color: var(--ink);
 }
 .dc-custom-table tr:last-child td { border-bottom: none; }
+/* posts paste these tables without the wrapper: let the table itself scroll instead of widening the page */
+.prose-article table.dc-custom-table { min-width: 0; max-width: 100%; }
+.prose-article table.dc-custom-table th, .prose-article table.dc-custom-table td { min-width: 96px; }
+.prose-article table.dc-custom-table td:last-child, .prose-article table.dc-custom-table th:last-child { min-width: 210px; }
 
 @media (max-width: 640px) {
   .prose-article blockquote { padding: 1.5rem; }
