@@ -43,6 +43,8 @@ const CSS = `
 .cmm .cm-l{padding:8px 0}
 .cmm .cm-l b{font-size:.9rem}
 .cmm-shapes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.cmm .cm-all{display:block;padding:12px 0 6px}
+.cmm .cm-s{padding:8px 2px}
 `;
 
 const ShapeRow = ({ onPick }: { onPick: () => void }) => (
